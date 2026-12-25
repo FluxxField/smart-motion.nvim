@@ -35,10 +35,26 @@ M.defaults = {
 	max_pins = PINS_MAX_SIZE,
 	search_timeout_ms = 500,
 	search_idle_timeout_ms = 2000,
+	key_help_delay_ms = 500,
 	yank_highlight_duration = 150,
 	history_max_age_days = 30,
 	selection_keys = {
 		["<CR>"] = "select_first",
+		["*"] = "multi_select",
+	},
+	expansion_keys = {
+		["+"] = "expand_forward",
+		["-"] = "expand_backward",
+		v = "expand_to_label",
+		[";"] = "expand_to_node",
+		[","] = "shrink_to_node",
+		["<BS>"] = "shrink",
+		["*"] = "multi_select",
+	},
+	surround_pad = "opening",
+	multi_select = {
+		enabled = false,
+		unlimited_on_zero = false,
 	},
 }
 
@@ -218,6 +234,14 @@ function M.validate(user_config)
 	end
 
 	--
+	-- Validate key_help_delay_ms (false: never show the list)
+	--
+	local help_delay = config.key_help_delay_ms
+	if help_delay ~= false and (type(help_delay) ~= "number" or help_delay < 0) then
+		config.key_help_delay_ms = M.defaults.key_help_delay_ms
+	end
+
+	--
 	-- Validate yank_highlight_duration
 	--
 	if config.yank_highlight_duration == nil or type(config.yank_highlight_duration) ~= "number" or config.yank_highlight_duration < 0 then
@@ -229,6 +253,50 @@ function M.validate(user_config)
 	--
 	if config.history_max_age_days == nil or type(config.history_max_age_days) ~= "number" or config.history_max_age_days < 1 then
 		config.history_max_age_days = 30
+	end
+
+	--
+	-- Validate surround_pad
+	--
+	local valid_pad = { opening = true, closing = true }
+	if config.surround_pad ~= false and not valid_pad[config.surround_pad] then
+		config.surround_pad = "opening"
+	end
+
+	--
+	-- Validate multi_select
+	--
+	if config.multi_select == nil then
+		config.multi_select = vim.deepcopy(M.defaults.multi_select)
+	elseif type(config.multi_select) ~= "table" then
+		log.warn("`multi_select` must be a table, got: " .. type(config.multi_select) .. ". Using defaults.")
+		config.multi_select = vim.deepcopy(M.defaults.multi_select)
+	else
+		if config.multi_select.enabled == nil or type(config.multi_select.enabled) ~= "boolean" then
+			config.multi_select.enabled = false
+		end
+		if config.multi_select.unlimited_on_zero == nil or type(config.multi_select.unlimited_on_zero) ~= "boolean" then
+			config.multi_select.unlimited_on_zero = false
+		end
+	end
+
+	--
+	-- Validate expansion_keys
+	--
+	if config.expansion_keys ~= false then
+		if config.expansion_keys ~= nil and type(config.expansion_keys) ~= "table" then
+			config.expansion_keys = M.defaults.expansion_keys
+		end
+
+		if type(config.expansion_keys) == "table" then
+			local validated_exp = {}
+			for key, action in pairs(config.expansion_keys) do
+				if type(key) == "string" and type(action) == "string" then
+					validated_exp[key] = action
+				end
+			end
+			config.expansion_keys = validated_exp
+		end
 	end
 
 	--

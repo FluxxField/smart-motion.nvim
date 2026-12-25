@@ -1,5 +1,6 @@
 --- Handles ;/, repeat of the last f/F/t/T char motion.
 local consts = require("smart-motion.consts")
+local matches = require("smart-motion.utils.matches")
 
 local M = {}
 
@@ -26,10 +27,6 @@ function M.run(reverse)
 	end
 
 	local ctx = context.get()
-	local motion_state = state.create_motion_state()
-	motion_state.multi_window = true
-	motion_state.exclude_target = last.exclude_target
-
 	-- Determine direction: same for ;, reversed for ,
 	local direction = last.direction
 	if reverse then
@@ -39,7 +36,11 @@ function M.run(reverse)
 			direction = "after_cursor"
 		end
 	end
-	motion_state.direction = direction
+	local motion_state = state.create_motion_state({
+		multi_window = true,
+		exclude_target = last.exclude_target,
+		direction = direction,
+	})
 
 	-- Find matches using literal search
 	local targets = M._find_matches(last.search_text, ctx)
@@ -54,7 +55,6 @@ function M.run(reverse)
 	end
 
 	motion_state.jump_targets = targets
-	motion_state.jump_target_count = #targets
 	state.finalize_motion_state(ctx, cfg, motion_state)
 
 	-- Render labels
@@ -103,19 +103,8 @@ function M._find_matches(search_text, ctx)
 
 		for i, line_text in ipairs(lines) do
 			local line_number = top_line + i - 1
-			local col = 0
 
-			while true do
-				local ok, match_data = pcall(vim.fn.matchstrpos, line_text, pattern, col)
-				if not ok then
-					break
-				end
-
-				local match, start_col, end_col = match_data[1], match_data[2], match_data[3]
-				if start_col == -1 then
-					break
-				end
-
+			for match, start_col, end_col in matches(line_text, pattern) do
 				table.insert(targets, {
 					text = match,
 					start_pos = { row = line_number, col = start_col },
@@ -123,8 +112,6 @@ function M._find_matches(search_text, ctx)
 					type = "search",
 					metadata = { bufnr = bufnr, winid = winid },
 				})
-
-				col = end_col + 1
 			end
 		end
 

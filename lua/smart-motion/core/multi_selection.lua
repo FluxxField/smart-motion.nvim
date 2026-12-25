@@ -1,9 +1,58 @@
 --- Multi-selection mode: toggle multiple targets with label keys, confirm with Enter.
 local consts = require("smart-motion.consts")
 local highlight = require("smart-motion.core.highlight")
+local input = require("smart-motion.core.input")
 local log = require("smart-motion.core.log")
 
 local M = {}
+
+--- Resolve hint key from a character input.
+--- For double-char hints, filters the display to show only matching second chars
+--- before waiting for the second keypress (matching normal selection behavior).
+--- Returns the full label string and the target entry, or nil if not a valid hint.
+---@param char string First character typed
+---@param ctx SmartMotionContext|nil Context for highlight updates
+---@param cfg SmartMotionConfig|nil Config for highlight updates
+---@param motion_state SmartMotionMotionState
+---@param selected table<string, boolean>|nil Current selection map (for redraw after)
+---@return string|nil label, table|nil entry
+function M._resolve_hint_key(char, ctx, cfg, motion_state, selected)
+	local entry = motion_state.assigned_hint_labels[char]
+
+	if entry and entry.is_single_prefix and entry.target then
+		return char, entry
+	end
+
+	if entry and entry.is_double_prefix then
+		-- Filter display to show only matching second chars
+		if ctx and cfg then
+			highlight.filter_double_hints(ctx, cfg, motion_state, char)
+		end
+
+		-- Wait for second char
+		local char2 = input.read()
+		if not char2 or char2 == input.ESC or char2 == "" then
+			-- Cancelled — redraw with current selections
+			if ctx and cfg and selected then
+				M._redraw_with_selections(ctx, cfg, motion_state, selected)
+			end
+			return nil, nil
+		end
+
+		local full = char .. char2
+		local entry2 = motion_state.assigned_hint_labels[full]
+		if entry2 and entry2.target then
+			return full, entry2
+		end
+
+		-- Invalid second char — redraw with current selections
+		if ctx and cfg and selected then
+			M._redraw_with_selections(ctx, cfg, motion_state, selected)
+		end
+	end
+
+	return nil, nil
+end
 
 --- Redraws hints with selected targets highlighted differently.
 ---@param ctx SmartMotionContext
@@ -65,59 +114,102 @@ function M._redraw_with_selections(ctx, cfg, motion_state, selected)
 	vim.cmd("redraw")
 end
 
+--- Display multi-select status in the command line.
+---@param selection_count integer
+---@param budget number|nil Budget (math.huge = unlimited, nil = no budget)
+local function _show_counter(selection_count, budget)
+	local label = "Multi-select: "
+	if budget and budget ~= math.huge then
+		label = label .. string.format("%d/%d selected", selection_count, budget)
+	else
+		label = label .. string.format("%d selected", selection_count)
+	end
+	vim.api.nvim_echo({ { label, "MoreMsg" } }, false, {})
+end
+
 --- Waits for user to toggle multiple targets via label keys.
---- Enter confirms, ESC cancels.
+--- Enter confirms, ESC cancels, Backspace undoes last selection.
+--- When budget is set, auto-confirms when selection_count >= budget.
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig
 ---@param motion_state SmartMotionMotionState
 ---@return table[]|nil Selected targets sorted in reverse position order, or nil on cancel.
 function M.wait_for_multi_selection(ctx, cfg, motion_state)
+	local budget = motion_state.multi_select_budget
 	local selected = {} -- label → true toggle map
+	local selection_order = {} -- ordered list of labels for backspace undo
+	local selection_count = 0
+
+	-- Show initial status immediately so user knows they're in multi-select mode
+	_show_counter(selection_count, budget)
 
 	while true do
-		local char = vim.fn.getcharstr()
+		local char = input.read()
 
 		-- ESC cancels
-		if char == "\027" or char == "" then
+		if not char or char == input.ESC or char == "" then
+			vim.api.nvim_echo({ { "", "" } }, false, {})
 			return nil
 		end
 
 		-- Enter confirms
-		if char == "\r" then
+		if char == input.ENTER then
 			break
 		end
 
-		local entry = motion_state.assigned_hint_labels[char]
+		-- Backspace: undo last selection
+		if input.is_backspace(char) then
+			if #selection_order > 0 then
+				local last_label = table.remove(selection_order)
+				selected[last_label] = nil
+				selection_count = selection_count - 1
+				M._redraw_with_selections(ctx, cfg, motion_state, selected)
+				_show_counter(selection_count, budget)
+			end
+			goto continue
+		end
 
-		if entry and entry.is_single_prefix and entry.target then
-			-- Toggle single-char label
-			if selected[char] then
-				selected[char] = nil
+		-- Try to resolve as hint key
+		local label, entry = M._resolve_hint_key(char, ctx, cfg, motion_state, selected)
+
+		if label and entry then
+			if selected[label] then
+				-- Deselect: remove from map and order
+				selected[label] = nil
+				selection_count = selection_count - 1
+				for i, l in ipairs(selection_order) do
+					if l == label then
+						table.remove(selection_order, i)
+						break
+					end
+				end
 			else
-				selected[char] = true
+				-- Select
+				selected[label] = true
+				table.insert(selection_order, label)
+				selection_count = selection_count + 1
 			end
 			M._redraw_with_selections(ctx, cfg, motion_state, selected)
-		elseif entry and entry.is_double_prefix then
-			-- Wait for second char
-			local char2 = vim.fn.getcharstr()
-			if char2 == "\027" or char2 == "" then
-				return nil
-			end
+			_show_counter(selection_count, budget)
 
-			local full = char .. char2
-			local entry2 = motion_state.assigned_hint_labels[full]
-			if entry2 and entry2.target then
-				if selected[full] then
-					selected[full] = nil
-				else
-					selected[full] = true
-				end
-				M._redraw_with_selections(ctx, cfg, motion_state, selected)
+			-- Auto-confirm when budget is reached
+			if budget and budget ~= math.huge and selection_count >= budget then
+				break
 			end
 		end
+
+		::continue::
 	end
 
-	-- Collect selected targets
+	vim.api.nvim_echo({ { "", "" } }, false, {})
+	return M._collect_targets(selected, motion_state)
+end
+
+--- Collect selected targets from label map, sorted in reverse position order.
+---@param selected table<string, boolean>
+---@param motion_state SmartMotionMotionState
+---@return table[]|nil
+function M._collect_targets(selected, motion_state)
 	local selected_targets = {}
 	for label, _ in pairs(selected) do
 		local entry = motion_state.assigned_hint_labels[label]

@@ -146,8 +146,8 @@ T["register_motion"]["parses per-mode motion state from modes"] = function()
 
 	local motion = motions.get_by_name("per_mode_test")
 	expect.no_equality(motion, nil)
-	expect.no_equality(motion.per_mode_motion_state, nil)
-	expect.equality(motion.per_mode_motion_state.o.exclude_target, true)
+	expect.equality(motion.modes, { "n", "x", "o" })
+	expect.equality(motion.when.operator_pending.options.exclude_target, true)
 end
 
 -- =============================================================================

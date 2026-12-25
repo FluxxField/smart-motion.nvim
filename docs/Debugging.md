@@ -9,15 +9,10 @@ Tips and techniques for troubleshooting SmartMotion.
 SmartMotion has a built-in logging system:
 
 ```lua
-vim.g.smart_motion_log_level = "debug"
+vim.g.smartmotion_debug = true
 ```
 
-**Levels:**
-- `"off"`: No logging (default)
-- `"error"`: Errors only
-- `"warn"`: Warnings and errors
-- `"info"`: Info, warnings, errors
-- `"debug"`: Everything
+Off by default. Errors and warnings are always shown; this adds the debug messages. Set it before `setup()` to see the messages from startup too.
 
 View logs in `:messages`.
 
@@ -31,8 +26,8 @@ Add logging to any module:
 local log = require("smart-motion.core.log")
 
 function M.run(ctx, cfg, motion_state)
-  log.debug("Targets found:", #motion_state.targets)
-  log.debug("Selected target:", vim.inspect(motion_state.selected_jump_target))
+  log.debug("Targets found: " .. #motion_state.jump_targets)
+  log.debug("Selected target: " .. vim.inspect(motion_state.selected_jump_target))
 end
 ```
 
@@ -44,12 +39,12 @@ The `motion_state` table contains everything about the current motion:
 
 ```lua
 function M.run(ctx, cfg, motion_state)
-  log.debug("Full motion state:", vim.inspect(motion_state))
+  log.debug("Full motion state: " .. vim.inspect(motion_state))
 end
 ```
 
 Key fields to check:
-- `motion_state.targets`: All collected targets
+- `motion_state.jump_targets`: All collected targets
 - `motion_state.selected_jump_target`: User's selection
 - `motion_state.search_text`: Current search input
 - `motion_state.multi_window`: Multi-window enabled?
@@ -68,10 +63,12 @@ Key fields to check:
 
 2. Are targets being collected?
    ```lua
-   -- Add to your motion config temporarily
-   action = function(ctx, cfg, motion_state)
-     print("Targets:", #motion_state.targets)
-   end
+   -- Register this, then set `action = "print_target"` on your motion for a moment
+   require("smart-motion").actions.register("print_target", {
+     run = function(ctx, cfg, motion_state)
+       print("Targets:", #motion_state.jump_targets)
+     end,
+   })
    ```
 
 3. Is the filter too restrictive?
@@ -97,7 +94,7 @@ Key fields to check:
    - Use a different trigger key
 
 3. Is the mode correct?
-   - Check `modes = { "n", "v", "o" }` in config
+   - Check `modes = { "n", "x", "o" }` in config
 
 ### Wrong Targets Collected
 
@@ -116,10 +113,8 @@ Key fields to check:
 **Check:**
 1. Is it enabled?
    ```lua
-   metadata = {
-     motion_state = {
-       multi_window = true,
-     },
+   options = {
+     multi_window = true,
    }
    ```
 
@@ -168,25 +163,33 @@ Replace components one at a time to isolate the issue:
   extractor = "words",
   filter = "default",        -- no filtering
   visualizer = "hint_start",
-  action = function(ctx, cfg, motion_state)
-    print("Selected:", vim.inspect(motion_state.selected_jump_target))
-  end,
+  action = "jump",
 }
 ```
 
-### 2. Print Target Counts
+### 2. Print the Targets
+
+An action is a registered name, so register one that prints and use it in your motion:
 
 ```lua
-action = function(ctx, cfg, motion_state)
-  print("Total targets:", #motion_state.targets)
-  print("First target:", vim.inspect(motion_state.targets[1]))
-end
+require("smart-motion").actions.register("print_target", {
+  run = function(ctx, cfg, motion_state)
+    print("Total targets:", #motion_state.jump_targets)
+    print("First target: " .. vim.inspect(motion_state.jump_targets[1]))
+    print("Selected: " .. vim.inspect(motion_state.selected_jump_target))
+  end,
+})
+
+-- in your motion
+action = "print_target"
 ```
 
 ### 3. Check Context
 
+The same way, print `ctx`:
+
 ```lua
-action = function(ctx, cfg, motion_state)
+run = function(ctx, cfg, motion_state)
   print("Buffer:", ctx.bufnr)
   print("Window:", ctx.winid)
   print("Cursor:", ctx.cursor_line, ctx.cursor_col)
@@ -220,7 +223,7 @@ local motion_state = {}
 
 local co = collector.run(ctx, cfg, motion_state)
 local ok, data = coroutine.resume(co, ctx, cfg, motion_state)
-print("First yield:", vim.inspect(data))
+print("First yield: " .. vim.inspect(data))
 ```
 
 ---
@@ -252,7 +255,8 @@ Make sure SmartMotion loads after plugins that might override keys:
 -- lazy.nvim
 {
   "FluxxField/smart-motion.nvim",
-  priority = 100,  -- load later
+  lazy = false,
+  priority = 10,  -- load after the other start plugins (the default is 50)
 }
 ```
 
@@ -267,16 +271,7 @@ Check what's mapped to a key:
 
 ### Which-Key
 
-If using which-key, it might delay or intercept:
-
-```lua
--- Exclude SmartMotion keys from which-key
-require("which-key").setup({
-  triggers_blacklist = {
-    n = { "w", "b", "e", "s", "f", "d", "y", "c" },
-  },
-})
-```
+which-key v3 only takes over the keys listed in its `opts.triggers`. Check that yours do not include SmartMotion's keys (`w`, `b`, `e`, `s`, `f`, `d`, `y`, `c` and so on).
 
 ---
 
@@ -305,7 +300,8 @@ For plugin development, create a test config:
 
 ```lua
 -- test_config.lua
-vim.g.smart_motion_log_level = "debug"
+vim.opt.runtimepath:prepend("/path/to/smart-motion.nvim")
+vim.g.smartmotion_debug = true
 
 require("smart-motion").setup({
   presets = {
@@ -317,18 +313,23 @@ require("smart-motion").setup({
 })
 
 -- Test custom motion
-require("smart-motion").register_motion("test", {
+local sm = require("smart-motion")
+
+sm.actions.register("print_target", {
+  run = function(ctx, cfg, motion_state)
+    print("Targets:", #motion_state.jump_targets)
+    print("Selected:", vim.inspect(motion_state.selected_jump_target))
+  end,
+})
+
+sm.motions.register("<leader>t", {
   collector = "lines",
   extractor = "words",
   filter = "default",
   visualizer = "hint_start",
-  action = function(ctx, cfg, motion_state)
-    print("Targets:", #motion_state.targets)
-    print("Selected:", vim.inspect(motion_state.selected_jump_target))
-  end,
+  action = "print_target",
   map = true,
   modes = { "n" },
-  trigger = "<leader>t",
 })
 ```
 

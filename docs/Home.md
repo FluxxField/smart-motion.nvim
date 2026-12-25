@@ -12,30 +12,32 @@ Other motion plugins give you a fixed set of features. SmartMotion gives you a *
 Collector → Extractor → Modifier → Filter → Visualizer → Selection → Action
 ```
 
-This isn't just a plugin. It's a **framework**. The 140+ built-in keybindings? They're all built on the same system you can use to create your own.
+This isn't just a plugin. It's a **framework**. The 175+ built-in keybindings? They're all built on the same system you can use to create your own.
 
 ---
 
 ## One Plugin to Replace Them All
 
-SmartMotion unifies the best ideas from hop, leap, flash, and mini.jump, then goes further:
+SmartMotion unifies the best ideas from hop, leap, flash, mini.jump, and nvim-surround, then goes further:
 
 | Feature | hop | leap | flash | SmartMotion |
 |---------|-----|------|-------|-------------|
 | Word/line jumping | ✓ | ✓ | ✓ | ✓ |
 | 2-char search | | ✓ | ✓ | ✓ |
 | Live incremental search | | | ✓ | ✓ |
-| Fuzzy search | | | | ✓ |
-| Treesitter integration | | | ✓ | ✓ |
-| Composable d/y/c operators | | | partial | ✓ |
-| Remote operations | | | | ✓ |
-| Multi-window jumping | | | ✓ | ✓ |
+| Fuzzy search | | | ✓ | ✓ |
+| Treesitter integration | partial | ✓ | ✓ | ✓ |
+| Composable d/y/c operators | partial | partial | partial | ✓ |
+| Remote operations | partial | ✓ | ✓ | ✓ |
+| Multi-window jumping | ✓ | ✓ | ✓ | ✓ |
 | Operator-pending mode | ✓ | ✓ | ✓ | ✓ |
 | Multi-cursor selection | | | | ✓ |
 | Argument swap | | | | ✓ |
 | Visual range selection | | | | ✓ |
+| Surround (add/delete/change + tags/functions/quotes) | | | | ✓ |
+| Target expansion | | | | ✓ |
 | **Extensible pipeline** | | | | ✓ |
-| **Build your own motions** | | | | ✓ |
+| **Build your own motions** | partial | partial | partial | ✓ |
 
 The difference isn't just features, it's **architecture**. SmartMotion is designed from the ground up to be extended.
 
@@ -44,10 +46,10 @@ The difference isn't just features, it's **architecture**. SmartMotion is design
 ## See It In Action
 
 ### Basic Navigation
-Press `w` → labels appear on every word → press a label → you're there.
+Press `w` → labels appear on every word after the cursor → press a label → you're there.
 
 ### Composable Operators
-Press `d` → press `w` → labels appear → select target → text deleted from cursor to target.
+Press `d` → press `w` → labels appear → select a word → that word is deleted.
 
 Works with `y` (yank), `c` (change), `p` (paste). Chain any operator with any motion.
 
@@ -59,6 +61,21 @@ Works with `y` (yank), `c` (change), `p` (paste). Chain any operator with any mo
 - `yaa` - yank around argument (with separator awareness)
 - `saa` - swap two arguments
 
+### Surround Operations
+- `ds(`, pick a pair - delete those parentheses, or `ds((` for the ones around the cursor
+- `cs(`, pick a pair, `"` - change parens to quotes, or `cs("` for the ones around the cursor
+- `dsq` - delete a surrounding quote (any type: `"`, `'`, `` ` ``)
+- `dst` - delete surrounding HTML/XML tag
+- `dsf` - unwrap function call: `print(x)` → `x`
+- `cst` - change surrounding tag (in-place insert mode with real-time sync to closing tag)
+- `csf` - change function name (in-place insert mode at name position)
+- `ysiw`, pick a word, `(` - surround it with parentheses, or `ysiw(` for the word under the cursor
+- `yss)` - surround the line
+- `ysiw`, pick a word, `t` - surround it with an HTML tag (prompts for tag name)
+- `S` (visual) - surround the selection with a delimiter
+- **Target expansion**: pick a word, grow it to the next one (`+`), to another label (`v`) or to the syntax around it (`;`), or pick more (`*`), then type the delimiter
+- **Key help**: stop halfway, and SmartMotion lists the keys that can come next. `g/` searches all of them
+
 ### Search That Actually Works
 - `s` - live search with labels as you type
 - `S` - fuzzy search (type "fn" to match "function")
@@ -66,7 +83,7 @@ Works with `y` (yank), `c` (change), `p` (paste). Chain any operator with any mo
 - Label conflict avoidance means labels never interfere with your search
 
 ### Multi-Window
-Search, treesitter, and diagnostic motions show labels across **all visible splits**. Jump anywhere in your viewport with a single keystroke.
+`s`, `S`, treesitter jumps, diagnostic, git, quickfix and mark motions show labels across **all visible splits**.
 
 ---
 
@@ -81,22 +98,25 @@ Search, treesitter, and diagnostic motions show labels across **all visible spli
       words = true,        -- w, b, e, ge
       lines = true,        -- j, k
       search = true,       -- s, S, f, F, t, T, ;, ,
-      delete = true,       -- d, dt, dT, rdw, rdl
-      yank = true,         -- y, yt, yT, ryw, ryl
-      change = true,       -- c, ct, cT
+      delete = true,       -- d + any motion, rdw, rdl
+      yank = true,         -- y + any motion, ryw, ryl
+      change = true,       -- c + any motion
       paste = true,        -- p, P
+      objects = true,      -- ii, ai, id, ad, iu, ik, ak, iv, av, ig, ag
+      subwords = true,     -- ]w, [w, iS, aS
       treesitter = true,   -- ]], [[, ]c, [c, ]b, [b, af, if, ac, ic, aa, ia, fn, saa, gS, R
       diagnostics = true,  -- ]d, [d, ]e, [e
       git = true,          -- ]g, [g
       quickfix = true,     -- ]q, [q, ]l, [l
       marks = true,        -- g', gm
-      misc = true,         -- . g. g1-g9 gp gP gA-gZ gmd gmy (repeat, history, pins, multi-cursor)
+      surround = true,     -- ds, cs, ys, gza, gzp, S + pair text objects + q/t/f
+      misc = true,         -- g/ g. g1-g9 gp gP gA-gZ gmd gmy (key list, history, pins, multi-cursor)
     },
   },
 }
 ```
 
-That's it. You now have 140+ motions that work together seamlessly.
+That's it. You now have 175+ motions that work together seamlessly.
 
 ---
 
@@ -105,15 +125,14 @@ That's it. You now have 140+ motions that work together seamlessly.
 Here's what makes SmartMotion different. Want a custom motion? It's just a few lines:
 
 ```lua
-require("smart-motion").register_motion("custom_jump", {
+require("smart-motion").motions.register("<leader>j", {
   collector = "lines",           -- where to look
   extractor = "words",           -- what to find
   filter = "filter_words_after_cursor",  -- which ones to show
   visualizer = "hint_start",     -- how to display
   action = "jump_centered",      -- what to do
   map = true,
-  modes = { "n", "v" },
-  trigger = "<leader>j",
+  modes = { "n", "x" },
 })
 ```
 
@@ -122,17 +141,20 @@ Every built-in motion uses this same system. You have the same power.
 Want a motion that jumps to a word and yanks it in one action?
 
 ```lua
-action = merge({ "jump", "yank" })
+local sm = require("smart-motion")
+
+sm.actions.register("jump_and_yank", sm.merge_actions({ "jump", "yank" }))
+
+-- in your motion
+action = "jump_and_yank"
 ```
 
 Want to jump to treesitter function definitions?
 
 ```lua
 collector = "treesitter",
-metadata = {
-  motion_state = {
-    ts_node_types = { "function_declaration", "function_definition" },
-  },
+options = {
+  ts_node_types = { "function_declaration", "function_definition" },
 }
 ```
 
@@ -140,10 +162,8 @@ Want to jump to LSP diagnostics?
 
 ```lua
 collector = "diagnostics",
-metadata = {
-  motion_state = {
-    diagnostic_severity = vim.diagnostic.severity.ERROR,
-  },
+options = {
+  diagnostic_severity = vim.diagnostic.severity.ERROR,
 }
 ```
 
@@ -159,7 +179,7 @@ The possibilities are endless because **you control every stage**.
 - **[Migration Guide](Migration.md)**: Coming from flash, leap, hop, or mini.jump
 
 ### Using SmartMotion
-- **[Presets Guide](Presets.md)**: All 13 presets and 140+ keybindings
+- **[Presets Guide](Presets.md)**: All 16 presets and 175+ keybindings
 - **[Advanced Features](Advanced-Features.md)**: Flow state, multi-window, operator-pending mode
 
 ### Customizing

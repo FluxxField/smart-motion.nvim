@@ -162,6 +162,20 @@ function M.apply_double_hint_label(ctx, cfg, motion_state, target, label, option
 	})
 end
 
+--- Draws the labels that are assigned already.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@param motion_state SmartMotionMotionState
+function M.draw_labels(ctx, cfg, motion_state)
+	for label, entry in pairs(motion_state.assigned_hint_labels) do
+		if entry.target and #label == 1 then
+			M.apply_single_hint_label(ctx, cfg, motion_state, entry.target, label)
+		elseif entry.target then
+			M.apply_double_hint_label(ctx, cfg, motion_state, entry.target, label)
+		end
+	end
+end
+
 --- Dims the background for the entire buffer.
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig

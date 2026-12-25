@@ -7,8 +7,8 @@ local log = require("smart-motion.core.log")
 --- @field modifiers boolean
 --- @field visualizers boolean
 --- @field actions boolean
---- @field pipeline_wrappers boolean
 --- @field selection_handlers boolean
+--- @field ranges boolean
 --- @field motions boolean
 
 --- @type RegistryConstructors
@@ -19,8 +19,8 @@ local default_registry_constructors = {
 	modifiers = true,
 	visualizers = true,
 	actions = true,
-	pipeline_wrappers = true,
 	selection_handlers = true,
+	ranges = true,
 	motions = true,
 }
 

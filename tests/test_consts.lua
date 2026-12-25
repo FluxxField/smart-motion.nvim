@@ -45,6 +45,7 @@ T["consts"]["EXIT_TYPE has all types"] = function()
 	expect.equality(consts.EXIT_TYPE.DIRECT_HINT, "direct_hint")
 	expect.equality(consts.EXIT_TYPE.AUTO_SELECT, "auto_select")
 	expect.equality(consts.EXIT_TYPE.CONTINUE_TO_SELECTION, "continue_to_selection")
+	expect.equality(consts.EXIT_TYPE.CONTINUE_TO_MULTI_SELECTION, "continue_to_multi_selection")
 	expect.equality(consts.EXIT_TYPE.PIPELINE_EXIT, "pipeline_exit")
 end
 

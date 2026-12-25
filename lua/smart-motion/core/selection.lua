@@ -3,11 +3,61 @@ local highlight = require("smart-motion.core.highlight")
 local consts = require("smart-motion.consts")
 local flow_state = require("smart-motion.core.flow_state")
 local targets = require("smart-motion.core.targets")
-local exit_event = require("smart-motion.core.events.exit")
+local input = require("smart-motion.core.input")
+local expansion = require("smart-motion.core.expansion")
 local pipeline = require("smart-motion.core.engine.pipeline")
 local module_loader = require("smart-motion.utils.module_loader")
 
 local M = {}
+
+local DEFAULT_SELECTION = "select_by_label"
+
+---@param motion_state SmartMotionMotionState
+---@return string
+local function selection_name(motion_state)
+	return motion_state.motion.selection or (motion_state.count_select and "select_nth") or DEFAULT_SELECTION
+end
+
+---@param motion_state SmartMotionMotionState
+---@return boolean
+function M.uses_labels(motion_state)
+	return selection_name(motion_state) == DEFAULT_SELECTION
+end
+
+--- Selects what the user means when they go on without a label.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@param motion_state SmartMotionMotionState
+function M.select_without_label(ctx, cfg, motion_state)
+	local target
+	if motion_state.skip_label_keys then
+		target = targets.get_target_at_cursor(ctx, cfg, motion_state)
+	else
+		target = targets.get_closest_target(ctx, motion_state)
+	end
+	-- With targets only in other windows, the first one is already selected
+	motion_state.selected_jump_target = target or motion_state.selected_jump_target
+end
+
+--- Selects a target the way the motion's `selection` says, by label unless it names another one.
+--- These are the same modules that `selection_keys` binds to keys while labels are shown.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@param motion_state SmartMotionMotionState
+function M.run(ctx, cfg, motion_state)
+	local name = selection_name(motion_state)
+	local handler = require("smart-motion.core.registries"):get().selection_handlers.get_by_name(name)
+	if not handler then
+		log.error("Unknown selection '" .. name .. "'")
+		motion_state.selected_jump_target = nil
+		return
+	end
+
+	while handler.run(ctx, cfg, motion_state) == "rerun" do
+		require("smart-motion.core.state").reset(motion_state)
+		pipeline.run(ctx, cfg, motion_state)
+	end
+end
 
 --- Re-runs the full pipeline after a selection handler modified motion_state.
 --- Resets state, clears highlights, runs pipeline + visualizer, then recurses to selection.
@@ -22,13 +72,8 @@ function M._rerun_pipeline(ctx, cfg, motion_state)
 	state.reset(motion_state)
 	highlight.clear(ctx, cfg, motion_state)
 
-	-- Re-run pipeline (wrapped to catch exit events like EARLY_EXIT)
-	local exit_type = exit_event.wrap(function()
-		pipeline.run(ctx, cfg, motion_state)
-	end)
-
-	-- If pipeline threw an exit event (e.g., no targets), cancel gracefully
-	if exit_type then
+	-- A module that ends the motion here cancels it
+	if pipeline.run(ctx, cfg, motion_state) then
 		motion_state.selected_jump_target = nil
 		return
 	end
@@ -59,7 +104,7 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		return
 	end
 
-	local char = vim.fn.getcharstr()
+	local char = input.read() or input.ESC
 
 	-- Selection action keys MUST be checked before the cancel check.
 	-- Terminals often send <M-d> as ESC+d — the raw ESC byte (\27) would
@@ -88,19 +133,31 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 	end
 
 	if char == "" or flow_state.should_cancel_on_keypress(char) then
-		log.debug("Selection cancelled by key: " .. char .. " - exiting flow")
-		flow_state.exit_flow()
+		log.debug("Selection cancelled by key: " .. char)
+		flow_state.reset()
 		motion_state.selected_jump_target = nil
 
 		return
 	end
 
+	-- Going on without a label means the target at the cursor (cs(] changes the pair around it)
+	local is_first = motion_state.selection_mode == consts.SELECTION_MODE.FIRST
+	local is_skip_key = motion_state.skip_label_keys and motion_state.skip_label_keys:find(char, 1, true)
+	if is_first and (is_skip_key or expansion.starts_with(cfg, motion_state, char)) then
+		motion_state.selected_jump_target = targets.get_target_at_cursor(ctx, cfg, motion_state)
+		input.put_back(char)
+		return
+	end
+
 	-- Repeat motion key = act on target under cursor (e.g., dww deletes cursor word)
-	-- Must check BEFORE flow state evaluation — otherwise quick typing triggers
-	-- "jump early" which selects the first target instead of the cursor target.
 	if motion_state.motion_key and char == motion_state.motion_key then
 		if motion_state.allow_quick_action then
-			local under_cursor = targets.get_target_under_cursor(ctx, cfg, motion_state)
+			local under_cursor
+			if motion_state.is_textobject then
+				under_cursor = targets.get_closest_target(ctx, motion_state)
+			else
+				under_cursor = targets.get_target_under_cursor(ctx, cfg, motion_state)
+			end
 			if under_cursor then
 				motion_state.selected_jump_target = under_cursor
 				return
@@ -117,8 +174,10 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		end
 	end
 
-	if flow_state.evaluate_flow_at_selection() and motion_state.selection_mode ~= consts.SELECTION_MODE.SECOND then
-		log.debug("Selection is jumping early")
+	-- In flow, repeating the motion key takes the first target (www). Every other key is a label.
+	local in_flow = flow_state.evaluate_flow_at_selection()
+	local has_search_text = (motion_state.search_text or "") ~= ""
+	if in_flow and is_first and not has_search_text and char == motion_state.motion_key then
 		return
 	end
 
@@ -151,6 +210,7 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 
 		-- Invalid hint - cancel the operation instead of feeding the key
 		-- (feeding the key could trigger unintended actions like undo)
+		flow_state.reset()
 		motion_state.selected_jump_target = nil
 
 		return
@@ -167,6 +227,7 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		end
 
 		log.debug("No matching double-char hint found for input: " .. full_hint)
+		flow_state.reset()
 		motion_state.selected_jump_target = nil
 		return
 	end

@@ -30,10 +30,7 @@ T["pipeline.run"]["collects word targets from buffer"] = function()
 	local pipeline = require("smart-motion.core.engine.pipeline")
 	local setup = require("smart-motion.core.engine.setup")
 
-	local ctx, cfg, ms
-	exit.wrap(function()
-		ctx, cfg, ms = setup.run("w")
-	end)
+	local ctx, cfg, ms = setup.run("w")
 
 	-- Run pipeline
 	exit.wrap(function()
@@ -53,10 +50,7 @@ T["pipeline.run"]["collects line targets from buffer"] = function()
 	local pipeline = require("smart-motion.core.engine.pipeline")
 	local setup = require("smart-motion.core.engine.setup")
 
-	local ctx, cfg, ms
-	exit.wrap(function()
-		ctx, cfg, ms = setup.run("j")
-	end)
+	local ctx, cfg, ms = setup.run("j")
 
 	exit.wrap(function()
 		pipeline.run(ctx, cfg, ms)
@@ -74,10 +68,7 @@ T["pipeline.run"]["finalizes motion state with label counts"] = function()
 	local pipeline = require("smart-motion.core.engine.pipeline")
 	local setup = require("smart-motion.core.engine.setup")
 
-	local ctx, cfg, ms
-	exit.wrap(function()
-		ctx, cfg, ms = setup.run("w")
-	end)
+	local ctx, cfg, ms = setup.run("w")
 
 	exit.wrap(function()
 		pipeline.run(ctx, cfg, ms)
@@ -94,54 +85,33 @@ end
 
 T["engine loop"] = MiniTest.new_set()
 
-T["engine loop"]["throws EARLY_EXIT on empty buffer"] = function()
+T["engine loop"]["returns EARLY_EXIT on empty buffer"] = function()
 	helpers.create_buf({ "" })
 	helpers.set_cursor(1, 0)
 
-	local exit = require("smart-motion.core.events.exit")
 	local consts = require("smart-motion.consts")
 	local setup = require("smart-motion.core.engine.setup")
 	local loop = require("smart-motion.core.engine.loop")
 
-	local ctx, cfg, ms
-	local setup_exit = exit.wrap(function()
-		ctx, cfg, ms = setup.run("w")
-	end)
+	local ctx, cfg, ms = setup.run("w")
 
-	if setup_exit then
-		-- Setup itself might exit early for empty buffer
-		expect.equality(true, true)
-		return
-	end
-
-	local exit_type = exit.wrap(function()
-		loop.run(ctx, cfg, ms)
-	end)
-
-	-- Empty buffer: w extractor finds no words → EARLY_EXIT
-	expect.no_equality(exit_type, nil)
+	expect.equality(loop.run(ctx, cfg, ms), consts.EXIT_TYPE.EARLY_EXIT)
 end
 
 T["engine loop"]["sets count_select from motion_state"] = function()
 	helpers.create_buf({ "alpha beta gamma delta" })
 	helpers.set_cursor(1, 0)
 
-	local exit = require("smart-motion.core.events.exit")
 	local consts = require("smart-motion.consts")
 	local setup = require("smart-motion.core.engine.setup")
 	local loop = require("smart-motion.core.engine.loop")
 
-	local ctx, cfg, ms
-	exit.wrap(function()
-		ctx, cfg, ms = setup.run("w")
-	end)
+	local ctx, cfg, ms = setup.run("w")
 
 	-- Set count_select to pick 2nd target
-	ms.count_select = 2
+	require("smart-motion.core.state").set_rules(ms, { count_select = 2 })
 
-	local exit_type = exit.wrap(function()
-		loop.run(ctx, cfg, ms)
-	end)
+	local exit_type = loop.run(ctx, cfg, ms)
 
 	-- Should auto-select the 2nd target
 	expect.equality(exit_type, consts.EXIT_TYPE.AUTO_SELECT)
@@ -162,13 +132,10 @@ T["multi_window"]["single window falls back to normal collector"] = function()
 	local pipeline = require("smart-motion.core.engine.pipeline")
 	local setup = require("smart-motion.core.engine.setup")
 
-	local ctx, cfg, ms
-	exit.wrap(function()
-		ctx, cfg, ms = setup.run("w")
-	end)
+	local ctx, cfg, ms = setup.run("w")
 
 	-- Ensure multi_window is false (default)
-	ms.multi_window = false
+	require("smart-motion.core.state").set_rules(ms, { multi_window = false })
 
 	exit.wrap(function()
 		pipeline.run(ctx, cfg, ms)

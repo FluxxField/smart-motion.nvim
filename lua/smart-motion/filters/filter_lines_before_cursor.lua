@@ -8,6 +8,14 @@ function M.run(ctx, cfg, motion_state, target)
 		return target
 	end
 
+	-- A closed fold counts as one line, like in Vim
+	if motion_state and motion_state.count_select then
+		local fold_start = vim.fn.foldclosed(target.start_pos.row + 1)
+		if fold_start ~= -1 and fold_start ~= target.start_pos.row + 1 then
+			return
+		end
+	end
+
 	local cursor_row = ctx.cursor_line
 
 	if target.start_pos.row < cursor_row then

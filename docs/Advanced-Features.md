@@ -10,14 +10,16 @@ Flow state makes rapid motion chaining feel native.
 
 ### How It Works
 
-1. Trigger a motion (`w`)
-2. Select a target
-3. Within 300ms, press another motion key (`w`, `b`, `j`, etc.)
-4. Labels appear instantly, no animation delay
+1. Trigger a motion (`w`). Labels appear
+2. Press a label, or press `w` again within 300ms to take the first target
+3. Within 300ms, press another motion key (`w`, `b`, `j`, etc.). It goes to its first target at once, without labels
+4. Keep going: `w w w w`
+
+While labels are shown, a label always picks its own target, however fast you press it. Only repeating the motion key takes the first one. Cancelling with `Esc`, or with a key that is not a label, ends flow, so the next motion shows labels again.
 
 ### Why It Matters
 
-Without flow state, every motion trigger has a small delay while the pipeline runs. In flow state, that delay is eliminated because the system anticipates your next action.
+Without flow state, every motion waits for you to read and press a label. In flow state, the next motion goes to its first target.
 
 **Result:** Jumping word-to-word-to-word feels as fast as native vim motions.
 
@@ -38,6 +40,8 @@ Flow state works between any registered motions. Common flows:
 - `w` → `b` (forward then back)
 - `j` → `w` (down to line, then to word)
 - `]]` → `]]` (function to function)
+
+Motions that search for text (`f`, `t`, `s`, `S`, and operators with them such as `dt`) always ask for their text and show labels, also in flow. A count also wins over flow: `3w` goes three words.
 
 ---
 
@@ -86,7 +90,7 @@ ds + ... = delete via search    df + .. = delete via 2-char find
 
 ## Selection Handlers
 
-During label selection, special keys can trigger **selection handlers** — registered actions that modify the selection flow. Three built-in handlers ship with SmartMotion.
+During label selection, special keys can trigger **selection handlers**: registered actions that modify the selection flow. See [Configuration](Configuration.md#built-in-handlers) for the full list.
 
 ### Select First / Select Last
 
@@ -95,11 +99,13 @@ Press `<CR>` during label selection to instantly select the first target. This b
 Search motions like `f`, `t`, and `s` always require reading and pressing a label, even when you want the closest match. Unlike `dww` (repeat the motion key) or flow state (`jj`), there's no quick shortcut for "just give me the first one."
 
 ```
-fa<CR>    jump to the first "a" (vanilla f behavior)
-ta<CR>    jump to just before the first "a" (vanilla t behavior)
-sa<CR>    jump to the first "a" search match
-dw<CR>    delete to the first word target
+fa<CR><CR>    jump to the first "a" (vanilla f behavior)
+ta<CR><CR>    jump to just before the first "a" (vanilla t behavior)
+sa<CR><CR>    jump to the first "a" on screen
+dw<CR>        delete the first word target
 ```
+
+Searches need two: the first `<CR>` ends the typing (a short pause does that too), the second takes the first target.
 
 `select_last` does the inverse — selects the furthest target. Not mapped by default; add it to your config:
 
@@ -110,9 +116,19 @@ selection_keys = {
 }
 ```
 
+### Multi-Select
+
+Press `*` during label selection to pick several targets. Enter confirms:
+
+```
+dw*  then labels, then <CR>     delete all the picked words
+```
+
+See **[Configuration: Multi-Select](Configuration.md#multi-select)**.
+
 ### Toggle Hint Position
 
-Flips hint labels between the start and end of each target. Useful when a hint overlaps text you're trying to read. Not mapped by default:
+Flips hint labels between the start and end of each target. The cursor then lands on that end too. Not mapped by default:
 
 ```lua
 selection_keys = {
@@ -131,14 +147,13 @@ This lets you change the search context without cancelling and re-triggering the
 **Built-in pipeline-modifying handlers:**
 
 - `toggle_direction` (`<M-d>`) — Flip between forward and backward search. Press during
-  `w` labels to switch to backward words, or during `s` results to search the other direction.
+  `w` labels to switch to backward words. Searches that look in both directions, like `s`, stay the same.
 
 - `toggle_multi_window` (`<M-w>`) — Toggle between single-window and multi-window target
   collection. Expand a word motion to show targets across all visible windows.
 
-- `expand_search_scope` (`<M-e>`) — Double the search scope (max_lines). Press multiple
-  times to progressively expand. Useful when the target you want is just outside the
-  initial scope.
+- `expand_search_scope` (`<M-e>`): Double how many lines are searched (`max_lines`). This is for
+  custom motions that look beyond the screen. The built-in motions stop at the visible lines.
 
 **How it works:** When these handlers are triggered, the plugin:
 1. Resets targets and labels
@@ -157,22 +172,24 @@ SmartMotion has several ways to "skip" or modify label selection:
 |--------|-----|----------|
 | **Flow state** | Press motion key quickly after a previous motion | Chaining motions (`w` → `w` → `j`) |
 | **Repeat motion key** | Press motion key during labels (`dww`) | Acting on cursor target |
-| **Select first target** | Press `<CR>` during labels | Picking the closest match |
+| **Select first target** | Press `<CR>` during labels | Picking the first target |
+| **Multi-select** | Press `*` during labels | Acting on several targets |
 | **Toggle hint position** | Press configured key during labels | Reading obscured text |
 | **Toggle direction** | Press `<M-d>` during labels | Flipping search direction |
 | **Toggle multi-window** | Press `<M-w>` during labels | Expanding to all windows |
-| **Expand search scope** | Press `<M-e>` during labels | Reaching further targets |
+| **Expand search scope** | Press `<M-e>` during labels | Reaching further targets in custom motions |
 
-All coexist. Selection handlers are checked after the motion-key-repeat check, so `dww` still works as expected.
+All coexist. Selection keys are checked before the repeated motion key, so do not use a motion key in `selection_keys`.
 
 ### Configuration
 
-Only `<CR>` → `select_first` is enabled by default. Enable the others by adding them to `selection_keys`:
+`<CR>` → `select_first` and `*` → `multi_select` are enabled by default. Enable the others by adding them to `selection_keys`:
 
 ```lua
 -- Default
 selection_keys = {
     ["<CR>"] = "select_first",
+    ["*"] = "multi_select",
 }
 
 -- Enable all handlers
@@ -257,25 +274,18 @@ In operator-pending mode:
 - **Till motions work**: `dt)` deletes to just before `)`, as expected
 - **`w` is exclusive**: `dw` stops before the first character of the target word, matching native vim. `b`, `e`, and `ge` also match their native equivalents.
 
-### Per-Mode motion_state Overrides
+### Different in One Mode
 
-Motions can specify different `motion_state` values for specific modes by using string keys in the `modes` table:
-
-```lua
-modes = { "n", "v", o = { exclude_target = true } }
-```
-
-Array entries (`"n"`, `"v"`) register the motion normally. String-keyed entries (like `o = { ... }`) register the motion for that mode **and** apply the given fields as a `motion_state` override when that mode is active. This is how the built-in `w` preset achieves native-matching `dw` behavior without affecting normal or visual mode.
-
-You can use any `motion_state` field as an override. Common use cases:
+A motion can work differently in some modes. The built-in `w` stops before the target in operator-pending mode, and is not affected in normal or visual mode:
 
 ```lua
--- w-style: exclusive in op-pending (don't eat the target's first char)
-modes = { "n", "v", o = { exclude_target = true } }
-
--- disable multi-window in a specific mode
-modes = { "n", v = { multi_window = false } }
+modes = { "n", "x", "o" },
+when = {
+  operator_pending = { options = { exclude_target = true } },
+}
 ```
+
+See [When Something Differs](Building-Custom-Motions.md#when-something-differs).
 
 ---
 
@@ -296,7 +306,7 @@ Search, navigation, and diagnostic motions show labels across **all visible wind
 ### Which Motions Use It
 
 **Enabled by default:**
-- `s`, `S`, `f`, `F`, `t`, `T`, `;`, `,`, `gs` (search)
+- `s`, `S`, `;`, `,`, `gs` (search)
 - `]]`, `[[`, `]c`, `[c`, `]b`, `[b` (treesitter navigation)
 - `]d`, `[d`, `]e`, `[e` (diagnostics)
 - `]g`, `[g` (git)
@@ -306,6 +316,7 @@ Search, navigation, and diagnostic motions show labels across **all visible wind
 **Single-window only:**
 - `w`, `b`, `e`, `ge` (words): directional within one buffer
 - `j`, `k` (lines): directional within one buffer
+- `f`, `F`, `t`, `T`: the cursor line only
 
 ### Directional Filters
 
@@ -314,7 +325,7 @@ Directional filters (`filter_words_after_cursor`, etc.) apply only to the curren
 ### Custom Motions with Multi-Window
 
 ```lua
-require("smart-motion").register_motion("<leader>s", {
+require("smart-motion").motions.register("<leader>s", {
   collector = "lines",
   extractor = "live_search",
   filter = "filter_visible",
@@ -322,10 +333,8 @@ require("smart-motion").register_motion("<leader>s", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      multi_window = true,
-    },
+  options = {
+    multi_window = true,
   },
 })
 ```
@@ -339,9 +348,11 @@ require("smart-motion").register_motion("<leader>s", {
 Till motions place the cursor **before** the match, not on it.
 
 ```
-t)  jump to just BEFORE the next )
-T(  jump to just AFTER the previous (
+t)  then a label: jump to just BEFORE that )
+T(  then a label: jump to just AFTER that (
 ```
+
+They read up to two characters. After one, press `<CR>` or pause briefly to go to the labels.
 
 This is perfect for operations like `dt)` (delete to, but not including, the closing paren).
 
@@ -404,6 +415,7 @@ SmartMotion excludes characters that could be valid search continuations from th
 ### Where It Applies
 
 - `s` / `S` (live search / fuzzy search)
+- `f` / `F` / `t` / `T`
 - `/` / `?` (native search)
 - `R` (treesitter search)
 
@@ -411,24 +423,27 @@ SmartMotion excludes characters that could be valid search continuations from th
 
 ## Visual Range Selection
 
-`gs` lets you pick two targets and enters visual mode spanning them.
+`gs` selects from one word to another, across windows and with all the keys of [Target Expansion](#target-expansion).
 
 ### How It Works
 
-1. Press `gs`
-2. Labels appear on all words (across windows)
-3. Pick the first target. It highlights
-4. Labels re-render for second pick
-5. Pick the second target
-6. Visual mode activates from first to second
+1. Press `gs`. Labels appear on all words
+2. Pick the first word, or press Enter for the closest one
+3. Labels show again. Pick the last word, or press Enter for only the first one
+4. Press any key to go on in visual mode with that key. Enter only selects
 
-### Ordering
+The order does not matter: the last word can be before the first one. Both have to be in the same buffer. If they are in another window, the cursor moves there.
 
-Targets are automatically sorted. If you pick end-before-start, they're swapped.
+### Several Pieces
 
-### Cross-Window
+Press `*` to pick more pieces, and Enter when you have them. Visual mode can only select one, so SmartMotion waits for what to do with them:
 
-If the first target is in another window, cursor switches to that window before visual mode.
+| Key | What it does with every piece |
+|-----|-------------------------------|
+| `d`, `x` | Delete |
+| `y` | Yank |
+| `c`, `s` | Change, you type the text once |
+| `S` | Wrap in the pair you type next |
 
 ---
 
@@ -459,7 +474,7 @@ The later position is replaced first to avoid offset corruption.
 
 1. Press `gmd` or `gmy`
 2. Labels appear on all words
-3. Press labels to **toggle** selection (green highlight)
+3. Press labels to **toggle** selection (blue highlight)
 4. Press more labels to select more
 5. Press Enter to confirm, ESC to cancel
 6. Action applies to all selected
@@ -480,20 +495,16 @@ Double-char labels work. Press first char, then second to toggle.
 
 ## Treesitter Incremental Select
 
-`gS` provides node-based expanding/shrinking selection.
+`gS` selects the syntax at the cursor, and grows from there.
 
 ### How It Works
 
-1. Press `gS`
-2. Smallest named node at cursor is selected (visual mode)
-3. Press `;` to expand to parent node
-4. Press `,` to shrink to child node
-5. Node type shows in echo area: `[3/7] function_declaration`
-6. Press Enter to confirm, ESC to cancel
+1. Press `gS`. The smallest piece of syntax at the cursor is selected. In visual mode it also starts at the cursor
+2. Press `;` to grow to the syntax around it, as often as you like
+3. Press `,` to go back
+4. Press any other key to go on in visual mode with that key. Enter only selects, ESC cancels
 
-### Use Case
-
-Quickly select increasingly larger code structures without counting or guessing boundaries.
+The other keys of [Target Expansion](#target-expansion) work too. `;` is also available after `gs`, `ys` and `gza`, so `ysiw;)` wraps the syntax around the word you are on. It needs a treesitter parser for the language, and works in code inside other code, like a script in HTML.
 
 ---
 
@@ -564,21 +575,301 @@ d[b   delete to previous block
 
 ---
 
-## Action Composition
+## Textobject System
 
-Combine actions with `merge`:
+SmartMotion has a dedicated textobject registry, separate from the composable motion registry. The same key can exist in both registries because they're consulted in different contexts: `f` as a composable motion is 2-char find, while `f` as a textobject is function.
+
+### How the Registry Works
+
+Each textobject registers once, and says in `when` what differs for inside, around and surround:
 
 ```lua
-local merge = require("smart-motion.core.utils").action_utils.merge
+-- How the "(" textobject is defined internally
+["("] = {
+    collector = "pairs",
+    extractor = "pairs",
+    when = {
+        inside   = { options = { pair_scope = "inside" } },
+        around   = { options = { pair_scope = "around" } },
+        surround = { options = { pair_scope = "surround", is_surround = true } },
+    },
+    default = "around",
+}
+```
 
--- Jump and yank
-action = merge({ "jump", "yank", "restore" })
+When you type `di(`, the system resolves `(` in the textobject registry, and applies its `inside` case. The pipeline then collects all `()` pairs, extracts the content between delimiters, labels them, and the `d` operator deletes your selection.
+
+Treesitter textobjects (`f`, `c`, `a`) and pair textobjects (`(`, `[`, `{`, `<`, `"`, `'`, `` ` ``) share the same registry. Both kinds work with `i`/`a` prefixes, with any vim operator, and in visual mode.
+
+### Key Resolution (`i`/`a` Prefix)
+
+When an infer operator (`d`, `y`, `c`, `ys`, `ds`, `cs`) reads the next key, the **key resolver** buffers input and resolves it in priority order:
+
+1. **Pre-set `textobject_key`**: Some operators (like `ds` and `cs`) pre-set which textobject mode to use (`surround`). The next character is looked up directly in the textobject registry.
+2. **`i`/`a` prefix**: If the first character is `i` or `a`, the resolver reads the next character and checks the textobject registry. `di(` resolves as delete + inside + `(` textobject.
+3. **Composable motion**: Otherwise, multi-char resolution with `timeoutlen` handles composable motions (`dw`, `dfn`, etc.).
+4. **Fallback**: If nothing matches, the key sequence is fed back to vim for native handling (`diW`, `da"` with no registered textobject, etc.). For an operator that Vim does not have, like `ys`, Vim finds the text and the operator's own action gets it (`ysiW`, `ys$`).
+
+This means `i` and `a` are **not consumed** when they don't match a registered textobject. Type `diG` and the `i` prefix reads `G`, finds no textobject, and the full sequence `iG` feeds back to vim as a native text object.
+
+### Dual-Level `i`/`a` Handling
+
+The `i`/`a` prefix is handled at two levels:
+
+- **In infer operators** (`d`, `y`, `c`): The key resolver detects the prefix and routes to the textobject registry. This is how `dif` (delete inside function) works.
+- **In native vim operators and visual mode**: The `textobject_keymaps` module registers `i` and `a` in `x` and `o` modes. When you type `vif` or `=af`, the keymap reads the next character, checks the textobject registry, and either runs the SmartMotion pipeline or falls back to native vim.
+
+Both paths converge on the same textobject pipeline. Labels appear, you pick a target, and the operator applies.
+
+---
+
+## Surround Operations
+
+The `surround` preset provides `ds`, `cs`, `ys`, `gza`, `gzp`, and visual `S`.
+
+### Labels, or the Pair You Are In
+
+While the labels show, a delimiter key does not pick a label. It takes the pair or word at the cursor and is then used as the answer to the next question:
+
+```
+cs(]    the () around the cursor becomes []
+ds((    the () around the cursor is deleted
+ysiw)   the word under the cursor is wrapped
+```
+
+Enter takes the same target, for answers that are letters: `cs"<CR>t` asks for a tag. The options behind this are [`skip_label_keys`](API-Reference.md#label-customization-fields) and `allow_quick_action`, so your own operators can do it too.
+
+### Delete Surround (`ds`)
+
+```
+ds(   labels all () pairs → pick one → delimiters removed
+ds"   labels all "" pairs → pick one → quotes removed
+ds{   labels all {} pairs → pick one → braces removed
+```
+
+`ds` pre-sets `textobject_key = "surround"` so the next character is looked up directly in the textobject registry. No `i`/`a` prefix is needed. The textobject's `surround` overrides activate, the pipeline collects all matching pairs, and you pick which one to act on.
+
+### Change Surround (`cs`)
+
+```
+cs(   labels all () pairs → pick one → delimiters highlight → type replacement char
+cs"   labels all "" pairs → pick one → quotes highlight → type replacement char
+```
+
+After you pick a target, SmartMotion **highlights the selected delimiters** so you can see exactly what you're changing. Then it prompts for a replacement character. Opening chars (like `(`) add padding (`( word )`), closing chars (like `)`) don't (`(word)`), controlled by the `surround_pad` config.
+
+### Add Surround (`ys`)
+
+`ys` is an infer operator that composes with both textobjects and composable motions:
+
+```
+ysaw   → around + w composable → labels on words → pick target → type delimiter
+ysaf   → around + f textobject → labels on functions → pick target → type delimiter
+ysiw   → inside + w composable → labels on words → pick target → type delimiter
+ysif   → inside + f textobject → labels on functions → pick target → type delimiter
+```
+
+After you pick a target, SmartMotion **highlights the target region** so you can see what will be wrapped. Then it prompts for a delimiter character.
+
+The `ys` operator opts into `ia_resolve_composable`, which means when `i`/`a` is followed by a character that isn't a registered textobject, the resolver tries composable motion lookup instead of falling back to vim. This is how `ysaw` works: `a` reads `w`, `w` isn't a textobject, so the resolver looks up `w` as a composable motion and carries the `around` scope through.
+
+If there is no composable motion either, Vim's own motions and text objects do the job: `ysiW)`, `ys$"`, `ysip{`. `yss)` wraps the line. That key is the `line_key` option of `ys`.
+
+### Standalone Add (`gza`)
+
+```
+gza   → labels on words → pick target → type delimiter → target wrapped
+```
+
+Skips the `i`/`a` prefix entirely. Labels appear on all words immediately.
+
+### Visual Surround (`S`)
+
+In visual mode, `S` wraps the current selection:
+
+```
+(visually select text) S(   → selection highlighted → type delimiter → text wrapped
+```
+
+The visual selection is highlighted with `SmartMotionSelected` while you choose a delimiter. Whole lines (`V`) get the delimiters on lines of their own, and a block (`<C-v>`) is wrapped line by line.
+
+### Surround Paste (`gzp`)
+
+Wraps a word in the pair you last removed with `ds`:
+
+```
+ds(    → removes a () pair and remembers it
+gzp    → labels on words → pick target → target wrapped with ()
+```
+
+`cs` does not change what `gzp` puts back.
+
+### Quote Alias (`q`)
+
+The `q` key matches any quote type (`"`, `'`, `` ` ``) simultaneously:
+
+```
+dsq   → labels appear on ALL quote pairs (double, single, backtick) → pick one → removed
+csq   → labels on all quotes → pick one → type replacement delimiter
+diq   → delete inside nearest quote (any type)
+vaq   → visually select around nearest quote
+```
+
+Internally, `q` reuses the `pairs` collector with `pair_chars` set to all three quote types. Labels appear on every quote pair on screen regardless of type, so you can target a double-quoted string and a backtick-quoted string in the same operation.
+
+### HTML/XML Tags (`t`)
+
+The `t` textobject targets HTML/XML tag pairs:
+
+```
+dst   → labels on all tag pairs → pick one → tags removed: <div>foo</div> → foo
+dit   → delete inside tag: <div>hello world</div> → <div></div>
+vat   → visually select around tag (including delimiters)
+ysiw t → word labels → pick one → prompts "Tag:" → type "span" → <span>word</span>
+Visual S then type t → prompts "Tag:" → wraps selection with tag
+```
+
+Tag detection uses a `tags` collector that tries treesitter first (for HTML, JSX, TSX files where tag nodes exist in the tree) and falls back to pattern-based scanning for other file types. The pattern fallback matches `<tagname ...>...</tagname>` structures.
+
+When used as a surround delimiter in `ys`/`S`, typing `t` triggers a `vim.fn.input` prompt for the tag name.
+
+**`cst` — Live multi-cursor tag rename:**
+
+`cst` does not use a command-line prompt. Instead, it uses in-place editing with real-time synchronization between opening and closing tags:
+
+```
+cst → labels on all tag pairs → pick one
+    → tag name deleted from BOTH opening and closing tags simultaneously
+    → cursor enters insert mode in the opening tag, right after <
+    → as you type, the closing tag mirrors your input in real-time
+    → the closing tag name highlights in blue as it syncs
+    → press ESC when done — both tags have the new name
+```
+
+Example: `cst` on `<div>foo</div>` → `<|>foo</>` → type `span` → both update live → `<span>foo</span>`
+
+This is a unique feature — no other surround plugin does real-time multi-cursor tag rename. Other plugins (like nvim-surround) use a command-line prompt to read the new tag name, then apply it. SmartMotion lets you see both tags update as you type, directly in the buffer.
+
+### Function Calls (`f` surround)
+
+The `f` textobject has dual behavior depending on the prefix:
+
+```
+dif   → delete inside function BODY (treesitter function definition) — unchanged
+daf   → delete around function BODY (treesitter function definition) — unchanged
+dsf   → unwrap function CALL: print(foo, bar) → foo, bar
+csf   → change function name (in-place insert mode, see below)
+```
+
+The `f` textobject is registered once, but its `surround` case changes the collector from `treesitter` (for inside/around) to `function_calls` (for surround). The `surround` preset has that case on its own as well, so `dsf` works without the `treesitter` preset. The `function_calls` collector finds `call_expression` nodes via treesitter with a pattern-based fallback.
+
+`dsf` specifically targets the function *call* (name + parentheses), not the function *definition*. This means on `print(foo, bar)`, `dsf` removes the `print(` and `)`, leaving `foo, bar`.
+
+**`csf` — In-place function name change:**
+
+`csf` does not use a command-line prompt. Instead, it deletes the function name and enters insert mode at that position:
+
+```
+csf → labels on all function calls → pick one
+    → function name is deleted, cursor enters insert mode at the name position
+    → type the new name directly in-place
+    → press ESC when done
+```
+
+Example: `csf` on `console.log(x)` → cursor at `|(x)` in insert mode → type `warn` → `warn(x)`
+
+This behaves like `ci` — delete the target and enter insert mode for you to type the replacement. It's faster than a prompt because you see the result in the buffer as you type.
+
+### Pattern-Based Pair Detection
+
+The pairs collector uses a two-tier detection strategy:
+
+1. **Treesitter first**: Walks the syntax tree looking for nodes whose first and last children match the delimiter characters. This gives structurally correct results.
+2. **Pattern scanner**: Finds the pairs in comments and strings, and all pairs if the parse tree has errors (common while actively editing) or there is no parser. Asymmetric pairs (`()`, `[]`, `{}`, `<>`) use stack matching. Symmetric pairs (`""`, `''`, `` `` ``) pair adjacent occurrences on the same line.
+
+Pairs that start on screen are collected, plus the ones around the cursor that start or end further away.
+
+This means pair textobjects work reliably even in broken syntax, unparsed file types, or mid-edit states where treesitter can't produce a clean tree.
+
+---
+
+## Target Expansion
+
+After you pick a target, you can still change what the action works on: grow the target, or pick more of them.
+
+### Keys
+
+| Key | What it does |
+|-----|--------------|
+| `+`, `-` | Add the next or the previous target. Dim hints show which |
+| `v` | Show the labels again, and grow to the one you pick |
+| `;`, `,` | Grow to the syntax around it, and back |
+| `*` | Pick more targets. After that, the keys above change the one you picked last |
+| `<BS>` | Undo the last step |
+| Enter | Done picking, or go on |
+
+Any other key goes on, and is meant for the action: for `ys` it is the delimiter.
+
+For the target at the cursor you can leave out its label: `ysiw+)` is this word and the next, and `ysiwv` asks for a label right away.
+
+### Several Pieces
+
+- Each piece has its own size: `ysiw` + label + `+` + `*` + label + `)` wraps two words together and a third one on its own
+- The label of a piece you have already picked, or one inside it, drops that piece
+- Pieces that touch become one
+
+### Where It Hooks In
+
+```
+... → Visualizer → Selection → [Expansion] → Action
+```
+
+### Which Motions Support It
+
+Motions with `expansion_enabled = true` wait after the first target: `ys`, `gza`, `gs` and `gS`.
+
+Every motion with labels supports it after `*`. In `dw*` or `cw*`, the keys grow the word you picked last.
+
+`ds` and `cs` take `*` to pick more pairs, but do not grow: they work on delimiters that are already there.
+
+### Configuration
+
+See **[Configuration: Expansion Keys](Configuration.md#expansion-keys)** for remapping or disabling.
+
+---
+
+## Key Help
+
+When you stop in the middle of a command, SmartMotion lists the keys that can come next:
+
+- After an operator (`d`, `ys`, ...): `i`, `a` and the motions
+- After `i` or `a`, and after `ds` or `cs`: the text objects
+- After picking a target for `ys`, `gza` or `gs`: the keys that change it
+- When it asks for a pair: what each key puts around a word
+- After picking several pieces with `gs`: what you can do with them
+
+The list comes from what is registered, so your own text objects and motions are in it with the `label` from their `metadata`. It does not show while there are labels on the screen, because it could cover them.
+
+which-key shows the keys that start a motion. It cannot show these, because it only knows mappings.
+
+For a searchable list of every key, see **[Presets: Key List](Presets.md#key-list-g)**.
+
+See **[Configuration: Key Help](Configuration.md#key-help)** for the delay.
+
+---
+
+## Action Composition
+
+Merge actions, and register the result under a name you can use as an `action`:
+
+```lua
+local sm = require("smart-motion")
 
 -- Jump, delete, center
-action = merge({ "jump", "delete", "center" })
+sm.actions.register("delete_and_center", sm.merge_actions({ "jump", "delete", "center" }))
 
--- Yank that moves cursor to target (override default restore behavior)
-action = merge({ "jump", "yank" })
+-- Yank that moves the cursor to the target, instead of leaving it where it was
+sm.actions.register("jump_and_yank", sm.merge_actions({ "jump", "yank" }))
 ```
 
 Actions execute in order. This is how SmartMotion builds compound operations without defining every combination.
@@ -587,7 +878,7 @@ Actions execute in order. This is how SmartMotion builds compound operations wit
 
 ## Motion History
 
-`g.` opens a floating window showing your motion history. But this isn't just a list of recent jumps. It's a full-featured history browser with **pins**, **frecency ranking**, **remote actions**, **navigation**, **preview**, and **search**.
+`g.` opens a floating window showing your motion history. It needs [nui.nvim](https://github.com/MunifTanjim/nui.nvim). This isn't just a list of recent jumps. It's a full-featured history browser with **pins**, **frecency ranking**, **remote actions**, **navigation**, **preview**, and **search**.
 
 ### The Browser
 
@@ -596,7 +887,7 @@ Actions execute in order. This is how SmartMotion builds compound operations wit
  2  *  "render"                app.tsx:15
 ────────────────────────────────────────────────
  f  s   "config"        ████   config.lua:8     just now
- a  dw  "handle_error"  ███    server.lua:30    5m ago
+ a  d   "handle_error"  ███    server.lua:30    5m ago
  s  w   "validate"      ██     utils.lua:12     2h ago
 ────────────────────────────────────────────────
  j/k navigate  /search  d/y/c action  Enter select  Esc cancel
@@ -604,7 +895,7 @@ Actions execute in order. This is how SmartMotion builds compound operations wit
 
 Two sections plus a help bar:
 - **Pins** (top): your bookmarked locations, numbered `1`-`9`, marked with `*`
-- **Entries** (middle): all history, sorted by frecency, with letter labels
+- **Entries** (middle): the top entries by frecency, one for each free label letter (12 with the default keys)
 - **Help bar** (bottom): contextual hints for available actions
 
 **Note:** `j`, `k`, `d`, `y`, and `c` are reserved keys and won't appear as labels.
@@ -614,7 +905,7 @@ Two sections plus a help bar:
 Navigate the list with `j` (down) and `k` (up):
 
 - Cursor highlights the current entry
-- **Preview window** appears to the side showing ~7 lines of context around the target
+- A **preview window** on the left shows the lines around the target
 - Preview updates as you navigate
 - Press `Enter` to jump to the highlighted entry
 - Or press a label to jump directly
@@ -641,7 +932,7 @@ becomes:
 - List updates live as you type
 - Backspace to delete characters
 - `Enter` to confirm filter and return to normal mode
-- `ESC` to clear filter and cancel
+- `ESC` clears the filter and returns to the list
 
 ### Pins (`gp`)
 
@@ -691,13 +982,13 @@ All three actions:
 | `y` | Yank   | Text yanked from target into register |
 | `c` | Change | Navigates to target, deletes text, enters insert mode |
 
-Actions work **remotely**: `d` and `y` operate on the target's buffer without leaving your current position. The buffer is loaded silently if needed. If the text at the target has changed since it was recorded, you'll see a warning but the action proceeds.
+Actions work **remotely**: `d` and `y` operate on the target's buffer without leaving your current position. The buffer is loaded silently if needed. They use the recorded position and do not check whether the text there has changed since.
 
 ### What Each Entry Shows
 
 - **Label**: number for pins, letter for entries
 - **Pin marker**: `*` for pinned locations
-- **Motion key**: which motion triggered it (`w`, `dw`, `s`, etc.)
+- **Motion key**: which motion triggered it (`w`, `s`, `d`, etc.; an operator shows only its own key)
 - **Target text**: the text at the target location
 - **Frecency bar**: relative ranking indicator (`█` to `████`)
 - **File:line**: where the target is
@@ -716,6 +1007,8 @@ History and pins are saved to disk automatically and restored when you reopen Ne
 ### Deduplication
 
 Jumping to the same location multiple times doesn't fill history with duplicates. When a new entry matches an existing one (same file and position), the old entry is replaced, its `visit_count` is carried forward (and incremented), and the new entry goes to the top.
+
+Using the same motion key twice in a row also keeps only the latest entry.
 
 ### Session Merging
 
@@ -739,7 +1032,7 @@ Entries older than 30 days are automatically discarded during load.
 ```lua
 history_max_size = 100  -- default, controls both in-memory and on-disk size
 history_max_size = 200  -- keep more history
-history_max_size = 0    -- effectively disables persistence (nothing to save)
+history_max_size = 0    -- keep no history (pins are still saved)
 ```
 
 ### Navigating to Entries
@@ -781,7 +1074,7 @@ Quick "go back" to wherever you just were. No browser, no labels, just instant n
 Set the current location as a specific numbered pin:
 
 ```
-gp3   "Pin 3 set (3/9)", current location becomes pin 3
+gp3   current location becomes pin 3, or the next free number if you have fewer than 2 pins
 ```
 
 Useful for organizing your pins in a consistent order (e.g., "pin 1 is always my main file, pin 2 is always tests").
@@ -802,7 +1095,7 @@ Global pins are stored separately from project-specific history and work across 
 - Notes or TODO files
 - Frequently-edited configs across projects
 
-26 slots available (A-Z). They persist across sessions and are pruned if the target file no longer exists.
+There are 26 slots (A-Z). `P` and `S` can be set but have no jump key, because `gP` and `gS` do other things. They persist across sessions and are pruned if the target file no longer exists.
 
 ---
 

@@ -6,6 +6,8 @@ Get SmartMotion running in 60 seconds.
 
 ## Installation
 
+SmartMotion needs Neovim 0.13 or newer.
+
 ### lazy.nvim
 
 ```lua
@@ -26,6 +28,7 @@ Get SmartMotion running in 60 seconds.
       quickfix = true,
       marks = true,
       misc = true,
+      surround = true,   -- ds, cs, ys, gza, gzp, S + pair text objects + q/t/f
     },
   },
 }
@@ -52,6 +55,7 @@ use {
         quickfix = true,
         marks = true,
         misc = true,
+        surround = true,   -- ds, cs, ys, gza, gzp, S + pair text objects + q/t/f
       },
     })
   end,
@@ -67,8 +71,8 @@ Restart Neovim (or source your config), then:
 ### 1. Jump to a Word
 Press `w` → labels appear on words ahead → press a label → cursor jumps there
 
-### 2. Delete to a Word
-Press `d` → press `w` → labels appear → press a label → text deleted from cursor to that word
+### 2. Delete a Word
+Press `d` → press `w` → labels appear → press a label → that word is deleted
 
 ### 3. Search and Jump
 Press `s` → type characters → labels appear on matches as you type → press a label
@@ -82,27 +86,48 @@ Press `daf` → labels appear on all functions → select one → entire functio
 ### 6. Delete an Argument
 With cursor in a function call, press `daa` → labels appear on arguments → select one → argument deleted (including comma)
 
+### 7. Surround a Word
+Press `ys` → press `iw` → labels appear on words → select one → type `(` → word is wrapped in parentheses. For the word under the cursor, type `(` without a label: `ysiw(`
+
+### 8. Delete Surrounding Delimiters
+Press `ds` → type `(` → labels appear on all `()` pairs → pick one → parentheses removed, contents kept. `ds((` takes the pair around the cursor
+
+### 9. Delete Surrounding Tags
+In an HTML file: `<div>hello</div>` → press `ds` → type `t` → labels on tags → pick one → tags removed → `hello`
+
+### 10. Unwrap a Function Call
+On `print(foo, bar)` → press `ds` → type `f` → labels on function calls → pick one → `foo, bar`
+
+### 11. Delete Quotes (Any Type)
+Press `ds` → type `q` → labels appear on all `"`, `'`, `` ` `` pairs → pick one → quotes removed
+
+### 12. Expand a Target Before Surrounding
+Press `gza` → labels on words → pick a word → press `+` to expand forward → press `+` again → type `(` → multiple words wrapped in parentheses
+
 ---
 
 ## What You Just Got
 
-With all presets enabled, you have **140+ keybindings**:
+With all presets enabled, you have **175+ keybindings**:
 
 | Preset | Keys |
 |--------|------|
 | **words** | `w` `b` `e` `ge` |
 | **lines** | `j` `k` |
 | **search** | `s` `S` `f` `F` `t` `T` `;` `,` `gs` |
-| **delete** | `d` `dt` `dT` `rdw` `rdl` |
-| **yank** | `y` `yt` `yT` `ryw` `ryl` |
-| **change** | `c` `ct` `cT` |
+| **delete** | `d` `rdw` `rdl` |
+| **yank** | `y` `ryw` `ryl` |
+| **change** | `c` |
 | **paste** | `p` `P` |
+| **objects** | `ii` `ai` `id` `ad` `iu` `au` `ik` `ak` `iv` `av` `ig` `ag` |
+| **subwords** | `]w` `[w` `iS` `aS` |
 | **treesitter** | `]]` `[[` `]c` `[c` `]b` `[b` `af` `if` `ac` `ic` `aa` `ia` `fn` `saa` `gS` `R` |
 | **diagnostics** | `]d` `[d` `]e` `[e` |
 | **git** | `]g` `[g` |
 | **quickfix** | `]q` `[q` `]l` `[l` |
 | **marks** | `g'` `gm` |
-| **misc** | `.` `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` |
+| **surround** | `ds` `cs` `ys` `gza` `gzp` `S` + pair text objects `()` `[]` `{}` `<>` `""` `''` `` `` `` + `q` `t` `f` |
+| **misc** | `g/` `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` |
 
 → See **[Presets Guide](Presets.md)** for detailed explanations of each.
 

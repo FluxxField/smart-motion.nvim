@@ -4,11 +4,8 @@ local context = require("smart-motion.core.context")
 local state = require("smart-motion.core.state")
 local config = require("smart-motion.config")
 local highlight = require("smart-motion.core.highlight")
-local consts = require("smart-motion.consts")
 local history = require("smart-motion.core.history")
 local exit = require("smart-motion.core.events.exit")
-
-local EXIT_TYPE = consts.EXIT_TYPE
 
 local M = {}
 
@@ -113,32 +110,31 @@ function M.is_non_empty_string(s)
 	return type(s) == "string" and s:gsub("%s+", "") ~= ""
 end
 
---
--- Module Wrapper
---
+--- Turns a function that handles one item into a pipeline module.
+--- run_fn returns a target, or a coroutine that yields several. A second return value, one of
+--- consts.EXIT_TYPE, stops there and tells the engine what to do next.
 function M.module_wrapper(run_fn, opts)
 	opts = opts or {}
 
 	return function(input_gen)
 		return coroutine.create(function(ctx, cfg, motion_state)
-			if opts.before_input_loop then
-				local result = opts.before_input_loop(ctx, cfg, motion_state)
+			-- `.` searches for the same text again instead of reading it
+			if opts.before_input_loop and not motion_state.is_repeating then
+				opts.before_input_loop(ctx, cfg, motion_state)
 			end
 
 			while true do
-				local ok, data = exit.safe(coroutine.resume(input_gen, ctx, cfg, motion_state))
-				exit.throw_if(not ok, EXIT_TYPE.EARLY_EXIT)
+				local data = exit.protect(coroutine.resume(input_gen, ctx, cfg, motion_state))
 
 				if data == nil then
 					break
 				end
 
-				local result = run_fn(ctx, cfg, motion_state, data)
+				local result, next_step = run_fn(ctx, cfg, motion_state, data)
 
 				if type(result) == "thread" then
 					while true do
-						local ok2, yielded_target = exit.safe(coroutine.resume(result))
-						exit.throw_if(not ok2, EXIT_TYPE.EARLY_EXIT)
+						local yielded_target = exit.protect(coroutine.resume(result))
 
 						if yielded_target == nil then
 							break
@@ -147,7 +143,7 @@ function M.module_wrapper(run_fn, opts)
 						coroutine.yield(yielded_target)
 					end
 				elseif type(result) == "table" then
-					coroutine.yield(result)
+					coroutine.yield(result, next_step)
 				end
 			end
 		end)

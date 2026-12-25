@@ -152,56 +152,101 @@ T["reset"]["clears all selection and target state"] = function()
 end
 
 -- =============================================================================
--- merge_motion_state
+-- Multi-select state fields
 -- =============================================================================
 
-T["merge"] = MiniTest.new_set()
+T["multi_select_state"] = MiniTest.new_set()
 
-T["merge"]["merges motion metadata into motion_state"] = function()
+T["multi_select_state"]["create includes multi_select fields"] = function()
 	local state = require("smart-motion.core.state")
 	local ms = state.create_motion_state()
 
-	local motion = {
-		metadata = {
-			motion_state = {
-				direction = "after_cursor",
-				word_pattern = "custom",
-			},
-		},
-	}
-
-	local result = state.merge_motion_state(ms, motion, {})
-
-	expect.equality(result.direction, "after_cursor")
-	expect.equality(result.word_pattern, "custom")
+	expect.equality(ms.multi_select_budget, nil)
+	expect.equality(ms.selected_jump_targets, nil)
 end
 
-T["merge"]["merges module metadata on top of motion metadata"] = function()
+T["multi_select_state"]["reset clears the picked targets, not the count that was typed"] = function()
 	local state = require("smart-motion.core.state")
 	local ms = state.create_motion_state()
 
-	local motion = {
-		metadata = {
-			motion_state = {
-				direction = "after_cursor",
-			},
-		},
-	}
+	ms.multi_select_budget = 3
+	ms.selected_jump_targets = { { text = "a" }, { text = "b" } }
 
-	local modules = {
-		extractor = {
-			metadata = {
-				motion_state = {
-					target_type = "words",
-				},
-			},
-		},
-	}
+	state.reset(ms)
 
-	local result = state.merge_motion_state(ms, motion, modules)
+	expect.equality(ms.multi_select_budget, 3)
+	expect.equality(ms.selected_jump_targets, nil)
+end
 
-	expect.equality(result.direction, "after_cursor")
-	expect.equality(result.target_type, "words")
+-- =============================================================================
+-- Input, plan and result
+-- =============================================================================
+
+T["parts"] = MiniTest.new_set()
+
+T["parts"]["the name of a field decides which table it is in"] = function()
+	local state = require("smart-motion.core.state")
+	local ms = state.create_motion_state({ direction = "after_cursor", search_text = "" })
+
+	ms.search_text = "ab"
+	ms.jump_targets = { { text = "a" } }
+
+	expect.equality(ms.input.search_text, "ab")
+	expect.equality(#ms.result.jump_targets, 1)
+	expect.equality(ms.plan.direction, "after_cursor")
+	expect.equality(ms.plan.search_text, nil)
+	expect.equality({ ms.search_text, #ms.jump_targets, ms.direction }, { "ab", 1, "after_cursor" })
+end
+
+T["parts"]["a changed rule is a new plan, and the input remembers it"] = function()
+	local state = require("smart-motion.core.state")
+	local ms = state.create_motion_state({ direction = "after_cursor", motion = { filter = "a", extractor = "words" } })
+	local before = ms.plan
+
+	state.change(ms, { direction = "before_cursor", motion = { filter = "b" } })
+
+	expect.equality({ ms.direction, ms.motion.filter, ms.motion.extractor }, { "before_cursor", "b", "words" })
+	expect.equality({ before.direction, before.motion.filter }, { "after_cursor", "a" })
+	expect.equality(ms.input.changes, { direction = "before_cursor", motion = { filter = "b" } })
+end
+
+T["parts"]["reset starts a new result and leaves the rest"] = function()
+	local state = require("smart-motion.core.state")
+	local ms = state.create_motion_state({ search_text = "ab" })
+	local plan, result = ms.plan, ms.result
+	ms.selected_jump_target = { text = "a" }
+
+	state.reset(ms)
+
+	expect.equality(rawequal(ms.plan, plan), true)
+	expect.equality(rawequal(ms.result, result), false)
+	expect.equality(ms.search_text, "ab")
+	expect.equality(result.selected_jump_target.text, "a")
+end
+
+T["parts"]["SmartMotion itself cannot write a rule"] = function()
+	local ms = require("smart-motion.core.state").create_motion_state({ direction = "after_cursor" })
+
+	expect.error(function()
+		ms.direction = "before_cursor"
+	end, "direction")
+	expect.equality(ms.direction, "after_cursor")
+end
+
+T["parts"]["a custom module still can, and can keep its own fields"] = function()
+	local state = require("smart-motion.core.state")
+	state.strict = false
+	local ms = state.create_motion_state({ direction = "after_cursor" })
+	local before = ms.plan
+
+	ms.direction = "before_cursor"
+	ms.my_cache = { 1 }
+	state.reset(ms)
+
+	expect.equality(ms.direction, "before_cursor")
+	expect.equality(before.direction, "after_cursor")
+	expect.equality(ms.input.changes, { direction = "before_cursor" })
+	expect.equality(ms.my_cache, { 1 })
 end
 
 return T

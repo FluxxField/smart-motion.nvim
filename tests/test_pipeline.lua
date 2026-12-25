@@ -348,7 +348,7 @@ T["collector extractor"]["lines collector feeds words extractor"] = function()
 	local cfg = require("smart-motion.config").validated
 	local state = require("smart-motion.core.state")
 	local ms = state.create_motion_state()
-	ms.word_pattern = consts.WORD_PATTERN
+	state.set_rules(ms, { word_pattern = consts.WORD_PATTERN })
 
 	-- Collect lines
 	local co = lines_collector.run()
@@ -392,7 +392,7 @@ T["collector extractor"]["targets have correct line associations"] = function()
 	local cfg = require("smart-motion.config").validated
 	local state = require("smart-motion.core.state")
 	local ms = state.create_motion_state()
-	ms.word_pattern = consts.WORD_PATTERN
+	state.set_rules(ms, { word_pattern = consts.WORD_PATTERN })
 
 	local co = lines_collector.run()
 	local collected_lines = {}
@@ -439,7 +439,7 @@ T["full pipeline"]["collect + extract + filter after cursor"] = function()
 	local cfg = require("smart-motion.config").validated
 	local state = require("smart-motion.core.state")
 	local ms = state.create_motion_state()
-	ms.word_pattern = consts.WORD_PATTERN
+	state.set_rules(ms, { word_pattern = consts.WORD_PATTERN })
 
 	-- Step 1: Collect lines
 	local co = lines_collector.run()

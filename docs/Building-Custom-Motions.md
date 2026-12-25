@@ -13,14 +13,14 @@ Every built-in motion uses the same system you're about to learn. There's no mag
 Let's create a motion that jumps to words after the cursor and centers the screen:
 
 ```lua
-require("smart-motion").register_motion("gw", {
+require("smart-motion").motions.register("gw", {
   collector = "lines",
   extractor = "words",
   filter = "filter_words_after_cursor",
   visualizer = "hint_start",
   action = "jump_centered",
   map = true,
-  modes = { "n", "v" },
+  modes = { "n", "x" },
 })
 ```
 
@@ -30,13 +30,13 @@ Let's break it down:
 
 | Field | What it does |
 |-------|--------------|
-| `collector` | Where to look: `"lines"` means all buffer lines |
+| `collector` | Where to look: `"lines"` means the lines around the cursor |
 | `extractor` | What to find: `"words"` finds word boundaries |
 | `filter` | Which to show: `"filter_words_after_cursor"` keeps only words ahead |
 | `visualizer` | How to display: `"hint_start"` puts labels at word start |
 | `action` | What to do: `"jump_centered"` moves cursor and centers screen |
 | `map` | Whether to create a keymap |
-| `modes` | Which vim modes this works in |
+| `modes` | Which vim modes this works in. Use `"x"` for visual mode, not `"v"`: that one also takes the key in select mode, where you type over a snippet field |
 
 ---
 
@@ -56,9 +56,12 @@ Each stage is optional (except collector, extractor, visualizer, action). Each s
 
 | Collector | What it collects |
 |-----------|------------------|
-| `lines` | All lines in the buffer |
+| `lines` | Lines around the cursor, as far as the filter can see |
 | `treesitter` | Treesitter syntax nodes |
 | `patterns` | Vim regex matches against buffer lines |
+| `indents` | Blocks of indented lines |
+| `key_values` | Keys or values of assignments, settings and table fields (treesitter + line fallback) |
+| `buffer` | The whole buffer as one target |
 | `diagnostics` | LSP diagnostics |
 | `git_hunks` | Git changed regions |
 | `quickfix` | Quickfix/location list entries |
@@ -74,8 +77,9 @@ Each stage is optional (except collector, extractor, visualizer, action). Each s
 | `words` | Word boundaries via regex |
 | `lines` | Entire lines as targets |
 | `text_search_1_char` | Single character matches |
+| `text_search_1_char_until` | Single character, exclude target |
 | `text_search_2_char` | Two character matches (for `f`/`F`) |
-| `text_search_2_char_until` | Two char, exclude target (for `t`/`T`) |
+| `text_search_2_char_until` | Two characters, exclude target (for `t`/`T`) |
 | `live_search` | Incremental search as you type |
 | `fuzzy_search` | Fuzzy matching |
 | `pass_through` | Use collector output directly |
@@ -104,6 +108,7 @@ Each stage is optional (except collector, extractor, visualizer, action). Each s
 |------------|-----------------|
 | `hint_start` | Label at target start |
 | `hint_end` | Label at target end |
+| `hint_before` | Label inserted before the target |
 
 ### Actions
 
@@ -122,7 +127,7 @@ Each stage is optional (except collector, extractor, visualizer, action). Each s
 | `change` | Delete target and enter insert mode |
 | `change_jump` | Jump to target, delete, enter insert |
 | `change_line` | Jump to target, change entire line |
-| `paste` | Paste at target (no cursor movement) |
+| `paste` | Paste at the target (the cursor moves there) |
 | `paste_jump` | Jump to target, then paste |
 | `paste_line` | Jump to target, paste entire line |
 | `remote_delete` | Delete target, restore cursor (stays in place) |
@@ -140,32 +145,30 @@ Each stage is optional (except collector, extractor, visualizer, action). Each s
 
 ## Combining Actions
 
-Want a motion that does multiple things? Use `merge`:
+Want a motion that does multiple things? Merge actions, give the result a name, and use that name:
 
 ```lua
-local merge = require("smart-motion.core.utils").action_utils.merge
+local sm = require("smart-motion")
 
-require("smart-motion").register_motion("gy", {
+-- after setup()
+sm.actions.register("jump_and_yank", sm.merge_actions({ "jump", "yank" }))
+
+sm.motions.register("gy", {
   collector = "lines",
   extractor = "words",
   filter = "filter_words_after_cursor",
   visualizer = "hint_start",
-  action = merge({ "jump", "yank" }),  -- jump THEN yank
+  action = "jump_and_yank",
   map = true,
   modes = { "n" },
 })
 ```
 
-Now `gy` jumps to a word and yanks it.
-
-More examples:
+Now `gy` jumps to a word and yanks it. The actions run in order:
 
 ```lua
--- Jump, delete, and center
-action = merge({ "jump", "delete", "center" })
-
--- Yank without moving (remote yank)
-action = merge({ "yank", "restore" })
+sm.merge_actions({ "jump", "delete", "center" })  -- jump, delete, then center
+sm.merge_actions({ "yank", "restore" })           -- yank, and leave the cursor where it was
 ```
 
 ---
@@ -173,7 +176,7 @@ action = merge({ "yank", "restore" })
 ## Example: Jump to Functions
 
 ```lua
-require("smart-motion").register_motion("<leader>f", {
+require("smart-motion").motions.register("<leader>f", {
   collector = "treesitter",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -181,15 +184,13 @@ require("smart-motion").register_motion("<leader>f", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      ts_node_types = {
-        "function_declaration",
-        "function_definition",
-        "arrow_function",
-        "method_definition",
-        "function_item",
-      },
+  options = {
+    ts_node_types = {
+      "function_declaration",
+      "function_definition",
+      "arrow_function",
+      "method_definition",
+      "function_item",
     },
   },
 })
@@ -202,7 +203,7 @@ The `treesitter` collector uses `ts_node_types` to find matching syntax nodes. S
 ## Example: Jump to Errors Only
 
 ```lua
-require("smart-motion").register_motion("<leader>e", {
+require("smart-motion").motions.register("<leader>e", {
   collector = "diagnostics",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -210,10 +211,8 @@ require("smart-motion").register_motion("<leader>e", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      diagnostic_severity = vim.diagnostic.severity.ERROR,
-    },
+  options = {
+    diagnostic_severity = vim.diagnostic.severity.ERROR,
   },
 })
 ```
@@ -225,7 +224,7 @@ The `diagnostics` collector respects `diagnostic_severity` to filter by severity
 ## Example: Live Search
 
 ```lua
-require("smart-motion").register_motion("<leader>s", {
+require("smart-motion").motions.register("<leader>s", {
   collector = "lines",
   extractor = "live_search",
   filter = "filter_visible",
@@ -233,10 +232,8 @@ require("smart-motion").register_motion("<leader>s", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      multi_window = true,  -- search across all visible windows
-    },
+  options = {
+    multi_window = true,  -- search across all visible windows
   },
 })
 ```
@@ -248,7 +245,7 @@ The `live_search` extractor handles user input automatically. Labels update as y
 ## Example: 2-Char Find
 
 ```lua
-require("smart-motion").register_motion("<leader>f", {
+require("smart-motion").motions.register("<leader>f", {
   collector = "lines",
   extractor = "text_search_2_char",
   filter = "filter_words_after_cursor",
@@ -259,7 +256,7 @@ require("smart-motion").register_motion("<leader>f", {
 })
 ```
 
-The `text_search_2_char` extractor prompts for 2 characters before showing labels.
+The `text_search_2_char` extractor reads up to 2 characters. Labels appear after the first, and a short pause ends the search.
 
 ---
 
@@ -268,7 +265,7 @@ The `text_search_2_char` extractor prompts for 2 characters before showing label
 This is how the built-in `fn` text object works. It's a good template for building custom treesitter-based text objects:
 
 ```lua
-require("smart-motion").register_motion("fn", {
+require("smart-motion").motions.register("fn", {
   collector = "treesitter",
   extractor = "pass_through",
   modifier = "weight_distance",
@@ -278,16 +275,14 @@ require("smart-motion").register_motion("fn", {
   composable = true,
   map = true,
   modes = { "o" },
-  metadata = {
-    motion_state = {
-      ts_node_types = {
-        "function_declaration",
-        "function_definition",
-        "method_definition",
-      },
-      ts_child_field = "name",  -- only the "name" field of the function
-      is_textobject = true,
+  options = {
+    ts_node_types = {
+      "function_declaration",
+      "function_definition",
+      "method_definition",
     },
+    ts_child_field = "name",  -- only the "name" field of the function
+    is_textobject = true,
   },
 })
 ```
@@ -299,7 +294,7 @@ The `ts_child_field` option makes the collector yield only the specified named f
 ## Example: Multi-Window Search
 
 ```lua
-require("smart-motion").register_motion("<leader>/", {
+require("smart-motion").motions.register("<leader>/", {
   collector = "lines",
   extractor = "live_search",
   filter = "filter_visible",
@@ -307,10 +302,8 @@ require("smart-motion").register_motion("<leader>/", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      multi_window = true,
-    },
+  options = {
+    multi_window = true,
   },
 })
 ```
@@ -328,10 +321,8 @@ The `treesitter` collector supports four modes depending on which fields you set
 Full treesitter query power:
 
 ```lua
-metadata = {
-  motion_state = {
-    ts_query = "(function_declaration) @func",
-  },
+options = {
+  ts_query = "(function_declaration) @func",
 }
 ```
 
@@ -340,10 +331,8 @@ metadata = {
 Jump to nodes of specific types:
 
 ```lua
-metadata = {
-  motion_state = {
-    ts_node_types = { "function_declaration", "class_definition" },
-  },
+options = {
+  ts_node_types = { "function_declaration", "class_definition" },
 }
 ```
 
@@ -352,11 +341,9 @@ metadata = {
 Jump to a specific named field of matched nodes:
 
 ```lua
-metadata = {
-  motion_state = {
-    ts_node_types = { "function_declaration" },
-    ts_child_field = "name",  -- jump to function names
-  },
+options = {
+  ts_node_types = { "function_declaration" },
+  ts_child_field = "name",  -- jump to function names
 }
 ```
 
@@ -365,84 +352,101 @@ metadata = {
 Jump to individual children of container nodes (like arguments):
 
 ```lua
-metadata = {
-  motion_state = {
-    ts_node_types = { "arguments", "parameters" },
-    ts_yield_children = true,
-    ts_around_separator = true,  -- include commas in range
-  },
+options = {
+  ts_node_types = { "arguments", "parameters" },
+  ts_yield_children = true,
+  ts_around_separator = true,  -- include commas in range
 }
 ```
 
 ---
 
-## Adding motion_state
+## Options
 
-The `metadata.motion_state` field lets you set initial state for your motion:
+`options` holds the rules of your motion, next to its parts:
 
 ```lua
-metadata = {
-  motion_state = {
-    direction = "after",        -- or "before"
-    multi_window = true,        -- enable multi-window
-    ts_node_types = { ... },    -- for treesitter
-    diagnostic_severity = ...,  -- for diagnostics
-    sort_by = "sort_weight",    -- sort targets by metadata
-    sort_descending = false,    -- sort direction
-  },
+options = {
+  direction = "after_cursor",  -- or "before_cursor"
+  multi_window = true,         -- enable multi-window
+  ts_node_types = { ... },     -- for treesitter
+  diagnostic_severity = ...,   -- for diagnostics
+  sort_by = "sort_weight",     -- sort targets by metadata
+  sort_descending = false,     -- sort direction
 },
 ```
 
-See **[API Reference](API-Reference.md)** for all motion_state fields.
+They become the `motion_state` your motion starts with. See **[API Reference](API-Reference.md)** for all fields.
 
 ---
 
-## Per-Mode motion_state Overrides
+## When Something Differs
 
-Sometimes you want a motion to behave differently depending on which vim mode it was triggered from. The classic example is `w`: in normal and visual mode it should jump to the word start, but in operator-pending mode `dw` should stop *before* the word (exclusive), matching native vim.
+Sometimes a motion should do something else in one case. The classic example is `w`: in normal and visual mode it jumps to the start of a word, but in operator-pending mode it has to stop *before* it, like in Vim.
 
-Use string keys in the `modes` table to declare per-mode `motion_state` overrides:
+Say that in `when`. Each case is written exactly like a motion, with only the parts and options that are different:
 
 ```lua
-require("smart-motion").register_motion("w", {
+require("smart-motion").motions.register("w", {
   composable = true,
-  collector = "lines",
-  extractor = "words",
-  filter = "filter_words_after_cursor",
+  collector  = "lines",
+  extractor  = "words",
+  filter     = "filter_words_after_cursor",
   visualizer = "hint_start",
-  action = "jump_centered",
-  map = true,
-  -- "n" and "v" are registered normally
-  -- in operator-pending mode, exclude_target = true is applied automatically
-  modes = { "n", "v", o = { exclude_target = true } },
+  action     = "jump_centered",
+  map        = true,
+  modes      = { "n", "x", "o" },
+
+  when = {
+    operator_pending = { options = { exclude_target = true } },
+    count = { range = "until_word" },
+  },
 })
 ```
 
-Array entries are plain mode strings. String-keyed entries (like `o = { ... }`) do two things:
+These are the cases:
 
-1. Register the keymap for that mode (same as adding `"o"` to the array)
-2. Merge the given fields into `motion_state` when that mode is active
+| Case | When it applies |
+|------|-----------------|
+| `normal`, `visual`, `operator_pending`, `insert` | The motion was started in that mode. `visual` is all three kinds |
+| `count` | There is a count (`3w`, `d3w`). Without this case a count does nothing. See [Counts](#counts) |
+| `filetype` | The buffer has that filetype: `filetype = { python = { ... } }`. See [Filetype-Aware Motions](#filetype-aware-motions) |
+| `inside`, `around`, `surround` | Only for [textobjects](API-Reference.md#textobject-registration): `di(`, `da(`, `ds(` |
 
-The override is applied **after** the standard `metadata.motion_state` merge, so it always wins.
-
-**The mode key is matched to the normalized vim mode character:**
-
-| Key in `modes` | Matches |
-|---------------|---------|
-| `"n"` | Normal mode |
-| `"v"` | Visual mode |
-| `"o"` | Operator-pending (`vim.fn.mode(true)` returns `"no"`, normalized to `"o"`) |
-| `"i"` | Insert mode |
-
-You can override any `motion_state` field this way, not just `exclude_target`:
+A case can change any part and any option:
 
 ```lua
--- disable multi-window in op-pending (operators expect same-buffer motion)
-modes = { "n", "v", o = { multi_window = false } }
-
--- use a different word pattern in visual mode
-modes = { "n", v = { word_pattern = "\\k\\+" } }
+when = {
+  visual = { filter = "filter_visible", options = { word_pattern = "\\k\\+" } },
+}
 ```
+
+When two cases change the same thing, the filetype loses to the mode, and both lose to the count. A mistake in `when`, such as a case that does not exist, is reported when the motion is registered.
+
+`operator_pending` is for your motion on its own after one of Vim's operators, like `gUw`. After a SmartMotion operator (`dw`), the operator runs and borrows the parts of your motion.
+
+You can change a case of a preset too, or switch it off with `false`:
+
+```lua
+presets = {
+  words = {
+    w = { when = { operator_pending = false } },
+  },
+}
+```
+
+### Older Ways to Write This
+
+These still work, and mean the same:
+
+| Older | Now |
+|-------|-----|
+| `metadata = { motion_state = { ... } }` | `options = { ... }` |
+| `modes = { "n", o = { exclude_target = true } }` | `modes = { "n", "o" }` and `when = { operator_pending = { options = { exclude_target = true } } }` |
+| `count_passthrough = true` | `when = { count = {} }` |
+| `filetype_overrides = { sql = { motion_state = { ... } } }` | `when = { filetype = { sql = { options = { ... } } } }` |
+
+This is about motions and textobjects. Your own modules (collectors, filters and so on) still declare their rules in `metadata.motion_state`.
 
 ---
 
@@ -461,14 +465,14 @@ With lazy.nvim:
     })
 
     -- Register custom motions after setup
-    sm.register_motion("gw", {
+    sm.motions.register("gw", {
       collector = "lines",
       extractor = "words",
       filter = "filter_words_after_cursor",
       visualizer = "hint_start",
       action = "jump_centered",
       map = true,
-      modes = { "n", "v" },
+      modes = { "n", "x" },
     })
   end,
 }
@@ -485,12 +489,13 @@ Want to go deeper? You can create your own collectors, extractors, filters, visu
 ```lua
 local M = {}
 
-function M.run(targets, ctx, cfg, motion_state)
+-- Called once for each target: return it to keep it, or nothing to drop it
+M.run = require("smart-motion.utils").module_wrapper(function(ctx, cfg, motion_state, target)
   -- Keep only targets containing "TODO"
-  return vim.tbl_filter(function(target)
-    return target.text:match("TODO")
-  end, targets)
-end
+  if target.text:match("TODO") then
+    return target
+  end
+end)
 
 return M
 ```
@@ -506,6 +511,8 @@ Use it:
 ```lua
 filter = "todo_only"
 ```
+
+If your filter only keeps targets that are on screen, say so with `M.metadata = { motion_state = { scope = "visible" } }`. The collector then skips the other lines. See [How Far to Look](Pipeline-Architecture.md#how-far-to-look).
 
 ### Custom Action
 
@@ -544,24 +551,22 @@ The `infer` flag enables composable operators. Press an operator key, then a mot
 ### How It Works
 
 ```lua
-require("smart-motion").register_motion("d", {
+require("smart-motion").motions.register("d", {
   infer = true,
   collector = "lines",           -- default pipeline (overridden by target motion)
   filter = "filter_visible",     -- default filter (overridden by target motion)
   visualizer = "hint_start",     -- default visualizer (overridden by target motion)
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      allow_quick_action = true,  -- enable repeat-key quick action (dww)
-    },
+  options = {
+    allow_quick_action = true,  -- enable repeat-key quick action (dww)
   },
 })
 ```
 
 When `infer = true`:
 1. First keypress (`d`) triggers the operator
-2. Second keypress (`w`) is read via `getchar()`
+2. Second keypress (`w`) is read by the engine
 3. The infer system looks up a **composable motion** registered with that key
 4. If found, the operator's pipeline is overridden with the motion's extractor, filter, visualizer, collector, and metadata
 5. The pipeline runs, labels appear, user picks a target
@@ -569,12 +574,70 @@ When `infer = true`:
 
 If the motion key doesn't match any composable motion, it falls through to native vim (`d$`, `d0`, `dG` all work as expected).
 
+Vim cannot do that for an operator it does not have. Give the action a `start_operator` then, and Vim finds the text for it. This is how `ys$)` works:
+
+```lua
+require("smart-motion").actions.register("shout", {
+  run = function(ctx, cfg, motion_state)
+    -- With a label: change motion_state.selected_jump_target
+  end,
+  -- With one of Vim's motions: line_count is only set for whole lines
+  start_operator = function(line_count)
+    vim.go.operatorfunc = "v:lua.MyShout" -- called by Vim with '[ and '] around the text
+    return line_count and "_" or nil      -- the motion to use for whole lines
+  end,
+})
+```
+
+### Counts
+
+Two parts of a motion decide what an operator works on: `selection` is **which target**, and `range` is **how much to cover**. Without a count, the selection is a label and the range is the target.
+
+Add `when = { count = {} }` to let a motion take a count. `d2` + your key then acts on the 2nd target, as if you had pressed its label. Put in it what a count should change:
+
+```lua
+require("smart-motion").motions.register("w", {
+  composable = true,
+  collector = "lines",
+  extractor = "words",
+  filter = "filter_words_after_cursor",
+  visualizer = "hint_start",
+  action = "jump_centered",
+  map = true,
+  modes = { "n", "x", "o" },
+  when = {
+    count = { range = "until_word" }, -- d3w: from the cursor up to the 3rd word
+  },
+})
+```
+
+It can also be a function, for when it depends on something. It gets the context, the motion (with the `action_key` of the operator before it) and the count:
+
+```lua
+when = {
+  count = function(ctx, motion, count)
+    return { range = motion.action_key == "c" and "through_target" or "until_word" }
+  end,
+}
+```
+
+No operator needs to know about it: a custom operator gets `3w` for free. See the [built-in ranges](API-Reference.md#ranges), or add your own:
+
+```lua
+require("smart-motion").ranges.register("target_line", {
+  run = function(ctx, cfg, motion_state)
+    local target = motion_state.selected_jump_target
+    return { start_pos = target.start_pos, end_pos = target.end_pos, linewise = true }
+  end,
+})
+```
+
 ### Motion-Based Inference
 
 The key to the infer system is the `composable` flag on motions. Any motion can opt in:
 
 ```lua
-require("smart-motion").register_motion("w", {
+require("smart-motion").motions.register("w", {
   composable = true,    -- ← this makes it work with d, y, c, p
   collector = "lines",
   extractor = "words",
@@ -582,7 +645,7 @@ require("smart-motion").register_motion("w", {
   visualizer = "hint_start",
   action = "jump_centered",
   map = true,
-  modes = { "n", "v", "o" },
+  modes = { "n", "x", "o" },
 })
 ```
 
@@ -593,10 +656,10 @@ Now `dw`, `yw`, `cw`, `pw` all work, each inheriting `words` extractor + `filter
 Operators use `action_key` (not `trigger_key`) for registry lookups, enabling custom trigger keys:
 
 ```lua
-require("smart-motion").register_motion("d", {
+require("smart-motion").motions.register("d", {
   infer = true,
   trigger_key = "<leader>d",  -- custom keybinding
-  -- action_key defaults to "d" (the registration name)
+  action_key = "d",           -- it defaults to the trigger key, so say which operator this is
   -- ...
 })
 ```
@@ -612,7 +675,7 @@ Now `<leader>d` + `w` works identically to `d` + `w`. The `action_key` is what t
 
 ```lua
 -- A custom "highlight" operator that composes with all motions
-require("smart-motion").register_motion("gh", {
+require("smart-motion").motions.register("gh", {
   infer = true,
   collector = "lines",
   filter = "filter_visible",
@@ -621,9 +684,9 @@ require("smart-motion").register_motion("gh", {
   modes = { "n" },
 })
 
--- Register a custom action with key "h" so the infer system finds it
+-- Register a custom action under the operator's key so the infer system finds it
 require("smart-motion.core.registries"):get().actions.register("highlight_jump", {
-  keys = { "h" },
+  keys = { "gh" },
   run = function(ctx, cfg, motion_state)
     -- jump then highlight
     require("smart-motion.actions.jump").run(ctx, cfg, motion_state)
@@ -646,10 +709,11 @@ A single motion can adapt its entire pipeline based on the current buffer's file
 
 ### How It Works
 
-Add `filetype_overrides` to your motion's `motion_state`. Each key is a filetype, and the value can override any pipeline module or motion_state field:
+Add a `filetype` case to `when`. Each key in it is a filetype, and the value has the parts and options that differ:
 
 ```lua
-require("smart-motion").register_motion("]]", {
+require("smart-motion").motions.register("]]", {
+  composable = true,                 -- operators can use it: d]]
   collector = "treesitter",          -- default: use treesitter
   extractor = "pass_through",
   filter = "filter_visible",
@@ -657,23 +721,23 @@ require("smart-motion").register_motion("]]", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      ts_node_types = { "function_declaration", "function_definition" },
-      filetype_overrides = {
-        gitcommit = {                -- no TS parser → use patterns
-          collector = "patterns",
-          motion_state = {
-            patterns = {
-              "\\vmodified:\\s+\\zs\\S.*$",
-              "\\vnew file:\\s+\\zs\\S.*$",
-            },
+  options = {
+    ts_node_types = { "function_declaration", "function_definition" },
+  },
+  when = {
+    filetype = {
+      gitcommit = {                -- no TS parser → use patterns
+        collector = "patterns",
+        options = {
+          patterns = {
+            "\\vmodified:\\s+\\zs\\S.*$",
+            "\\vnew file:\\s+\\zs\\S.*$",
           },
         },
-        sql = {                      -- has TS but needs custom query
-          motion_state = {
-            ts_query = [[(function_definition name: (identifier) @fn)]],
-          },
+      },
+      sql = {                      -- has TS but needs custom query
+        options = {
+          ts_query = [[(function_definition name: (identifier) @fn)]],
         },
       },
     },
@@ -698,23 +762,24 @@ An override can swap **any** pipeline module:
 | `modifier` | Target enrichment |
 | `visualizer` | Hint display |
 | `action` | What happens on selection |
-| `motion_state` | Deep-merged into motion_state (patterns, ts_query, etc.) |
+| `selection`, `range` | Which target, and how much an operator covers |
+| `options` | Merged into the options of the motion (patterns, ts_query, etc.) |
 
 ### Using the Patterns Collector
 
-The `patterns` collector finds targets using vim regex. It reads two fields from `motion_state`:
+The `patterns` collector finds targets using vim regex. It reads two of the `options`:
 
 - **`patterns`** — Array of vim regex strings (required)
 - **`patterns_whole_line`** — If `true`, the entire matching line is the target (default `false`)
 
 ```lua
 -- Jump to file paths
-motion_state = {
+options = {
   patterns = { "\\v\\f+" },
 }
 
 -- Jump to lines containing TODO (whole-line targets)
-motion_state = {
+options = {
   patterns = { "TODO" },
   patterns_whole_line = true,
 }
@@ -724,7 +789,7 @@ Use `pass_through` as the extractor since the patterns collector already produce
 
 ### Operator Composition
 
-Filetype dispatch runs before the infer system. If you have a composable operator like `d` and a filetype-overridden motion like `]]`, pressing `d]]` in a gitcommit buffer automatically uses the pattern-based pipeline. No extra configuration needed.
+An operator uses the `filetype` case of the motion after it. If you have a composable operator like `d` and a composable motion like `]]` above, pressing `d]]` in a gitcommit buffer automatically uses the pattern-based pipeline. No extra configuration needed.
 
 ---
 
@@ -738,7 +803,7 @@ Filetype dispatch runs before the infer system. If you have a composable operato
 
 4. **Check multi-window.** Set `multi_window = true` if your motion makes sense across splits.
 
-5. **Debug with logging.** Enable `vim.g.smart_motion_log_level = "debug"` to see what's happening.
+5. **Debug with logging.** Enable `vim.g.smartmotion_debug = true` to see what's happening.
 
 ---
 

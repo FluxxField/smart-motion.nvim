@@ -1,4 +1,5 @@
 local engine = require("smart-motion.core.engine")
+local form = require("smart-motion.motions.form")
 local utils = require("smart-motion.utils")
 local log = require("smart-motion.core.log")
 
@@ -42,6 +43,29 @@ function motions._validate_motion_entry(name, motion)
 	return true
 end
 
+--- Bring an entry into the form the engine reads, in place, and report mistakes in it.
+--- @param name string
+--- @param entry table A motion or textobject
+--- @param cases string[] The cases its `when` can have
+local function read_form(name, entry, cases)
+	local read = form.read(entry)
+	for key in pairs(entry) do
+		entry[key] = nil
+	end
+	for key, value in pairs(read) do
+		entry[key] = value
+	end
+
+	entry.options = entry.options or {}
+	entry.metadata = entry.metadata or {}
+	-- The older name of the same table, for code that reads it from a registered motion
+	entry.metadata.motion_state = entry.options
+
+	for _, mistake in ipairs(form.mistakes(entry.when, cases)) do
+		log.error(error_label .. "'" .. name .. "': " .. mistake)
+	end
+end
+
 --- Register a motion with validation and keybinding logic
 --- @param name string
 --- @param motion SmartMotionMotionEntry
@@ -54,59 +78,43 @@ function motions.register_motion(name, motion, opts)
 		return
 	end
 
+	read_form(name, motion, form.MOTION_CASES)
 	motion.name = name
 	motion.trigger_key = motion.trigger_key or name
 	motion.action_key = motion.action_key or motion.trigger_key
-	motion.metadata = motion.metadata or {}
 	motion.metadata.label = motion.metadata.label or name:gsub("^%l", string.upper)
 	motion.metadata.description = motion.metadata.description or ("SmartMotion: " .. motion.metadata.label)
-	motion.metadata.motion_state = motion.metadata.motion_state or {}
 
 	motions.by_name[name] = motion
 	motions.by_key[motion.trigger_key] = motion
 
-	-- Parse modes table: array entries are plain modes, string-keyed entries are
-	-- modes with per-mode motion_state overrides (e.g. o = { exclude_target = true })
-	local modes_input = motion.modes or { "n" }
-	local flat_modes = {}
-	local per_mode_motion_state = {}
-
-	for _, mode in ipairs(modes_input) do
-		table.insert(flat_modes, mode)
-	end
-	for k, v in pairs(modes_input) do
-		if type(k) == "string" then
-			table.insert(flat_modes, k)
-			per_mode_motion_state[k] = v
-		end
-	end
-
-	if next(per_mode_motion_state) then
-		motion.per_mode_motion_state = per_mode_motion_state
-	end
-
 	if motion.map then
-		local infer = motion.infer or false
 		local desc = motion.metadata.label
 
-		for _, mode in ipairs(flat_modes) do
+		for _, mode in ipairs(motion.modes or { "n" }) do
 			local handler = function()
-				if motion.count_passthrough and vim.v.count > 0 then
-					local count = vim.v.count
-					local cfg = require("smart-motion.config").validated
-					if cfg and cfg.count_behavior == "native" then
-						local keys = count .. motion.trigger_key
-						vim.api.nvim_feedkeys(
-							vim.api.nvim_replace_termcodes(keys, true, false, true),
-							"n",
-							false
-						)
-						return
-					end
-					engine.run(motion.trigger_key, { count_select = count })
+				local count = vim.v.count
+				local cfg = require("smart-motion.config").validated
+
+				-- Resolve multi_select config: per-motion override > global
+				local ms_cfg = motion.options.multi_select or (cfg and cfg.multi_select)
+				local ms_enabled = ms_cfg and ms_cfg.enabled
+
+				if ms_enabled and count > 0 then
+					engine.run(motion.trigger_key, { multi_select_budget = count, count = count })
+					return
+				elseif ms_enabled and count == 0 and ms_cfg.unlimited_on_zero then
+					engine.run(motion.trigger_key, { multi_select_budget = math.huge })
 					return
 				end
-				engine.run(motion.trigger_key)
+
+				if count > 0 and motion.when.count and cfg and cfg.count_behavior == "native" then
+					local keys = count .. motion.trigger_key
+					vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "n", false)
+					return
+				end
+
+				engine.run(motion.trigger_key, { count = count > 0 and count or nil })
 			end
 
 			if package.loaded["which-key"] then
@@ -221,6 +229,83 @@ function motions.get_composable_by_key(key)
 		return motion
 	end
 	return nil
+end
+
+-- =============================================================================
+-- Textobject Registry
+-- =============================================================================
+-- Textobjects are targets that work with i/a prefixes (e.g., "f" for function,
+-- "(" for parens). They live in a separate registry from composable motions so
+-- the same key can mean different things in different contexts:
+--   f composable = 2-char find
+--   f textobject = function (treesitter)
+--
+-- Each textobject declares pipeline components (collector, extractor, etc.) and
+-- `options`, and says in `when` what differs for `inside`, `around` and `surround`.
+-- =============================================================================
+
+--- @type table<string, SmartMotionTextobjectEntry>
+motions.textobjects = {}
+
+--- Register a textobject by key.
+--- @param key string Single character key (e.g., "(", "f", "a")
+--- @param entry SmartMotionTextobjectEntry
+function motions.register_textobject(key, entry)
+	if not utils.is_non_empty_string(key) then
+		log.error("[Textobject Registry] Textobject must have a non-empty key.")
+		return
+	end
+
+	read_form(key, entry, form.TEXTOBJECT_CASES)
+	entry.key = key
+	entry.metadata.label = entry.metadata.label or key
+	for _, case in ipairs({ "inside", "around" }) do
+		-- false: the key is not a textobject there
+		if entry.when[case] == nil then
+			entry.when[case] = {}
+		end
+	end
+	entry.default = entry.default or "around"
+
+	motions.textobjects[key] = entry
+end
+
+--- Register multiple textobjects.
+--- @param tbl table<string, SmartMotionTextobjectEntry>
+--- @param opts? { override?: boolean }
+function motions.register_many_textobjects(tbl, opts)
+	opts = opts or {}
+	for key, entry in pairs(tbl) do
+		local registered = motions.textobjects[key]
+		-- One that is only there for ds and cs makes room for a full one, but not the other way around
+		local is_partial = registered and registered.when.inside == false
+		if registered and entry.when and entry.when.inside == false then
+			log.debug("[Textobject Registry] Keeping the full textobject: " .. key)
+		elseif registered and not opts.override and not is_partial then
+			log.warn("[Textobject Registry] Skipping already-registered textobject: " .. key)
+		else
+			motions.register_textobject(key, entry)
+		end
+	end
+end
+
+--- Get a textobject by key.
+--- @param key string
+--- @param case? "inside"|"around"|"surround" Only when it is a textobject there
+--- @return SmartMotionTextobjectEntry|nil
+function motions.get_textobject(key, case)
+	local entry = motions.textobjects[key]
+	if entry and case and entry.when[case] == false then
+		return nil
+	end
+	return entry
+end
+
+--- Check if a textobject is registered for the given key.
+--- @param key string
+--- @return boolean
+function motions.has_textobject(key)
+	return motions.textobjects[key] ~= nil
 end
 
 return motions

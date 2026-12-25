@@ -1,8 +1,5 @@
-local exit = require("smart-motion.core.events.exit")
-local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
-
-local EXIT_TYPE = consts.EXIT_TYPE
+local line_window = require("smart-motion.utils.line_window")
 
 ---@type SmartMotionCollectorModuleEntry
 local M = {}
@@ -11,22 +8,21 @@ local M = {}
 --- @return thread A coroutine generator yielding pattern match targets
 function M.run()
 	return coroutine.create(function(ctx, cfg, motion_state)
-		exit.throw_if(not vim.api.nvim_buf_is_valid(ctx.bufnr), EXIT_TYPE.EARLY_EXIT)
+		if not vim.api.nvim_buf_is_valid(ctx.bufnr) then
+			return
+		end
 
 		local patterns = motion_state.patterns
 		if not patterns or #patterns == 0 then
 			log.debug("Patterns collector: no patterns configured")
 		end
-		exit.throw_if(not patterns or #patterns == 0, EXIT_TYPE.EARLY_EXIT)
+		if not patterns or #patterns == 0 then
+			return
+		end
 
-		local total_lines = vim.api.nvim_buf_line_count(ctx.bufnr)
-		local window_size = motion_state.max_lines or 100
-		local cursor_line = ctx.cursor_line
+		local first, last = line_window(ctx, motion_state)
 
-		local start_line = math.max(0, cursor_line - window_size)
-		local end_line = math.min(total_lines - 1, cursor_line + window_size)
-
-		for line_number = start_line, end_line do
+		for line_number = first, last do
 			local line = vim.api.nvim_buf_get_lines(ctx.bufnr, line_number, line_number + 1, false)[1]
 
 			if line and #line > 0 then
