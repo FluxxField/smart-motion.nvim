@@ -17,6 +17,8 @@ M.test_config = {
 function M.setup_plugin(overrides)
 	local config = vim.tbl_deep_extend("force", vim.deepcopy(M.test_config), overrides or {})
 	require("smart-motion").setup(config)
+	-- Writing to a rule of a running motion is an error in tests
+	require("smart-motion.core.state").strict = true
 end
 
 --- Create a scratch buffer with the given lines and set it as current
@@ -87,6 +89,7 @@ local opts = vim.json.decode(vim.env.SMART_MOTION_PRESS)
 vim.opt.runtimepath:prepend(opts.root)
 vim.o.swapfile = false
 require("smart-motion").setup(opts.config)
+require("smart-motion.core.state").strict = true
 vim.api.nvim_buf_set_lines(0, 0, -1, false, opts.lines)
 vim.api.nvim_win_set_cursor(0, opts.cursor)
 if opts.before then
@@ -100,23 +103,35 @@ io.stdout:write("RESULT" .. vim.json.encode({
 }))
 ]]
 
---- Run a Lua script in a separate Neovim and return the JSON it writes after "RESULT".
---- The script finds its input in vim.env.SMART_MOTION_PRESS.
+--- Start a Lua script in a separate Neovim. The script finds its input in vim.env.SMART_MOTION_PRESS.
+---@param code string
+---@param input table
+---@return fun(): any wait Returns the JSON the script writes after "RESULT"
+local function start_child(code, input)
+	local script = vim.fn.tempname() .. ".lua"
+	vim.fn.writefile(vim.split(code, "\n"), script)
+	input.root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
+
+	local child = vim.system({ vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "-l", script }, {
+		env = { SMART_MOTION_PRESS = vim.json.encode(input) },
+	})
+
+	return function()
+		local done = child:wait()
+		vim.fn.delete(script)
+
+		local result = done.stdout:match("RESULT(.*)$")
+		assert(result, "child Neovim did not finish: " .. done.stdout .. done.stderr)
+		return vim.json.decode(result)
+	end
+end
+
+--- Run a Lua script in a separate Neovim and wait for its result, see start_child.
 ---@param code string
 ---@param input table
 ---@return any
 function M.run_child(code, input)
-	local script = vim.fn.tempname() .. ".lua"
-	vim.fn.writefile(vim.split(code, "\n"), script)
-	input.root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
-	vim.env.SMART_MOTION_PRESS = vim.json.encode(input)
-	local output = vim.fn.system({ vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "-l", script })
-	vim.env.SMART_MOTION_PRESS = nil
-	vim.fn.delete(script)
-
-	local result = output:match("RESULT(.*)$")
-	assert(result, "child Neovim did not finish: " .. output)
-	return vim.json.decode(result)
+	return start_child(code, input)()
 end
 
 --- Press keys in a separate Neovim and return what happened.
@@ -138,6 +153,81 @@ function M.press(keys, opts)
 		config = config,
 		before = opts.before,
 	})
+end
+
+-- Runs inside the child Neovim started by M.type, and types into one more Neovim
+local TYPE_SCRIPT = [[
+local opts = vim.json.decode(vim.env.SMART_MOTION_PRESS)
+local ch = vim.fn.jobstart({ vim.v.progpath, "--embed", "--headless", "-u", "NONE", "-i", "NONE" }, { rpc = true })
+vim.rpcrequest(ch, "nvim_exec_lua", [=[
+	local opts = ...
+	vim.opt.runtimepath:prepend(opts.root)
+	vim.o.swapfile = false
+	_G.messages = {}
+	vim.notify = function(msg) table.insert(_G.messages, msg) end
+	require("smart-motion").setup(opts.config)
+	require("smart-motion.core.state").strict = true
+	vim.api.nvim_buf_set_lines(0, 0, -1, false, opts.lines)
+	vim.api.nvim_win_set_cursor(0, opts.cursor)
+	if opts.before then
+		assert(loadstring(opts.before))()
+	end
+]=], { opts })
+for _, step in ipairs(opts.steps) do
+	vim.rpcrequest(ch, "nvim_input", step)
+	vim.wait(opts.pause)
+end
+if vim.rpcrequest(ch, "nvim_get_mode").blocking then
+	vim.rpcrequest(ch, "nvim_input", "<Esc>")
+	vim.wait(50)
+end
+local result = vim.rpcrequest(ch, "nvim_exec_lua", [=[
+	return {
+		lines = vim.api.nvim_buf_get_lines(0, 0, -1, false),
+		cursor = vim.api.nvim_win_get_cursor(0),
+		mode = vim.fn.mode(1),
+		messages = _G.messages,
+		errmsg = vim.v.errmsg,
+	}
+]=], {})
+vim.fn.jobstop(ch)
+io.stdout:write("RESULT" .. vim.json.encode(result))
+]]
+
+local function start_typing(steps, opts)
+	return start_child(TYPE_SCRIPT, {
+		steps = steps,
+		lines = opts.lines,
+		cursor = opts.cursor,
+		config = vim.tbl_deep_extend("force", vim.deepcopy(M.test_config), { search_timeout_ms = 40 }, opts.config or {}),
+		before = opts.before,
+		pause = opts.pause or 100,
+	})
+end
+
+--- Type like a person: each step at once, with a pause after it. Use M.press when pauses do not matter.
+---@param steps string[]
+---@param opts { lines: string[], cursor: integer[], config?: table, before?: string, pause?: integer }
+---@return { lines: string[], cursor: integer[], mode: string, messages: string[], errmsg: string }
+function M.type(steps, opts)
+	return start_typing(steps, opts)()
+end
+
+--- M.type for a list of independent cases, a few at the same time.
+---@param cases { steps: string[], opts: table }[]
+---@return table[] results In the order of the cases
+function M.type_all(cases)
+	local results = {}
+	for first = 1, #cases, 6 do
+		local waits = {}
+		for i = first, math.min(first + 5, #cases) do
+			waits[i] = start_typing(cases[i].steps, cases[i].opts)
+		end
+		for i, wait in pairs(waits) do
+			results[i] = wait()
+		end
+	end
+	return results
 end
 
 --- Clean up all scratch buffers and reset plugin state

@@ -5,9 +5,9 @@
 ---                          To Vim that is now the last change, and `.` calls the operatorfunc again.
 ---   Edits that go on in    Vim forgets an operatorfunc when insert mode starts, so its own `c` makes
 ---   insert mode (cw, ct)   the change, with M.select as the motion. `.` repeats both and the text typed.
-local exit = require("smart-motion.core.events.exit")
 local log = require("smart-motion.core.log")
 local module_loader = require("smart-motion.utils.module_loader")
+local state = require("smart-motion.core.state")
 local targets = require("smart-motion.core.targets")
 
 local OPERATORFUNC = "v:lua.require'smart-motion.core.dot_repeat'.operatorfunc"
@@ -16,8 +16,7 @@ local SELECT_KEYS = "<Cmd>lua require('smart-motion.core.dot_repeat').select()<C
 local M = {}
 
 ---@class SmartMotionLastChange
----@field request SmartMotionRequest
----@field typed table What the user typed or switched while the motion ran
+---@field input SmartMotionInput
 ---@field before_cursor? boolean Side of the cursor the target was on, for ranges that start at the cursor
 ---@field nth? integer Which target on that side it was, counting from the cursor
 
@@ -41,21 +40,12 @@ local function describe(ctx, motion_state)
 		return nil
 	end
 
-	local change = {
-		request = motion_state.request,
-		typed = {
-			search_text = motion_state.search_text,
-			direction = motion_state.direction,
-			filter = motion_state.motion.filter,
-		},
-	}
+	local change = { input = motion_state.input }
 
 	-- A count is selected again the same way, like d3w or d2t)
 	if motion_state.count_select then
 		return change
 	end
-
-	change.typed.max_lines = motion_state.max_lines
 
 	-- dt and df work on everything from the cursor to the target. Remember which match it was.
 	if motion_state.exclude_target or motion_state.cursor_to_target then
@@ -120,31 +110,18 @@ end
 ---@return Target?
 local function find_target(ctx, cfg, motion_state)
 	if motion_state.count_select then
-		exit.wrap(function()
-			require("smart-motion.core.engine.pipeline").run(ctx, cfg, motion_state)
-			require("smart-motion.core.selection").run(ctx, cfg, motion_state)
-		end)
+		require("smart-motion.core.engine.pipeline").run(ctx, cfg, motion_state)
+		require("smart-motion.core.selection").run(ctx, cfg, motion_state)
 		return motion_state.selected_jump_target
 	end
 
-	if not last_change.nth then
-		local under_cursor = targets.get_target_under_cursor(ctx, cfg, motion_state)
-		if under_cursor then
-			return under_cursor
-		end
-	end
-
-	exit.wrap(function()
-		require("smart-motion.core.engine.pipeline").run(ctx, cfg, motion_state)
-	end)
+	require("smart-motion.core.engine.pipeline").run(ctx, cfg, motion_state)
 
 	if last_change.nth then
 		return targets.on_side(ctx, motion_state, last_change.before_cursor)[last_change.nth]
 	end
 
-	return targets.get_target_around_cursor(ctx, motion_state)
-		or targets.on_side(ctx, motion_state, false)[1]
-		or targets.on_side(ctx, motion_state, true)[1]
+	return targets.get_target_at_cursor(ctx, cfg, motion_state)
 end
 
 --- Set up the last change again for the current cursor position.
@@ -159,21 +136,17 @@ local function resolve_again()
 		return
 	end
 
-	local request, typed = last_change.request, last_change.typed
-
 	-- A count before `.` replaces the one in the change, and stays for the next `.`
-	if vim.v.count > 0 and request.count then
-		request.count = vim.v.count
+	local input = last_change.input
+	if vim.v.count > 0 and input.count then
+		input.count = vim.v.count
 	end
+	input.is_searching_mode = false
+	input.is_repeating = true
 
-	local motion_state = require("smart-motion.core.engine.resolve").run(ctx, cfg, request)
-	motion_state.max_lines = typed.max_lines or motion_state.max_lines
-	motion_state.search_text = typed.search_text
-	motion_state.direction = typed.direction
-	motion_state.motion.filter = typed.filter
-	motion_state.is_searching_mode = false
-	motion_state.multi_window = false
-	motion_state.is_repeating = true
+	local motion_state = require("smart-motion.core.engine.resolve").run(ctx, cfg, input)
+	-- `.` changes text at the cursor, also when the labels were in several windows
+	state.set_rules(motion_state, { multi_window = false })
 
 	motion_state.selected_jump_target = find_target(ctx, cfg, motion_state)
 	if motion_state.selected_jump_target then

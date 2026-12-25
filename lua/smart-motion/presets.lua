@@ -1,45 +1,86 @@
 local consts = require("smart-motion.consts")
+local form = require("smart-motion.motions.form")
 local HINT_POSITION = consts.HINT_POSITION
 local KEYWORD_PATTERN = consts.KEYWORD_PATTERN
 
 -- What a count changes, so that d3w or y2j covers the same text as in Vim.
 -- Without a count these motions work on the target itself.
 
----@type SmartMotionWithCount
+---@type SmartMotionCase
 local WORD_COUNT = {
 	range = "until_word",
-	motion_state = { empty_line_is_word = true, count_overflow = "buffer_end" },
+	options = { empty_line_is_word = true, count_overflow = "buffer_end" },
 }
 
----@type SmartMotionWithCount
+---@type SmartMotionCase
 local WORD_BACK_COUNT = {
 	range = "through_target",
-	motion_state = { empty_line_is_word = true, count_overflow = "buffer_start" },
+	options = { empty_line_is_word = true, count_overflow = "buffer_start" },
 }
 
----@type SmartMotionWithCount
+---@type SmartMotionCase
 local WORD_END_COUNT = {
 	range = "through_target",
-	motion_state = { hint_position = HINT_POSITION.END, count_overflow = "buffer_end" },
+	options = { hint_position = HINT_POSITION.END, count_overflow = "buffer_end" },
 }
 
----@type SmartMotionWithCount
+---@type SmartMotionCase
 local LINE_COUNT = {
 	range = "lines_to_target",
-	motion_state = { count_overflow = "last" },
+	options = { count_overflow = "last" },
 }
 
 --- On a word, Vim's cw goes to the end of a word like e, and the word under the cursor is the first.
 ---@param ctx SmartMotionContext
----@param motion_state SmartMotionMotionState
----@return SmartMotionWithCount
-local function word_count(ctx, motion_state)
+---@param motion SmartMotionMotionEntry
+---@return SmartMotionCase
+local function word_count(ctx, motion)
 	local line = vim.api.nvim_buf_get_lines(ctx.bufnr, ctx.cursor_line, ctx.cursor_line + 1, false)[1]
-	if motion_state.motion.action_key ~= "c" or not line:find("^%S", ctx.cursor_col + 1) then
+	if motion.action_key ~= "c" or not line:find("^%S", ctx.cursor_col + 1) then
 		return WORD_COUNT
 	end
 
-	return vim.tbl_deep_extend("force", WORD_END_COUNT, { motion_state = { include_word_under_cursor = true } })
+	return vim.tbl_deep_extend("force", WORD_END_COUNT, { options = { include_word_under_cursor = true } })
+end
+
+--- While labels show, a delimiter goes to the action, for the pair or word at the cursor
+local SURROUND_KEYS = require("smart-motion.utils.pair_defs").DELIMITERS
+
+--- di( stops at the brackets, da( takes them too, and ds( is about the brackets themselves
+---@type table<string, SmartMotionCase>
+local PAIR_CASES = {
+	inside = { options = { pair_scope = "inside" } },
+	around = { options = { pair_scope = "around" } },
+	surround = { options = { pair_scope = "surround", is_surround = true } },
+}
+
+-- Vim patterns for the objects preset
+local NOT_IN_NAME = [[\w\@1<!]]
+local NUMBER = [[\%(0[xX]\x\+\|0[bB][01_]\+\|\d[0-9_]*\%(\.\d[0-9_]*\)\=\%([eE][+-]\=\d\+\)\=\)]]
+local SIGN = [=[\%([[:alnum:]_)\]]\@1<!-\)\=]=] -- The minus of a - 1 belongs to the subtraction
+local UNIT = [[\%(%\|\a\+\)\=]]
+-- Brackets only in pairs, and no punctuation at the end, because that belongs to the text around it
+local URL = [=[\a[[:alnum:]+.-]*://\%([^][:space:]"'<>`()[]\|([^()[:space:]]*)\)*\%([^][:space:]"'<>`()[.,;:!?]\|([^()[:space:]]*)\)]=]
+
+--- Whether the user turned a key of a preset off: `{ gs = false }`, or a list of keys, `{ "gs" }`.
+---@param overrides? table What the user wrote for the preset
+---@param key string
+---@return boolean
+local function is_off(overrides, key)
+	return type(overrides) == "table" and (overrides[key] == false or vim.tbl_contains(overrides, key))
+end
+
+--- What `g` and these letters do in Vim. The rest does nothing there.
+local NATIVE_G_LETTERS = "DEFHIJNPQRTUV"
+
+--- g and a capital letter goes to the global pin on it. Without one, Vim's command keeps working.
+---@param letter string
+---@return string keys To run instead of the mapping
+local function global_pin_keys(letter)
+	if NATIVE_G_LETTERS:find(letter, 1, true) and not require("smart-motion.core.history").global_pins[letter] then
+		return "g" .. letter
+	end
+	return ("<Cmd>lua require('smart-motion.core.history').jump_to_global_pin('%s')<CR>"):format(letter)
 end
 
 ---@type SmartMotionPresetsModule
@@ -58,9 +99,11 @@ function presets.words(exclude)
 			map = true,
 			-- In op-pending mode, w is an exclusive motion (dw stops before the target word start),
 			-- matching native vim behavior where dw does not eat the first char of the next word.
-			modes = { "n", "v", o = { exclude_target = true } },
-			count_passthrough = true,
-			with_count = word_count,
+			modes = { "n", "v", "o" },
+			when = {
+				operator_pending = { options = { exclude_target = true } },
+				count = word_count,
+			},
 			metadata = {
 				label = "Jump to Start of Word after cursor",
 				description = "Jumps to the start of a visible word target using labels after the cursor",
@@ -75,8 +118,7 @@ function presets.words(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "v", "o" },
-			count_passthrough = true,
-			with_count = WORD_BACK_COUNT,
+			when = { count = WORD_BACK_COUNT },
 			metadata = {
 				label = "Jump to Start of Word before cursor",
 				description = "Jumps to the start of a visible word target using labels before the cursor",
@@ -91,8 +133,7 @@ function presets.words(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "v", "o" },
-			count_passthrough = true,
-			with_count = WORD_END_COUNT,
+			when = { count = WORD_END_COUNT },
 			metadata = {
 				label = "Jump to End of Word after cursor",
 				description = "Jumps to the end of a visible word target using labels after the cursor",
@@ -106,7 +147,7 @@ function presets.words(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "v", "o" },
-			count_passthrough = true,
+			when = { count = {} },
 			metadata = {
 				label = "Jump to End of Word before cursor",
 				description = "Jumps to the end of a visible word target using labels before the cursor",
@@ -127,14 +168,13 @@ function presets.lines(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "v", "o" },
-			count_passthrough = true,
-			with_count = LINE_COUNT,
+			when = { count = LINE_COUNT },
 			metadata = {
 				label = "Jump to Line after cursor",
 				description = "Jumps to the start of the line after the cursor",
-				motion_state = {
-					skip_jumplist = true,
-				},
+			},
+			options = {
+				skip_jumplist = true,
 			},
 		},
 		k = {
@@ -146,14 +186,13 @@ function presets.lines(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "v", "o" },
-			count_passthrough = true,
-			with_count = LINE_COUNT,
+			when = { count = LINE_COUNT },
 			metadata = {
 				label = "Jump to Line before cursor",
 				description = "Jumps to the start of the line before the cursor",
-				motion_state = {
-					skip_jumplist = true,
-				},
+			},
+			options = {
+				skip_jumplist = true,
 			},
 		},
 	}, exclude)
@@ -174,9 +213,9 @@ function presets.search(exclude)
 			metadata = {
 				label = "Live Search",
 				description = "Live search across all visible text with labeled results",
-				motion_state = {
-					multi_window = true,
-				},
+			},
+			options = {
+				multi_window = true,
 			},
 		},
 		S = {
@@ -191,9 +230,9 @@ function presets.search(exclude)
 			metadata = {
 				label = "Fuzzy Search",
 				description = "Fuzzy search across all visible text with labeled results",
-				motion_state = {
-					multi_window = true,
-				},
+			},
+			options = {
+				multi_window = true,
 			},
 		},
 		f = {
@@ -205,7 +244,7 @@ function presets.search(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "o" },
-			count_passthrough = true,
+			when = { count = {} },
 			metadata = {
 				label = "2 Character Find After Cursor",
 				description = "Labels 2 Character Searches and jump to target (line-constrained)",
@@ -220,7 +259,7 @@ function presets.search(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "o" },
-			count_passthrough = true,
+			when = { count = {} },
 			metadata = {
 				label = "2 Character Find Before Cursor",
 				description = "Labels 2 Character Searches and jump to target (line-constrained)",
@@ -235,7 +274,7 @@ function presets.search(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "o" },
-			count_passthrough = true,
+			when = { count = {} },
 			metadata = {
 				label = "Till Character After Cursor",
 				description = "Jump to just before the searched character after cursor (line-constrained)",
@@ -250,7 +289,7 @@ function presets.search(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "o" },
-			count_passthrough = true,
+			when = { count = {} },
 			metadata = {
 				label = "Till Character Before Cursor",
 				description = "Jump to just after the searched character before cursor (line-constrained)",
@@ -261,19 +300,23 @@ function presets.search(exclude)
 	-- Register ;/, keymaps for repeating last f/F/t/T
 	local char_repeat = require("smart-motion.search.char_repeat")
 
-	vim.keymap.set({ "n", "v" }, ";", function()
-		char_repeat.run(false)
-	end, { desc = "Repeat last char motion", noremap = true, silent = true })
+	if not is_off(exclude, ";") then
+		vim.keymap.set({ "n", "v" }, ";", function()
+			char_repeat.run(false)
+		end, { desc = "Repeat last char motion", noremap = true, silent = true })
+	end
 
-	vim.keymap.set({ "n", "v" }, ",", function()
-		char_repeat.run(true)
-	end, { desc = "Repeat last char motion (reversed)", noremap = true, silent = true })
+	if not is_off(exclude, ",") then
+		vim.keymap.set({ "n", "v" }, ",", function()
+			char_repeat.run(true)
+		end, { desc = "Repeat last char motion (reversed)", noremap = true, silent = true })
+	end
 
 	-- Register gs keymap for visual range selection
-	if not (type(exclude) == "table" and exclude["gs"] == false) then
+	if not is_off(exclude, "gs") then
 		vim.keymap.set("n", "gs", function()
 			require("smart-motion.actions.visual_select").run()
-		end, { desc = "Visual select via labels", noremap = true, silent = true })
+		end, { desc = "Select from one word to another", noremap = true, silent = true })
 	end
 end
 
@@ -291,9 +334,9 @@ function presets.delete(exclude)
 			metadata = {
 				label = "Delete Action",
 				description = "Deletes based on motion provided",
-				motion_state = {
-					allow_quick_action = true,
-				},
+			},
+			options = {
+				allow_quick_action = true,
 			},
 		},
 		rdw = {
@@ -341,9 +384,9 @@ function presets.yank(exclude)
 			metadata = {
 				label = "Yank Action",
 				description = "Yanks based on the motion provided",
-				motion_state = {
-					allow_quick_action = true,
-				},
+			},
+			options = {
+				allow_quick_action = true,
 			},
 		},
 		ryw = {
@@ -391,9 +434,9 @@ function presets.change(exclude)
 			metadata = {
 				label = "Change Word",
 				description = "Deletes the selected word and goes into insert mode",
-				motion_state = {
-					allow_quick_action = true,
-				},
+			},
+			options = {
+				allow_quick_action = true,
 			},
 		},
 	}, exclude)
@@ -412,9 +455,9 @@ function presets.paste(exclude)
 			metadata = {
 				label = "Paste",
 				description = "Paste data",
-				motion_state = {
-					paste_mode = "after",
-				},
+			},
+			options = {
+				paste_mode = "after",
 			},
 		},
 		P = {
@@ -428,9 +471,9 @@ function presets.paste(exclude)
 			metadata = {
 				label = "Paste",
 				description = "Paste data",
-				motion_state = {
-					paste_mode = "before",
-				},
+			},
+			options = {
+				paste_mode = "before",
 			},
 		},
 	}, exclude)
@@ -460,9 +503,9 @@ function presets.misc(exclude)
 			metadata = {
 				label = "Functions to Quickfix",
 				description = "List all functions in the buffer to quickfix",
-				motion_state = {
-					ts_node_types = function_node_types,
-				},
+			},
+			options = {
+				ts_node_types = function_node_types,
 			},
 		},
 		["gQd"] = {
@@ -487,9 +530,9 @@ function presets.misc(exclude)
 			metadata = {
 				label = "Errors to Quickfix",
 				description = "List all error diagnostics to quickfix",
-				motion_state = {
-					diagnostic_severity = vim.diagnostic.severity.ERROR,
-				},
+			},
+			options = {
+				diagnostic_severity = vim.diagnostic.severity.ERROR,
 			},
 		},
 		["gQg"] = {
@@ -515,9 +558,9 @@ function presets.misc(exclude)
 			metadata = {
 				label = "Functions in Telescope",
 				description = "Fuzzy find functions in the buffer",
-				motion_state = {
-					ts_node_types = function_node_types,
-				},
+			},
+			options = {
+				ts_node_types = function_node_types,
 			},
 		},
 		["gTd"] = {
@@ -542,9 +585,9 @@ function presets.misc(exclude)
 			metadata = {
 				label = "Errors in Telescope",
 				description = "Fuzzy find error diagnostics",
-				motion_state = {
-					diagnostic_severity = vim.diagnostic.severity.ERROR,
-				},
+			},
+			options = {
+				diagnostic_severity = vim.diagnostic.severity.ERROR,
 			},
 		},
 		["gTg"] = {
@@ -562,27 +605,34 @@ function presets.misc(exclude)
 	}, exclude)
 
 	-- Register gmd/gmy keymaps for multi-cursor edit
-	if not (type(exclude) == "table" and exclude["gmd"] == false) then
+	if not is_off(exclude, "gmd") then
 		vim.keymap.set("n", "gmd", function()
 			require("smart-motion.actions.multi_edit").run("delete")
 		end, { desc = "Multi-cursor delete", noremap = true, silent = true })
 	end
 
-	if not (type(exclude) == "table" and exclude["gmy"] == false) then
+	if not is_off(exclude, "gmy") then
 		vim.keymap.set("n", "gmy", function()
 			require("smart-motion.actions.multi_edit").run("yank")
 		end, { desc = "Multi-cursor yank", noremap = true, silent = true })
 	end
 
+	-- Register g/ keymap for the list of all keys
+	if not is_off(exclude, "g/") then
+		vim.keymap.set("n", "g/", function()
+			require("smart-motion.actions.key_list").run()
+		end, { desc = "Search all SmartMotion keys", noremap = true, silent = true })
+	end
+
 	-- Register g. keymap for history browsing
-	if not (type(exclude) == "table" and exclude["g."] == false) then
+	if not is_off(exclude, "g.") then
 		vim.keymap.set("n", "g.", function()
 			require("smart-motion.actions.history_browse").run()
 		end, { desc = "Browse motion history", noremap = true, silent = true })
 	end
 
 	-- Register gp keymap for toggling pins
-	if not (type(exclude) == "table" and exclude["gp"] == false) then
+	if not is_off(exclude, "gp") then
 		vim.keymap.set("n", "gp", function()
 			require("smart-motion.core.history").toggle_pin()
 		end, { desc = "Toggle pin at cursor", noremap = true, silent = true })
@@ -591,7 +641,7 @@ function presets.misc(exclude)
 	-- Register g1-g9 keymaps for direct pin jumps
 	for i = 1, 9 do
 		local key = "g" .. i
-		if not (type(exclude) == "table" and exclude[key] == false) then
+		if not is_off(exclude, key) then
 			vim.keymap.set("n", key, function()
 				require("smart-motion.core.history").jump_to_pin(i)
 			end, { desc = "Jump to pin " .. i, noremap = true, silent = true })
@@ -599,7 +649,7 @@ function presets.misc(exclude)
 	end
 
 	-- Register g0 keymap for jumping to most recent history entry
-	if not (type(exclude) == "table" and exclude["g0"] == false) then
+	if not is_off(exclude, "g0") then
 		vim.keymap.set("n", "g0", function()
 			require("smart-motion.core.history").jump_to_recent()
 		end, { desc = "Jump to most recent location", noremap = true, silent = true })
@@ -608,7 +658,7 @@ function presets.misc(exclude)
 	-- Register gp1-gp9 keymaps for setting pins at specific slots
 	for i = 1, 9 do
 		local key = "gp" .. i
-		if not (type(exclude) == "table" and exclude[key] == false) then
+		if not is_off(exclude, key) then
 			vim.keymap.set("n", key, function()
 				require("smart-motion.core.history").set_pin_at(i)
 			end, { desc = "Set pin at slot " .. i, noremap = true, silent = true })
@@ -616,7 +666,7 @@ function presets.misc(exclude)
 	end
 
 	-- Register gP keymap for toggling global pins (prompts for letter)
-	if not (type(exclude) == "table" and exclude["gP"] == false) then
+	if not is_off(exclude, "gP") then
 		vim.keymap.set("n", "gP", function()
 			require("smart-motion.core.history").toggle_global_pin()
 		end, { desc = "Toggle global pin (prompts A-Z)", noremap = true, silent = true })
@@ -630,10 +680,10 @@ function presets.misc(exclude)
 		local letter = string.char(c)
 		if not reserved_global_pin_letters[letter] then
 			local key = "g" .. letter
-			if not (type(exclude) == "table" and exclude[key] == false) then
+			if not is_off(exclude, key) then
 				vim.keymap.set("n", key, function()
-					require("smart-motion.core.history").jump_to_global_pin(letter)
-				end, { desc = "Jump to global pin " .. letter, noremap = true, silent = true })
+					return global_pin_keys(letter)
+				end, { desc = "Jump to global pin " .. letter, expr = true, silent = true })
 			end
 		end
 	end
@@ -642,7 +692,7 @@ function presets.misc(exclude)
 	for c = 65, 90 do -- ASCII A-Z
 		local letter = string.char(c)
 		local key = "gP" .. letter
-		if not (type(exclude) == "table" and exclude[key] == false) then
+		if not is_off(exclude, key) then
 			vim.keymap.set("n", key, function()
 				require("smart-motion.core.history").set_global_pin(letter)
 			end, { desc = "Set global pin " .. letter, noremap = true, silent = true })
@@ -660,13 +710,13 @@ function presets.surround(exclude)
 	end
 
 	local pair_types = {
-		{ "(", ")" },
-		{ "[", "]" },
-		{ "{", "}" },
-		{ "<", ">" },
-		{ '"', '"' },
-		{ "'", "'" },
-		{ "`", "`" },
+		{ "(", ")", "Parentheses" },
+		{ "[", "]", "Brackets" },
+		{ "{", "}", "Braces" },
+		{ "<", ">", "Angle brackets" },
+		{ '"', '"', "Double quotes" },
+		{ "'", "'", "Single quotes" },
+		{ "`", "`", "Backticks" },
 	}
 
 	-- Register pair text objects: accessed via i/a prefix in infer and x/o keymaps.
@@ -684,16 +734,14 @@ function presets.surround(exclude)
 			filter = "filter_visible",
 			visualizer = "hint_start",
 			metadata = {
-				label = open .. close .. " pair",
+				label = pair[3],
 				description = "Delimiter pair " .. open .. close,
-				motion_state = {
-					pair_chars = { { open, close } },
-					is_textobject = true,
-				},
 			},
-			inside = { pair_scope = "inside" },
-			around = { pair_scope = "around" },
-			surround = { pair_scope = "surround", is_surround = true },
+			options = {
+				pair_chars = { { open, close } },
+				is_textobject = true,
+			},
+			when = PAIR_CASES,
 			default = "around",
 		}
 
@@ -713,13 +761,11 @@ function presets.surround(exclude)
 		metadata = {
 			label = "Tag",
 			description = "HTML/XML tag text object",
-			motion_state = {
-				is_textobject = true,
-			},
 		},
-		inside = { pair_scope = "inside" },
-		around = { pair_scope = "around" },
-		surround = { pair_scope = "surround", is_surround = true },
+		options = {
+			is_textobject = true,
+		},
+		when = PAIR_CASES,
 		default = "around",
 	}
 
@@ -733,28 +779,42 @@ function presets.surround(exclude)
 		metadata = {
 			label = "Any quote",
 			description = "Nearest quote pair (double, single, or backtick)",
-			motion_state = {
-				pair_chars = { { '"', '"' }, { "'", "'" }, { "`", "`" } },
-				is_textobject = true,
-			},
 		},
-		inside = { pair_scope = "inside" },
-		around = { pair_scope = "around" },
-		surround = { pair_scope = "surround", is_surround = true },
+		options = {
+			pair_chars = { { '"', '"' }, { "'", "'" }, { "`", "`" } },
+			is_textobject = true,
+		},
+		when = PAIR_CASES,
 		default = "around",
 	}
 
-	presets._register_textobjects(textobjects, exclude)
+	-- b and B are Vim's names for () and {}
+	textobjects["b"] = vim.deepcopy(textobjects["("])
+	textobjects["B"] = vim.deepcopy(textobjects["{"])
 
-	-- Build excluded table from exclude param
-	local excluded = {}
-	if type(exclude) == "table" then
-		for k, v in pairs(exclude) do
-			if v == false then
-				excluded[k] = true
-			end
-		end
-	end
+	-- Function calls, only for ds and cs. The treesitter preset has if and af.
+	textobjects["f"] = {
+		collector = "function_calls",
+		extractor = "pairs",
+		modifier = "weight_distance",
+		filter = "filter_visible",
+		visualizer = "hint_start",
+		metadata = {
+			label = "Function call",
+			description = "The name and parentheses of a function call",
+		},
+		options = {
+			is_textobject = true,
+		},
+		when = {
+			inside = false,
+			around = false,
+			surround = PAIR_CASES.surround,
+		},
+		default = "surround",
+	}
+
+	presets._register_textobjects(textobjects, exclude)
 
 	-- Surround operators: ds, cs, ys
 	-- ds/cs pre-set textobject_key = "surround" so infer looks up the next char
@@ -773,10 +833,10 @@ function presets.surround(exclude)
 			metadata = {
 				label = "Delete Surround",
 				description = "Delete surrounding delimiter pair",
-				motion_state = {
-					textobject_key = "surround",
-					allow_quick_action = false,
-				},
+			},
+			options = {
+				textobject_key = "surround",
+				allow_quick_action = true,
 			},
 		},
 		cs = {
@@ -792,11 +852,12 @@ function presets.surround(exclude)
 			metadata = {
 				label = "Change Surround",
 				description = "Change surrounding delimiter pair",
-				motion_state = {
-					textobject_key = "surround",
-					allow_quick_action = false,
-					expansion_enabled = true,
-				},
+			},
+			options = {
+				textobject_key = "surround",
+				allow_quick_action = true,
+				skip_label_keys = SURROUND_KEYS,
+				expansion_enabled = true,
 			},
 		},
 		ys = {
@@ -811,12 +872,14 @@ function presets.surround(exclude)
 			metadata = {
 				label = "Surround Add",
 				description = "Add surround: ys{i/a}{motion}{delimiter}",
-				motion_state = {
-					allow_quick_action = false,
-					ia_resolve_composable = true,
-					word_pattern = KEYWORD_PATTERN,
-					expansion_enabled = true,
-				},
+			},
+			options = {
+				allow_quick_action = false,
+				skip_label_keys = SURROUND_KEYS,
+				line_key = "s",
+				ia_resolve_composable = true,
+				word_pattern = KEYWORD_PATTERN,
+				expansion_enabled = true,
 			},
 		},
 	}, exclude)
@@ -835,10 +898,11 @@ function presets.surround(exclude)
 			metadata = {
 				label = "Surround Add (words)",
 				description = "Show word hints, pick target, then type delimiter to wrap",
-				motion_state = {
-					word_pattern = KEYWORD_PATTERN,
-					expansion_enabled = true,
-				},
+			},
+			options = {
+				word_pattern = KEYWORD_PATTERN,
+				skip_label_keys = SURROUND_KEYS,
+				expansion_enabled = true,
 			},
 		},
 	}, exclude)
@@ -857,19 +921,133 @@ function presets.surround(exclude)
 			metadata = {
 				label = "Surround Paste",
 				description = "Wrap a word target with the previously yanked delimiter pair",
-				motion_state = {
-					word_pattern = KEYWORD_PATTERN,
-				},
+			},
+			options = {
+				word_pattern = KEYWORD_PATTERN,
 			},
 		},
 	}, exclude)
 
 	-- Register S keymap for visual surround (no conflict: existing S is n/o only)
-	if not excluded["S"] then
+	if not is_off(exclude, "S") then
 		vim.keymap.set("x", "S", function()
 			require("smart-motion.actions.surround_visual").run()
 		end, { desc = "Surround visual selection", noremap = true, silent = true })
 	end
+end
+
+--- @param exclude? SmartMotionPresetKey.Objects[]
+function presets.objects(exclude)
+	---@param label string
+	---@param description string
+	---@param entry table What is different from a textobject that shows a label on each target
+	local function object(label, description, entry)
+		return vim.tbl_deep_extend("force", {
+			extractor = "pass_through",
+			modifier = "weight_distance",
+			filter = "filter_visible",
+			visualizer = "hint_start",
+			metadata = { label = label, description = description },
+			options = { is_textobject = true },
+			when = {
+				inside = { options = { object_scope = "inside" } },
+				around = { options = { object_scope = "around" } },
+			},
+			default = "inside",
+		}, entry)
+	end
+
+	presets._register_textobjects({
+		i = object("Indentation", "Lines with the same indentation, around with the lines that open and close them", {
+			collector = "indents",
+		}),
+		-- d for digits, because Neovim has its own in and an
+		d = object("Number", "Number, around with its sign and unit", {
+			collector = "patterns",
+			when = {
+				inside = { options = { patterns = { NOT_IN_NAME .. NUMBER } } },
+				around = { options = { patterns = { SIGN .. NOT_IN_NAME .. NUMBER .. UNIT } } },
+			},
+		}),
+		u = object("URL", "Web address", {
+			collector = "patterns",
+			options = { patterns = { URL } },
+		}),
+		k = object("Key", "Key of a key and value, around with the = or : after it", {
+			collector = "key_values",
+			options = { key_value_part = "key" },
+		}),
+		v = object("Value", "Value of a key and value, around with the comma or semicolon after it", {
+			collector = "key_values",
+			options = { key_value_part = "value" },
+		}),
+		-- There is only one, so it needs no label, and nothing of it has to be in view
+		g = object("File", "The whole file, inside without blank lines at the start and end", {
+			collector = "buffer",
+			filter = "default",
+			selection = "select_first",
+		}),
+	}, exclude)
+end
+
+--- @param exclude? SmartMotionPresetKey.Subwords[]
+function presets.subwords(exclude)
+	local SUBWORDS = { word_pattern = consts.SUBWORD_PATTERN }
+
+	presets._register({
+		["]w"] = {
+			composable = true,
+			collector = "lines",
+			extractor = "words",
+			filter = "filter_words_after_cursor",
+			visualizer = "hint_start",
+			action = "jump_centered",
+			map = true,
+			modes = { "n", "v", "o" },
+			options = SUBWORDS,
+			when = {
+				operator_pending = { options = { exclude_target = true } },
+				count = word_count,
+			},
+			metadata = {
+				label = "Next Subword",
+				description = "Jumps to a part of a name after the cursor, like Name in getName",
+			},
+		},
+		["[w"] = {
+			composable = true,
+			collector = "lines",
+			extractor = "words",
+			filter = "filter_words_before_cursor",
+			visualizer = "hint_start",
+			action = "jump_centered",
+			map = true,
+			modes = { "n", "v", "o" },
+			options = SUBWORDS,
+			when = { count = WORD_BACK_COUNT },
+			metadata = {
+				label = "Previous Subword",
+				description = "Jumps to a part of a name before the cursor, like Name in getName",
+			},
+		},
+	}, exclude)
+
+	presets._register_textobjects({
+		S = {
+			collector = "lines",
+			extractor = "words",
+			modifier = "weight_distance",
+			filter = "filter_visible",
+			visualizer = "hint_start",
+			metadata = {
+				label = "Subword",
+				description = "Part of a name, around with the _ or - next to it",
+			},
+			options = vim.tbl_extend("force", { is_textobject = true }, SUBWORDS),
+			when = { around = { options = { word_separator = "[_-]" } } },
+			default = "inside",
+		},
+	}, exclude)
 end
 
 --- @param exclude? string[]
@@ -957,10 +1135,10 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Jump to Next Function",
 				description = "Jump to a function definition after the cursor",
-				motion_state = {
-					ts_node_types = function_node_types,
-					multi_window = true,
-				},
+			},
+			options = {
+				ts_node_types = function_node_types,
+				multi_window = true,
 			},
 		},
 		["[["] = {
@@ -975,10 +1153,10 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Jump to Previous Function",
 				description = "Jump to a function definition before the cursor",
-				motion_state = {
-					ts_node_types = function_node_types,
-					multi_window = true,
-				},
+			},
+			options = {
+				ts_node_types = function_node_types,
+				multi_window = true,
 			},
 		},
 		["]c"] = {
@@ -993,10 +1171,10 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Jump to Next Class",
 				description = "Jump to a class/struct definition after the cursor",
-				motion_state = {
-					ts_node_types = class_node_types,
-					multi_window = true,
-				},
+			},
+			options = {
+				ts_node_types = class_node_types,
+				multi_window = true,
 			},
 		},
 		["[c"] = {
@@ -1011,10 +1189,10 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Jump to Previous Class",
 				description = "Jump to a class/struct definition before the cursor",
-				motion_state = {
-					ts_node_types = class_node_types,
-					multi_window = true,
-				},
+			},
+			options = {
+				ts_node_types = class_node_types,
+				multi_window = true,
 			},
 		},
 		["]b"] = {
@@ -1029,10 +1207,10 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Jump to Next Block/Scope",
 				description = "Jump to a block/scope boundary after the cursor",
-				motion_state = {
-					ts_node_types = scope_node_types,
-					multi_window = true,
-				},
+			},
+			options = {
+				ts_node_types = scope_node_types,
+				multi_window = true,
 			},
 		},
 		["[b"] = {
@@ -1047,10 +1225,10 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Jump to Previous Block/Scope",
 				description = "Jump to a block/scope boundary before the cursor",
-				motion_state = {
-					ts_node_types = scope_node_types,
-					multi_window = true,
-				},
+			},
+			options = {
+				ts_node_types = scope_node_types,
+				multi_window = true,
 			},
 		},
 	}, exclude)
@@ -1078,18 +1256,18 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Function",
 				description = "Function text object",
-				motion_state = {
-					ts_node_types = function_node_types,
-					is_textobject = true,
-				},
 			},
-			inside = { ts_inner_body = true },
-			around = {},
-			surround = {
-				_collector_override = "function_calls",
-				_extractor_override = "pairs",
-				pair_scope = "surround",
-				is_surround = true,
+			options = {
+				ts_node_types = function_node_types,
+				is_textobject = true,
+			},
+			when = {
+				inside = { options = { ts_inner_body = true } },
+				surround = {
+					collector = "function_calls",
+					extractor = "pairs",
+					options = { pair_scope = "surround", is_surround = true },
+				},
 			},
 			default = "around",
 		},
@@ -1102,13 +1280,12 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Class",
 				description = "Class/struct text object",
-				motion_state = {
-					ts_node_types = class_node_types,
-					is_textobject = true,
-				},
 			},
-			inside = { ts_inner_body = true },
-			around = {},
+			options = {
+				ts_node_types = class_node_types,
+				is_textobject = true,
+			},
+			when = { inside = { options = { ts_inner_body = true } } },
 			default = "around",
 		},
 		a = {
@@ -1120,14 +1297,13 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Argument",
 				description = "Argument/parameter text object",
-				motion_state = {
-					ts_node_types = arg_container_types,
-					ts_yield_children = true,
-					is_textobject = true,
-				},
 			},
-			inside = {},
-			around = { ts_around_separator = true },
+			options = {
+				ts_node_types = arg_container_types,
+				ts_yield_children = true,
+				is_textobject = true,
+			},
+			when = { around = { options = { ts_around_separator = true } } },
 			default = "inside",
 		},
 	}, exclude)
@@ -1147,31 +1323,31 @@ function presets.treesitter(exclude)
 			metadata = {
 				label = "Function Name",
 				description = "Select a function name",
-				motion_state = {
-					ts_node_types = function_node_types,
-					ts_child_field = "name",
-					is_textobject = true,
-				},
+			},
+			options = {
+				ts_node_types = function_node_types,
+				ts_child_field = "name",
+				is_textobject = true,
 			},
 		},
 	}, exclude)
 
 	-- Register saa keymap for argument swap
-	if not (type(exclude) == "table" and exclude["saa"] == false) then
+	if not is_off(exclude, "saa") then
 		vim.keymap.set("n", "saa", function()
 			require("smart-motion.actions.swap").run()
 		end, { desc = "Swap two arguments", noremap = true, silent = true })
 	end
 
 	-- Register gS keymap for treesitter incremental selection
-	if not (type(exclude) == "table" and exclude["gS"] == false) then
+	if not is_off(exclude, "gS") then
 		vim.keymap.set({ "n", "x" }, "gS", function()
 			require("smart-motion.actions.treesitter_select").run()
-		end, { desc = "Treesitter incremental select (; expand, , shrink)", noremap = true, silent = true })
+		end, { desc = "Select the syntax at the cursor", noremap = true, silent = true })
 	end
 
 	-- Register R keymap for treesitter search (search text → select surrounding node)
-	if not (type(exclude) == "table" and exclude["R"] == false) then
+	if not is_off(exclude, "R") then
 		vim.keymap.set({ "n", "x", "o" }, "R", function()
 			-- Capture mode/operator now since they change once the callback returns.
 			-- The function runs the interactive search inside the callback; only the
@@ -1198,9 +1374,9 @@ function presets.diagnostics(exclude)
 			metadata = {
 				label = "Jump to Next Diagnostic",
 				description = "Jump to a diagnostic after the cursor",
-				motion_state = {
-					multi_window = true,
-				},
+			},
+			options = {
+				multi_window = true,
 			},
 		},
 		["[d"] = {
@@ -1215,9 +1391,9 @@ function presets.diagnostics(exclude)
 			metadata = {
 				label = "Jump to Previous Diagnostic",
 				description = "Jump to a diagnostic before the cursor",
-				motion_state = {
-					multi_window = true,
-				},
+			},
+			options = {
+				multi_window = true,
 			},
 		},
 		["]e"] = {
@@ -1232,10 +1408,10 @@ function presets.diagnostics(exclude)
 			metadata = {
 				label = "Jump to Next Error",
 				description = "Jump to an error diagnostic after the cursor",
-				motion_state = {
-					diagnostic_severity = vim.diagnostic.severity.ERROR,
-					multi_window = true,
-				},
+			},
+			options = {
+				diagnostic_severity = vim.diagnostic.severity.ERROR,
+				multi_window = true,
 			},
 		},
 		["[e"] = {
@@ -1250,10 +1426,10 @@ function presets.diagnostics(exclude)
 			metadata = {
 				label = "Jump to Previous Error",
 				description = "Jump to an error diagnostic before the cursor",
-				motion_state = {
-					diagnostic_severity = vim.diagnostic.severity.ERROR,
-					multi_window = true,
-				},
+			},
+			options = {
+				diagnostic_severity = vim.diagnostic.severity.ERROR,
+				multi_window = true,
 			},
 		},
 	}, exclude)
@@ -1274,9 +1450,9 @@ function presets.git(exclude)
 			metadata = {
 				label = "Jump to Next Git Hunk",
 				description = "Jump to a git changed region after the cursor",
-				motion_state = {
-					multi_window = true,
-				},
+			},
+			options = {
+				multi_window = true,
 			},
 		},
 		["[g"] = {
@@ -1291,9 +1467,9 @@ function presets.git(exclude)
 			metadata = {
 				label = "Jump to Previous Git Hunk",
 				description = "Jump to a git changed region before the cursor",
-				motion_state = {
-					multi_window = true,
-				},
+			},
+			options = {
+				multi_window = true,
 			},
 		},
 	}, exclude)
@@ -1314,9 +1490,9 @@ function presets.quickfix(exclude)
 			metadata = {
 				label = "Jump to Next Quickfix Entry",
 				description = "Jump to a quickfix entry after the cursor",
-				motion_state = {
-					multi_window = true,
-				},
+			},
+			options = {
+				multi_window = true,
 			},
 		},
 		["[q"] = {
@@ -1331,9 +1507,9 @@ function presets.quickfix(exclude)
 			metadata = {
 				label = "Jump to Previous Quickfix Entry",
 				description = "Jump to a quickfix entry before the cursor",
-				motion_state = {
-					multi_window = true,
-				},
+			},
+			options = {
+				multi_window = true,
 			},
 		},
 		["]l"] = {
@@ -1348,10 +1524,10 @@ function presets.quickfix(exclude)
 			metadata = {
 				label = "Jump to Next Location List Entry",
 				description = "Jump to a location list entry after the cursor",
-				motion_state = {
-					multi_window = true,
-					use_loclist = true,
-				},
+			},
+			options = {
+				multi_window = true,
+				use_loclist = true,
 			},
 		},
 		["[l"] = {
@@ -1366,10 +1542,10 @@ function presets.quickfix(exclude)
 			metadata = {
 				label = "Jump to Previous Location List Entry",
 				description = "Jump to a location list entry before the cursor",
-				motion_state = {
-					multi_window = true,
-					use_loclist = true,
-				},
+			},
+			options = {
+				multi_window = true,
+				use_loclist = true,
 			},
 		},
 	}, exclude)
@@ -1391,23 +1567,15 @@ function presets.marks(exclude)
 			metadata = {
 				label = "Jump to Mark",
 				description = "Show labels on all marks, jump to selected one",
-				motion_state = {
-					multi_window = true,
-				},
+			},
+			options = {
+				multi_window = true,
 			},
 		},
 	}, exclude)
 
-	-- Build excluded table from exclude param
-	local excluded = {}
-	if type(exclude) == "table" then
-		for _, key in ipairs(exclude) do
-			excluded[key] = true
-		end
-	end
-
 	-- Register gm keymap for setting mark at target
-	if not excluded["gm"] then
+	if not is_off(exclude, "gm") then
 		vim.keymap.set("n", "gm", function()
 			require("smart-motion.actions.set_mark").run()
 		end, { desc = "Set mark at labeled target", noremap = true, silent = true })
@@ -1431,29 +1599,20 @@ function presets._register(motions_list, user_overrides)
 	for name, motion in pairs(motions_list) do
 		local override = user_overrides[name]
 
-		-- Skip if this motion is explicitly disabled
-		if override == false then
+		if is_off(user_overrides, name) then
 			goto continue
 		end
 
 		-- Merge override into motion config if table provider
 		if type(override) == "table" then
-			-- Route label customization keys into metadata.motion_state
-			-- to avoid conflict with the motion entry's `keys` property (used for action key mapping)
-			if override.keys or override.exclude_keys then
-				override = vim.tbl_deep_extend("force", {}, override)
-				override.metadata = override.metadata or {}
-				override.metadata.motion_state = override.metadata.motion_state or {}
-				if override.keys then
-					override.metadata.motion_state.label_keys = override.keys
-					override.keys = nil
-				end
-				if override.exclude_keys then
-					override.metadata.motion_state.exclude_label_keys = override.exclude_keys
-					override.exclude_keys = nil
-				end
-			end
-			final_motions[name] = vim.tbl_deep_extend("force", motion, override)
+			-- Labels are an option, because `keys` of a motion are the keys of its action
+			override = vim.tbl_extend("force", {}, override)
+			override.options = vim.tbl_extend("force", override.options or {}, {
+				label_keys = override.keys,
+				exclude_label_keys = override.exclude_keys,
+			})
+			override.keys, override.exclude_keys = nil, nil
+			final_motions[name] = form.change(motion, override)
 		else
 			-- No override, use default motion
 			final_motions[name] = motion
@@ -1482,12 +1641,12 @@ function presets._register_textobjects(textobjects_list, user_overrides)
 	for key, entry in pairs(textobjects_list) do
 		local override = user_overrides[key]
 
-		if override == false then
+		if is_off(user_overrides, key) then
 			goto continue
 		end
 
 		if type(override) == "table" then
-			final[key] = vim.tbl_deep_extend("force", entry, override)
+			final[key] = form.change(entry, override)
 		else
 			final[key] = entry
 		end

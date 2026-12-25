@@ -1,4 +1,3 @@
-local exit = require("smart-motion.core.events.exit")
 local highlight = require("smart-motion.core.highlight")
 local EXIT_TYPE = require("smart-motion.consts").EXIT_TYPE
 
@@ -27,8 +26,7 @@ function M.run(ctx, cfg, motion_state)
 
 	if not ok then
 		vim.notify("SmartMotion: Telescope not available, falling back to quickfix", vim.log.levels.WARN)
-		require("smart-motion.visualizers.quickfix").run(ctx, cfg, motion_state)
-		return
+		return require("smart-motion.visualizers.quickfix").run(ctx, cfg, motion_state)
 	end
 
 	local pickers = require("telescope.pickers")
@@ -41,8 +39,7 @@ function M.run(ctx, cfg, motion_state)
 	local targets = motion_state.jump_targets or {}
 
 	if #targets == 0 then
-		exit.throw(EXIT_TYPE.EARLY_EXIT)
-		return
+		return EXIT_TYPE.EARLY_EXIT
 	end
 
 	-- Clear any existing highlights before opening Telescope
@@ -162,7 +159,7 @@ function M.run(ctx, cfg, motion_state)
 		:find()
 
 	-- Exit early - Telescope handles everything asynchronously
-	exit.throw(EXIT_TYPE.EARLY_EXIT)
+	return EXIT_TYPE.EARLY_EXIT
 end
 
 M.metadata = {

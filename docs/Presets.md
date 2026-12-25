@@ -1,6 +1,6 @@
 # Presets Guide
 
-SmartMotion ships with **14 presets** containing **160+ keybindings**. Each preset is a logical group of related motions. Enable what you need, disable what you don't.
+SmartMotion ships with **16 presets** containing **175+ keybindings**. Each preset is a logical group of related motions. Enable what you need, disable what you don't.
 
 > **Every preset can be customized.** Want to make `f` single-char? Words bidirectional? Search line-constrained? See the [Recipes](Recipes.md) guide for practical examples.
 
@@ -13,17 +13,19 @@ SmartMotion ships with **14 presets** containing **160+ keybindings**. Each pres
 | `words` | `w` `b` `e` `ge` | Word navigation |
 | `lines` | `j` `k` | Line navigation |
 | `search` | `s` `S` `f` `F` `t` `T` `;` `,` `gs` | Search and find |
-| `delete` | `d` `dt` `dT` `rdw` `rdl` | Delete operations |
-| `yank` | `y` `yt` `yT` `ryw` `ryl` | Yank operations |
-| `change` | `c` `ct` `cT` | Change operations |
+| `delete` | `d` `rdw` `rdl` | Delete operations |
+| `yank` | `y` `ryw` `ryl` | Yank operations |
+| `change` | `c` | Change operations |
 | `paste` | `p` `P` | Paste operations |
+| `objects` | `ii`/`ai` `id`/`ad` `iu`/`au` `ik`/`ak` `iv`/`av` `ig`/`ag` | Text objects: indentation, number, URL, key, value, file |
+| `subwords` | `]w` `[w` `iS`/`aS` | Parts of names like `getUserName` and `user_name` |
 | `treesitter` | `]]` `[[` `]c` `[c` `]b` `[b` `af` `if` `ac` `ic` `aa` `ia` `fn` `saa` `gS` `R` | Syntax-aware motions |
 | `diagnostics` | `]d` `[d` `]e` `[e` | LSP diagnostic navigation |
 | `git` | `]g` `[g` | Git hunk navigation |
 | `quickfix` | `]q` `[q` `]l` `[l` | Quickfix/location list |
 | `marks` | `g'` `gm` | Mark navigation and setting |
 | `surround` | `i(`/`a(` `i{`/`a{` `i[`/`a[` `i<`/`a<` `i"`/`a"` `i'`/`a'` `` i` ``/`` a` `` `iq`/`aq` `it`/`at` `ds` `cs` `ys` `gza` `gzp` `S` | Pair text objects, tags, quotes, function calls, and surround operators |
-| `misc` | `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` | History, pins, global pins, and multi-cursor |
+| `misc` | `g/` `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` | History, pins, global pins, and multi-cursor |
 
 ---
 
@@ -47,10 +49,10 @@ Press w → labels appear on all words ahead → press 'f' → cursor jumps to t
 ```
 >w     indent from cursor to labeled word
 gUw    uppercase from cursor to labeled word
-dw     delete from cursor to (but not including) labeled word — matches native vim
+dw     delete the labeled word
 ```
 
-> **Native vim behavior:** In operator-pending mode, `w` is an **exclusive** motion — the first character of the target word is not included in the operation. This matches what you'd expect from `dw`, `yw`, `cw`, etc. in stock neovim.
+> **Labels and counts:** `dw`, `yw` and `cw` with a label act on that word only. With a count (`d3w`) they cover the same text as in Vim. Other operators, like `>w` and `gUw`, run from the cursor up to the labeled word.
 
 ---
 
@@ -92,13 +94,13 @@ Powerful search with multiple modes.
 |-----|-------|--------------|--------------|
 | `s` | n, o | Yes | **Live search**: labels update as you type |
 | `S` | n, o | Yes | **Fuzzy search**: type "fn" to match "function" |
-| `f` | n, o | Yes | **2-char find** forward (like leap) |
-| `F` | n, o | Yes | **2-char find** backward |
-| `t` | n, o | Yes | **Till** character forward (cursor lands before match) |
-| `T` | n, o | Yes | **Till** character backward (cursor lands after match) |
+| `f` | n, o | Cursor line only | **2-char find** forward (like leap) |
+| `F` | n, o | Cursor line only | **2-char find** backward |
+| `t` | n, o | Cursor line only | **Till** character forward (cursor lands before match) |
+| `T` | n, o | Cursor line only | **Till** character backward (cursor lands after match) |
 | `;` | n, v | Yes | **Repeat** last f/F/t/T (same direction) |
 | `,` | n, v | Yes | **Repeat** last f/F/t/T (reversed direction) |
-| `gs` | n | Yes | **Visual select**: pick two targets, enter visual mode |
+| `gs` | n | Yes | **Visual select**: from one word to another, or several pieces |
 
 ### Live Search (`s`)
 
@@ -127,16 +129,20 @@ Like leap.nvim's 2-character search.
 ### Till (`t`/`T`)
 
 ```
-Press t → type ")" → cursor lands just BEFORE the ")" → perfect for dt)
+Press t → type ")" → pause briefly → press the label → cursor lands just BEFORE that ")"
 ```
 
 ### Visual Select (`gs`)
 
 ```
-Press gs → pick first word → pick second word → visual selection spans the range
+Press gs → pick first word → pick second word → any key to go on in visual mode
+gs + label + label + d     → delete from one word to the other
+gs + label + label + S + ) → wrap it
+gs + label + Enter         → only the one word
+gs + label + ; + ;         → the syntax around the word
 ```
 
-Great for selecting arbitrary ranges without counting.
+Before the last key you can still grow the selection with the keys of [Target Expansion](#target-expansion). With `*` you pick several pieces. Visual mode can only select one, so there you press Enter and then `d`, `y`, `c` or `S`.
 
 ### Label Conflict Avoidance
 
@@ -151,8 +157,6 @@ Delete operations with visual feedback.
 | Key | Modes | What it does |
 |-----|-------|--------------|
 | `d` | n | **Composable delete**: press `d` then any composable motion (jumps to target, deletes) |
-| `dt` | n | Delete from cursor **until** character (forward) |
-| `dT` | n | Delete from cursor **until** character (backward) |
 | `rdw` | n | **Remote delete word**: delete a word without moving cursor |
 | `rdl` | n | **Remote delete line**: delete a line without moving cursor |
 
@@ -160,8 +164,8 @@ Delete operations with visual feedback.
 
 ```
 Press d → press w → labels appear on words → select target → cursor jumps there, word deleted
-Press d → press ]] → labels appear on functions → select one → cursor jumps there, deleted
-Press d → press s → live search → type text → labels appear → select → jump and delete
+Press d → press ]] → labels appear on functions → select one → text from the cursor to it is deleted
+Press d → press s → live search → type text → labels appear → select → deleted (with `surround` on, ds deletes surrounding pairs instead)
 ```
 
 Works with ANY composable SmartMotion motion (`w`, `b`, `e`, `j`, `k`, `s`, `S`, `f`, `F`, `t`, `T`). Unknown keys fall through to native vim (`d$`, `d0`, `dG` work as expected).
@@ -185,8 +189,7 @@ When labels appear, pressing the motion key **again** acts on the target under y
 
 ```
 dww    delete the word under the cursor (repeat 'w')
-djj    delete to the current line target (repeat 'j')
-d]]]]  delete to the function at cursor (repeat ']]')
+djj    delete the line under the cursor (repeat 'j')
 ```
 
 This gives you the best of both worlds: `dw` shows labels so you can pick any target, but `dww` is a fast shortcut for the common case of acting right where you are. The motion key is excluded from the label pool so there's never ambiguity.
@@ -194,10 +197,10 @@ This gives you the best of both worlds: `dw` shows labels so you can pick any ta
 ### Delete Until (`dt`/`dT`)
 
 ```
-Press dt → type ")" → deletes from cursor to just before ")"
+Press dt → type ")" → pause briefly → press a label → deletes from cursor to just before that ")"
 ```
 
-Like native `dt)` but with labels when multiple matches exist.
+Like native `dt)`, but you pick which match, even if there is only one. This is `d` with the `t` of the `search` preset, so enable both. It works with `y` and `c` too.
 
 ### Remote Delete (`rdw`/`rdl`)
 
@@ -216,13 +219,11 @@ Yank (copy) operations.
 
 | Key | Modes | What it does |
 |-----|-------|--------------|
-| `y` | n | **Composable yank**: press `y` then any composable motion (jumps to target, yanks) |
-| `yt` | n | Yank from cursor **until** character (forward) |
-| `yT` | n | Yank from cursor **until** character (backward) |
+| `y` | n | **Composable yank**: press `y` then any composable motion (yanks the target) |
 | `ryw` | n | **Remote yank word**: yank a word without moving cursor |
 | `ryl` | n | **Remote yank line**: yank a line without moving cursor |
 
-Same patterns as delete, but yanks to register instead. Cursor jumps to the target.
+Same patterns as delete, but yanks to the register. The cursor does not move.
 
 Repeat motion key works here too: `yww` yanks the word under cursor, `yw` + label yanks a specific word.
 
@@ -235,8 +236,6 @@ Change (delete + insert) operations.
 | Key | Modes | What it does |
 |-----|-------|--------------|
 | `c` | n | **Composable change**: press `c` then any composable motion (jumps to target, deletes, enters insert) |
-| `ct` | n | Change from cursor **until** character (forward) |
-| `cT` | n | Change from cursor **until** character (backward) |
 
 ```
 Press c → press w → labels appear → select target → cursor jumps there, text deleted, insert mode
@@ -256,7 +255,68 @@ Paste at target location.
 | `P` | n | **Paste before**: press `P` then a motion, jump to target, paste before it |
 
 ```
-Yank some text → press pw → select a word target → cursor jumps there, yanked text pastes after
+Yank some text → press pw → select a word target → cursor jumps there, yanked text pastes right after the word
+```
+
+---
+
+## objects
+
+More text objects. They work after any operator (`dii`, `yiv`, `>ii`, `gUik`) and in visual mode (`vii`). Labels appear on every one in view, and you pick.
+
+| Key | Modes | Inside (`i`) | Around (`a`) |
+|-----|-------|--------------|--------------|
+| `ii`, `ai` | x, o | The lines of an indented block | Also the line that opens it, and the one that closes it, like `end` or `}` |
+| `id`, `ad` | x, o | A number (`12.5`, `0xFF`, `1_000`) | Also its sign and unit (`-12.5px`, `50%`) |
+| `iu`, `au` | x, o | A URL | The same |
+| `ik`, `ak` | x, o | The key of a key and value | Also the `=` or `:` after it |
+| `iv`, `av` | x, o | The value of a key and value | Also the comma or semicolon after it |
+| `ig`, `ag` | x, o | The whole file, without blank lines at the start and end | All of it |
+
+**Examples:**
+```
+civ    change a value: pick it → type the new one
+dai    delete a block together with its if and end
+yig    copy the file, the cursor stays where it is
+cid    change a number
+```
+
+**Keys and values** are found in assignments, table and object fields, settings, default arguments and HTML attributes: `local x = 5`, `{ a: 1 }`, `margin: 0 1px`, `class="b"`. This uses the treesitter parser of the file, for any language. In a file without a parser, `key = value` and `key: value` work when they are on a line of their own.
+
+**The whole file** needs no label, because there is only one.
+
+> `d` stands for digits. Neovim uses `in` and `an` itself.
+
+> With the `surround` preset, `ysi` and `ysa` take these keys as text objects as well: `ysiv`, a label and `"` puts quotes around a value.
+
+---
+
+## subwords
+
+Move and edit inside names: `get`, `HTTP` and `Response` in `getHTTPResponse`, or `user` and `name` in `user_name`.
+
+| Key | Modes | What it does |
+|-----|-------|--------------|
+| `]w` | n, v, o | Jump to a subword **after** cursor |
+| `[w` | n, v, o | Jump to a subword **before** cursor |
+| `iS` | x, o | **Inside subword** |
+| `aS` | x, o | **Around subword**: also the `_` or `-` next to it, so `daS` on `bar` in `foo_bar_baz` leaves `foo_baz` |
+
+**Examples:**
+```
+ciS     change a part of a name
+d2]w    delete two parts, counted from the cursor
+gUiS    uppercase a part
+```
+
+To make `w`, `b` and `e` themselves stop at every subword, give them the same pattern:
+
+```lua
+local subwords = { options = { word_pattern = require("smart-motion.consts").SUBWORD_PATTERN } }
+
+presets = {
+  words = { w = subwords, b = subwords, e = subwords, ge = subwords },
+}
 ```
 
 ---
@@ -311,12 +371,12 @@ Text objects compose with **any vim operator** automatically. No explicit mappin
 
 | Key | Modes | What it does |
 |-----|-------|--------------|
-| `gS` | n, x | **Incremental select**: `;` expands to parent, `,` shrinks to child |
+| `gS` | n, x | **Incremental select**: `;` grows to the syntax around it, `,` goes back |
 | `R` | n, x, o | **Treesitter search**: search text, pick match, pick ancestor scope |
 
 ```
-Press gS → smallest node at cursor selected → press ; → expands to parent node → etc.
-Shows node type in echo area. Enter confirms, ESC cancels.
+Press gS → smallest syntax at the cursor → press ; → the syntax around it → etc.
+Any other key goes on in visual mode: gS;;d deletes it, gS;S) wraps it. ESC cancels.
 
 Press R → type "error" → labels on matches → pick match → labels on ancestors → pick scope
 Press dR → type "error" → pick match → pick ancestor → entire node deleted
@@ -423,8 +483,9 @@ Unlike native vim text objects that act on the nearest pair, SmartMotion labels 
 | `a'` | x, o | **Around single quotes**: select `''` including delimiters |
 | `` i` `` | x, o | **Inside backticks**: select content between `` `` `` |
 | `` a` `` | x, o | **Around backticks**: select `` `` `` including delimiters |
-| `iq` | x, o | **Inside nearest quote**: matches `"`, `'`, or `` ` `` |
-| `aq` | x, o | **Around nearest quote**: matches `"`, `'`, or `` ` `` |
+| `iq` | x, o | **Inside a quote**: matches `"`, `'`, or `` ` `` |
+| `aq` | x, o | **Around a quote**: matches `"`, `'`, or `` ` `` |
+| `ib`, `ab`, `iB`, `aB` | x, o | Vim's names for `i(`, `a(`, `i{` and `a{` |
 | `it` | x, o | **Inside tag**: select content between HTML/XML tags |
 | `at` | x, o | **Around tag**: select entire tag pair including delimiters |
 
@@ -435,7 +496,11 @@ Press di( → labels appear on ALL () pairs → select one → content inside th
 Press va{ → labels appear on ALL {} pairs → select one → entire pair visually selected
 ```
 
-**Works with any operator** — no explicit mappings needed:
+**The pair around the cursor** has a label like the others, and two shortcuts: repeat the key (`di((`, `vi""`, `diqq`) or press Enter. If the cursor is not in a pair, you get the next one on screen, or else the one before.
+
+If a pair starts or ends outside the window but the cursor is in it, it counts too.
+
+**Works with any operator**, no explicit mappings needed:
 ```
 di(    delete inside parens
 ya{    yank around braces
@@ -453,23 +518,39 @@ gqa(   format around parens
 |-----|-------|--------------|
 | `ds` | n | **Delete surround**: type pair char, labels appear on all matching pairs, pick one, delimiters removed |
 | `cs` | n | **Change surround**: type pair char, labels appear, pick pair, delimiters highlight in blue, type replacement char |
-| `dsq` | n | **Delete nearest quote**: labels all `"`, `'`, `` ` `` pairs, pick one, quotes removed |
-| `csq` | n | **Change nearest quote**: labels all quotes, pick one, type replacement char |
+| `dsq` | n | **Delete a quote**: labels all `"`, `'`, `` ` `` pairs, pick one, quotes removed |
+| `csq` | n | **Change a quote**: labels all quotes, pick one, type replacement char |
 | `dst` | n | **Delete surrounding tag**: `<div>foo</div>` → `foo` |
 | `cst` | n | **Change surrounding tag**: pick tag → name deleted → insert mode with real-time sync to closing tag |
 | `dsf` | n | **Unwrap function call**: `print(foo, bar)` → `foo, bar` |
 | `csf` | n | **Change function name**: pick call → name deleted → insert mode at name position |
-| `ys` | n | **Add surround**: composable — `ys` + `i`/`a` prefix + motion + delimiter char |
+| `ys` | n | **Add surround**: `ys` + a motion or text object + delimiter char |
+| `yss` | n | **Surround the line**, without its indent. `3yss` takes three lines |
 | `gza` | n | **Quick surround add**: shows keyword-only word hints, pick target, type delimiter to wrap |
-| `gzp` | n | **Paste surround**: wrap target with previously yanked delimiter pair (stored from `ds`) |
+| `gzp` | n | **Paste surround**: wrap target with the delimiter pair last removed by `ds` |
 | `S` | x | **Visual surround**: select text, press `S`, type delimiter to wrap selection |
+
+### The Pair You Are In
+
+Labels are for the pairs you are not in. For the one around the cursor, type on without looking:
+
+| You type | What happens |
+|----------|--------------|
+| `cs(]` | The replacement comes straight after the pair: the parentheses around the cursor become brackets |
+| `ds((`, `dsqq`, `dstt` | The key a second time: the closest pair |
+| `ds(<CR>`, `cs(<CR>]` | Enter: the closest pair |
+| `ysiw)` | The delimiter straight after the motion: the word under the cursor |
+
+This works because `( ) [ ] { } < > " ' `` ` `` are never used as labels here. Letters can be labels, so for a tag, a function call, `b` or `B` press Enter first: `cs"<CR>t`, `ysiw<CR>t`.
+
+With `auto_select_target = true` and one pair on screen there is nothing to pick, so `ds(` acts at once. A second `(` is then a normal Vim key, and after `ci(` it is typed as text. The same goes for a pair picked right after another motion, in [flow](Advanced-Features.md#flow-state).
 
 ### Delete Surround (`ds`)
 
 ```
 In: foo(bar, baz)
 
-Press ds( → labels appear on all () pairs → press label → parens removed → foo bar, baz
+Press ds( → labels appear on all () pairs → press label → parens removed → foobar, baz
 Press ds" → labels appear on all "" pairs → press label → quotes removed
 ```
 
@@ -483,15 +564,16 @@ Press dst → labels appear on ALL HTML/XML tag pairs → press label → tags r
 Press dsf → labels appear on ALL function calls → press label → unwrapped: print(foo) → foo
 ```
 
-`q` searches all three quote types simultaneously — no need to remember which kind of quote you're targeting. `t` uses treesitter for HTML/JSX/TSX files with a pattern-based fallback for others. `f` targets function call expressions (name + parens), not function definitions.
+`q` searches all three quote types simultaneously, so there is no need to remember which kind of quote you're targeting. `t` uses treesitter for HTML/JSX/TSX files with a pattern-based fallback for others. `f` targets function call expressions (name + parens), not function definitions.
 
 ### Change Surround (`cs`)
 
 ```
 In: foo(bar, baz)
 
-Press cs( → labels appear on () pairs → press label → parens highlight blue → type [ → foo[bar, baz]
+Press cs( → labels appear on () pairs → press label → parens highlight blue → type ] → foo[bar, baz]
 Press cs( → pick pair → type ( → foo( bar, baz )  (opening char adds padding)
+Press cs(] with the cursor on bar → foo[bar, baz], no label needed
 ```
 
 **Padding convention:** Opening chars (`(`, `{`, `[`, `<`) add padding around content. Closing chars (`)`, `}`, `]`, `>`) don't. Quotes never pad. Configurable via `surround_pad`.
@@ -532,22 +614,33 @@ Unlike `cs(` and `csq` which prompt for a replacement character, `cst` and `csf`
 Fully composable — works with any motion and textobject:
 
 ```
-ysaw(    ys + around + word + (  → labels on words → pick one → wraps with ( word )
-ysiw"    ys + inside + word + "  → wraps word under cursor with "word"
-ysaf{    ys + around + function + {  → labels on functions → pick one → wraps with { ... }
-ysab)    ys + around + block + )  → labels on blocks → pick one → wraps with (...)
+ysaw    ys + around + word      → labels on words → pick one → type ( → ( word )
+ysiw    ys + inside + word      → labels on words → pick one → type " → "word"
+ysaf    ys + around + function  → labels on functions → pick one → type { → wraps with { ... }
 ```
 
-Works with any composable motion (`w`, `b`, `e`) and textobjects (`f`, `c`, `a`).
+Type the delimiter instead of a label to wrap what the cursor is on: `ysiw)` wraps the word under it, and `ysw)` wraps from the cursor to the end of the word.
+
+Works with any composable motion (`w`, `b`, `e`) and textobjects (`f`, `c`, `a`). Vim finds the text for motions that SmartMotion does not have, so these work as well:
+
+```
+ysiW)   the WORD under the cursor
+ys$"    from the cursor to the end of the line
+ysip{   the paragraph, with the braces on lines of their own
+yss)    the line, without its indent
+```
+
+`.` repeats any surround with the same delimiter at the new cursor position.
 
 **Tag and function wrapping:**
 
 ```
-ysiw t   → ys + inside + word + t → prompts "Tag:" → type "div" → <div>word</div>
-ysiw f   → ys + inside + word + f → prompts "Function:" → type "print" → print(word)
+ysiw → pick a word → t → prompts "Tag:" → type "div" → <div>word</div>
+ysiw → Enter → t → "div" → wraps the word under the cursor
+ysiw → pick a word → f → prompts "Function:" → type "print" → print(word)
 ```
 
-Visual `S` then type `t` also prompts for a tag name. `q` wraps with the nearest quote type.
+Visual `S` then type `t` also prompts for a tag name. `q` does not work for adding, type the quote you want.
 
 ### Quick Surround Add (`gza`)
 
@@ -567,36 +660,36 @@ gzp → word labels appear → pick "baz" → baz becomes (baz)
 
 Re-wraps a target with the delimiter pair most recently removed by `ds`.
 
-### Target Expansion (`+`/`-`)
+### Target Expansion
 
-After picking a target with `ys` or `gza`, you can **expand or shrink** the selection before typing the delimiter:
+After picking a target with `ys` or `gza`, you can still change what it covers before typing the delimiter:
 
 | Key | What it does |
 |-----|--------------|
-| `+` | **Expand forward**: grow selection to include the next adjacent target |
-| `-` | **Expand backward**: grow selection to include the previous adjacent target |
-| `<BS>` | **Shrink**: undo the last expansion |
-| Any other key | **Confirm and execute**: the key is treated as the delimiter character |
+| `+` | Add the next target |
+| `-` | Add the previous target |
+| `v` | Show the labels again, and grow to the one you pick |
+| `;` | Grow to the syntax around it |
+| `,` | Go back to what it was before `;` |
+| `*` | Pick more targets. Each one gets its own delimiters |
+| `<BS>` | Undo the last step |
+| Any other key | Go on: the key is the delimiter |
 
 Dim `+`/`-` hints appear on adjacent targets so you can see what will be included next.
 
 ```
 In: foo bar baz qux
 
-ysaw → labels on words → pick "foo" → "foo" highlights, dim +/- on adjacent words
-  press + → selection grows to "foo bar", dim +/- update
-  press + → selection grows to "foo bar baz"
-  type ( → result: ( foo bar baz )
+ysiw → pick "foo" → + + → (         → ( foo bar baz ) qux
+ysiw → pick "foo" → v → pick "baz" → )  → (foo bar baz) qux
+ysiw → pick "foo" → * → pick "qux" → Enter → )  → (foo) bar baz (qux)
 ```
 
-```
-gza → labels on words → pick "bar" → "bar" highlights
-  press + → "bar baz"
-  press - → "bar baz" expands backward to "foo bar baz"
-  type " → result: "foo bar baz"
-```
+For the target you are on, leave out the first label: `ysiw+)` wraps this word and the next.
 
-This is useful when you want to wrap a phrase or multi-word expression without switching to visual mode first. Just pick any word in the range and expand until the selection covers what you need.
+After `*`, the same keys grow the piece you picked last, so every piece can have its own size. Press a label again to drop that piece. Pieces that touch become one. This part works for other motions too, such as `dw*`.
+
+`ds` and `cs` work on delimiters that are already there. They take `*`, but do not grow.
 
 ### Visual Surround (`S`)
 
@@ -604,6 +697,8 @@ This is useful when you want to wrap a phrase or multi-word expression without s
 Select text in visual mode → press S → type ( → selection wrapped with ( text )
 Select text → press S → type " → selection wrapped with "text"
 ```
+
+Whole lines (`V`) get the delimiters on lines of their own, and a bracket indents what is in it. In a block (`<C-v>`), every line gets its own.
 
 No conflict with search preset `S` — search uses `n`/`o` modes, visual surround uses `x` mode.
 
@@ -632,9 +727,9 @@ The **key resolver** buffers input and resolves in priority order:
 2. `i`/`a` prefix followed by a registered textobject key
 3. Composable motion lookup (existing behavior)
 
-**Pattern-based matching** provides a fallback when treesitter can't parse the buffer (e.g., while editing broken syntax). Pairs are found via pattern matching, so `di(` works even in a plain text file.
+**Pattern-based matching** finds the pairs when treesitter can't parse the buffer (e.g., while editing broken syntax), and the ones in comments and strings. So `di(` works even in a plain text file.
 
-**Dual-behavior textobjects:** The `f` textobject demonstrates how the same key can behave differently per prefix. `dif`/`daf` use the treesitter collector to target function bodies. `dsf` uses the `function_calls` collector to target function call expressions. This is achieved via `_collector_override` and `_extractor_override` fields in the surround motion_state, which swap the pipeline modules when the surround prefix is active.
+**Dual-behavior textobjects:** The `f` textobject demonstrates how the same key can behave differently per prefix. `dif`/`daf` come from the `treesitter` preset and target function bodies. `dsf`/`csf` use the `function_calls` collector to target function call expressions, and work without that preset.
 
 **Native fallback:** When an `i`/`a` key sequence doesn't match a registered textobject (like `w` in `diw`), it falls through to native vim. Your existing muscle memory works unchanged.
 
@@ -646,16 +741,28 @@ History, pins, and multi-cursor operations.
 
 | Key | Modes | What it does |
 |-----|-------|--------------|
-| `g.` | n | **History browser**: browse pins and past targets with frecency ranking and action mode |
+| `g/` | n | **Key list**: search every SmartMotion key you have turned on, Enter uses it |
+| `g.` | n | **History browser** (needs [nui.nvim](https://github.com/MunifTanjim/nui.nvim)): browse pins and past targets with frecency ranking and action mode |
 | `g0` | n | **Jump to most recent**: instant jump to your last location |
 | `g1`-`g9` | n | **Direct pin jump**: jump to pin N without opening browser |
 | `gp` | n | **Toggle pin**: bookmark/unbookmark the current cursor position |
 | `gp1`-`gp9` | n | **Set pin at slot**: set current location as pin N |
 | `gP` | n | **Toggle global pin**: cross-project bookmark (prompts A-Z) |
-| `gA`-`gZ` | n | **Jump to global pin**: jump to cross-project pin (`gP`/`gS` reserved) |
+| `gA`-`gZ` | n | **Jump to global pin**: jump to cross-project pin (not `gP` and `gS`). Native keys like `gU` and `gJ` keep working until you pin that letter |
 | `gPA`-`gPZ` | n | **Set global pin**: set current location as global pin |
 | `gmd` | n | **Multi-cursor delete**: toggle-select multiple words, delete all |
 | `gmy` | n | **Multi-cursor yank**: toggle-select multiple words, yank all |
+
+### Key List (`g/`)
+
+```
+Press g/ → type "quote" → every key for quotes: iq, aq, dsq, csq, ...
+Enter    → uses the key: dsq starts, iq selects, d waits for what comes next
+```
+
+The list is made from your keymaps and what is registered, so it has your own motions and text objects, and leaves out what you turned off or mapped to something else.
+
+It uses `vim.ui.select`. With a picker that takes that over (snacks, telescope-ui-select, fzf-lua, mini.pick), you can search by typing. Without one, `:SmartMotionKeys quote delete` shows only the lines with both words.
 
 ### History Browser (`g.`)
 
@@ -673,9 +780,9 @@ The browser shows:
 - **Pins** (numbered `1`-`9` with `*` marker)
 - **Entries** (letter labels, sorted by frecency with `█` bar indicators)
 - **Help bar** (contextual hints that update based on mode)
-- **Preview window** (appears when navigating with `j`/`k`, shows context around target)
+- **Preview window** (shows the lines around the target)
 
-**Navigation:** Use `j`/`k` to move through entries with a live preview window showing ~7 lines of context. Press `Enter` to jump to the highlighted entry.
+**Navigation:** Use `j`/`k` to move through entries with a live preview. Press `Enter` to jump to the highlighted entry.
 
 **Search:** Press `/` to filter entries by target text, filename, or motion key. The list updates live as you type.
 
@@ -715,7 +822,7 @@ Up to 9 pins. Pins persist across sessions and appear at the top of the history 
 ### Pin Slot Assignment (`gp1`-`gp9`)
 
 ```
-gp3 → "Pin 3 set (3/9)", current location becomes pin 3
+gp3 → current location becomes pin 3, or the next free number if you have fewer than 2 pins
 ```
 
 Set current location at a specific pin slot, replacing any existing pin there. Useful for organizing your pins in a consistent order.
@@ -732,12 +839,14 @@ gPA → directly sets global pin A at cursor (no prompt)
 
 Global pins are stored separately from project pins and persist across all Neovim sessions. Use them for frequently-accessed files like your dotfiles, notes, or commonly-edited configs.
 
-**Note:** `gP` (toggle global pin) and `gS` (treesitter incremental select) are reserved. Use `gPA`-`gPZ` to set/access pins at those slots, or use the history browser.
+**Note:** `gP` (toggle global pin) and `gS` (treesitter incremental select) are reserved. `gPP` and `gPS` can set those two pins, but no key jumps to them.
+
+Some letters are commands in Vim, such as `gU`, `gJ`, `gT` and `gI`. Those keep working as long as you have no global pin on that letter. To keep one for Vim in any case, turn it off: `misc = { gU = false }`.
 
 ### Multi-Cursor (`gmd`/`gmy`)
 
 ```
-Press gmd → labels appear on all words → press labels to TOGGLE selection (turns green)
+Press gmd → labels appear on all words → press labels to TOGGLE selection (turns blue)
 → press more labels to select more → press Enter → all selected words deleted
 ```
 
@@ -798,6 +907,8 @@ presets = {
 }
 ```
 
+A list of keys does the same: `words = { "e", "ge" }`.
+
 ### Override Motion Settings
 
 ```lua
@@ -812,7 +923,7 @@ presets = {
 
 Then map manually:
 ```lua
-require("smart-motion").map_motion("w")
+require("smart-motion").motions.map_motion("w")
 ```
 
 ---

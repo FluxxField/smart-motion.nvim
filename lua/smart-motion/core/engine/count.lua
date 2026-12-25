@@ -1,38 +1,35 @@
 --- Turns a count into the parts of a motion: which target, and how much to cover.
 local M = {}
 
---- Make the motion select its Nth target instead of showing labels.
---- The motion's `with_count` says what else a count changes, such as the range.
+--- What a count changes about a motion, written like a motion with only what differs.
 ---@param ctx SmartMotionContext
----@param motion_state SmartMotionMotionState
+---@param motion SmartMotionMotionEntry The motion so far, with the action of an operator before it
 ---@param entry SmartMotionMotionEntry The motion the count belongs to
-function M.apply(ctx, motion_state, entry)
-	if not motion_state.count or not entry.count_passthrough then
-		return
+---@param number integer
+---@return SmartMotionCase? Nil when the motion does not work with a count
+function M.case(ctx, motion, entry, number)
+	local case = entry.when.count
+	if type(case) == "function" then
+		case = case(ctx, motion, number)
 	end
+	return case == true and {} or case or nil
+end
 
-	local with_count = entry.with_count or {}
-	if type(with_count) == "function" then
-		with_count = with_count(ctx, motion_state) or {}
-	end
-
-	motion_state.count_select = motion_state.count
-	motion_state.multi_window = false
-	motion_state.motion.selection = with_count.selection
-	motion_state.motion.range = with_count.range or motion_state.motion.range
+--- Make the motion select its Nth target instead of showing labels.
+---@param rules table
+---@param number integer
+function M.apply(rules, number)
+	rules.count_select = number
+	rules.multi_window = false
 
 	-- The Nth target can be off screen
-	if motion_state.scope ~= "cursor_line" then
-		motion_state.scope = "max_lines"
+	if rules.scope ~= "cursor_line" then
+		rules.scope = "max_lines"
 	end
 
 	-- Start with as many lines as the count. select_nth looks further when that is not enough.
-	if not motion_state.search_text then
-		motion_state.max_lines = motion_state.count
-	end
-
-	for k, v in pairs(with_count.motion_state or {}) do
-		motion_state[k] = v
+	if not rules.search_text then
+		rules.max_lines = number
 	end
 end
 

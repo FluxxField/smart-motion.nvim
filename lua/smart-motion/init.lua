@@ -70,6 +70,10 @@ function M.setup(user_config)
 		require("smart-motion.search").setup(validated_config)
 	end
 
+	vim.api.nvim_create_user_command("SmartMotionKeys", function(command)
+		require("smart-motion.actions.key_list").run(command.args)
+	end, { nargs = "*", desc = "Search all SmartMotion keys" })
+
 	M.merge_filters = merge.merge_filters
 	M.merge_actions = merge.merge_actions
 

@@ -34,6 +34,8 @@ presets = {
 }
 ```
 
+SmartMotion still maps `;` and `,` then, so set flash's maps for those after SmartMotion's setup.
+
 **Treesitter search.** Flash labels all ancestor nodes of all matches at once. SmartMotion uses two phases: first pick which match, then pick the scope. With many matches, SmartMotion's approach avoids flooding the screen with labels. With few matches, Flash's single step can be faster.
 
 **Text objects.** Flash doesn't have pipeline-based text objects. SmartMotion's `af`, `if`, `ac`, `ic`, `aa`, `ia` work with any vim operator (`daf`, `gqaf`, `=if`, `>ac`) and show labels so you can pick which function/class/argument to act on.
@@ -67,7 +69,7 @@ This gives you everything flash offered plus composable operators, text objects,
 |-----------|-------------|-------|
 | `s` (2-char search forward) | `s` (live search) | SmartMotion's `s` is incremental: labels update as you type, not after 2 chars. |
 | `S` (2-char search backward) | `s` handles both directions | SmartMotion shows matches in all directions. Use `S` for fuzzy search instead. |
-| `gs` (cross-window) | `s` with multi-window | SmartMotion's search is multi-window by default. `gs` is visual range select. |
+| `gs` (cross-window) | `s` with multi-window | SmartMotion's search is multi-window by default. `gs` selects from one word to another. |
 | `x`/`X` (operator-pending) | `ds`, `ys`, `cs` | SmartMotion uses operator + motion composition. |
 
 ### What's Different
@@ -85,7 +87,7 @@ presets = {
 }
 ```
 
-**Operators.** Leap has `x`/`X` in operator-pending mode. SmartMotion infers operators automatically. `dw`, `ds`, `df`, `dj` all work from enabling `delete = true`. No separate operator-pending keys needed.
+**Operators.** Leap has `x`/`X` in operator-pending mode. SmartMotion infers operators automatically. With `delete` on, `dw` works if `words` is on, `dj` with `lines`, and `df` with `search`. No separate operator-pending keys needed.
 
 **Everything else is new.** Treesitter text objects, flow state, history/pins, fuzzy search, argument swap, incremental select, multi-cursor. These don't have leap equivalents.
 
@@ -181,25 +183,31 @@ presets = {
 
 | nvim-surround | SmartMotion | Notes |
 |---------------|-------------|-------|
-| `ds)` (delete surround) | `ds)` | Same key sequence. SmartMotion shows hint labels on all matching pairs so you pick which one. |
-| `cs)]` (change surround) | `cs)` then type `]` | SmartMotion splits into two steps: pick the pair, then type the replacement. |
-| `dst` (delete tag) | `dst` | Same key sequence. SmartMotion labels all tag pairs on screen. |
+| `ds)` (delete surround) | `ds)` + label, or `ds))` | Labels on all matching pairs. The key a second time, or Enter, takes the pair around the cursor. |
+| `cs)]` (change surround) | `cs)]` | Same key sequence for the pair around the cursor. Labels show in between, for any other pair. |
+| `dst` (delete tag) | `dst` + label, or `dstt` | Labels on all tag pairs on screen. |
 | `cst` (change tag) | `cst` | Pick the tag → name deleted → insert mode with live sync to closing tag. |
-| `dsf` (unwrap function) | `dsf` | Same key sequence. Labels all function calls on screen. |
+| `dsf` (unwrap function) | `dsf` + label, or `dsff` | Labels on all function calls on screen. |
 | `csf` (change function) | `csf` | Pick the call → name deleted → insert mode at name position. |
-| `ysiw)` (add surround) | `ysaw)` | SmartMotion shows word hints so you pick which target to wrap. |
-| `ysiw t` + tag name | `ysiw t` + tag name | Same flow. Prompts for tag name after typing `t`. |
+| `ysiw)` (add surround) | `ysiw)` | Same key sequence for the word under the cursor. Labels show in between, for any other word. |
+| `ysiwt` + tag name | `ysiw<CR>t` + tag name | `t` can be a label, so Enter or a label comes first. |
+| `yss)` (the line) | `yss)` | Same key sequence. |
+| `ys$)`, `ysiW)`, `ysip)` | the same | Vim's own motions work. |
 | `S` in visual | `S` in visual | Same key. Select text, press `S`, type the delimiter. |
+| `dsq`, `dsb`, `dsB` | the same + label, or `dsqq` | `q` is any quote, `b` is `(` and `B` is `{`. |
+| `dsr`, `dsa`, `dss` | none | Use `ds[` and `ds<`. There is no alias for "any pair". |
+| `yS`, `ySS`, `gS`, `cS` | none | Select lines with `V` and use `S` to get the delimiters on lines of their own. |
+| `<C-g>s` in insert mode | none | |
 
 ### What's Different
 
 **Hint labels on everything.** nvim-surround acts on the nearest pair. SmartMotion shows hint labels on ALL matching pairs in the viewport and lets you pick which one. No more counting or navigating to get the right pair.
 
-**Two-step change.** nvim-surround's `cs)]` is a single key sequence. SmartMotion's `cs)` shows labeled pairs, you pick one, then type the replacement character. Two steps, but you can target any pair on screen.
+**The pair you are in needs no label.** `cs)]` and `ysiw)` work like in nvim-surround: a delimiter typed instead of a label means the pair or word at the cursor. Only `ds` needs one more key, because nothing follows it: `ds))` or `ds)` and Enter. For another pair on screen, type its label in between: `cs)` + label + `]`.
 
-**Add surround uses motions.** nvim-surround's `ys{motion}{char}` uses native vim motions. SmartMotion's `ys` reads `i`/`a` prefix + textobject key, shows hint labels, and wraps the selected target. For example, `ysaw)` shows word targets and wraps the one you pick in parentheses.
+**Add surround uses motions.** nvim-surround's `ys{motion}{char}` uses native vim motions. SmartMotion's `ys` shows hint labels for the motions and text objects it has, and leaves the others to Vim. For example, `ysaw` shows word targets, and `)` then wraps the one you pick in parentheses.
 
-**Standalone operations.** SmartMotion adds `gza` (add surround to a word target), `gzp` (paste previously yanked pair around a target), and visual `S`. These don't have direct nvim-surround equivalents.
+**Standalone operations.** SmartMotion adds `gza` (add surround to a word target), `gzp` (put the pair last removed by `ds` around a target), and visual `S`. These don't have direct nvim-surround equivalents.
 
 **Tags and function calls.** `dst` and `dsf` work the same way as nvim-surround (with added label-based target picking). However, `cst` and `csf` work differently: nvim-surround uses a command-line prompt to read the new name, while SmartMotion deletes the name and enters insert mode in-place. For `cst`, as you type in the opening tag, the closing tag mirrors your input in real-time (multi-cursor style). For `csf`, the function name is deleted and you type the replacement directly at the name position. SmartMotion also adds `dsq`/`csq` for targeting any quote type (`"`, `'`, `` ` ``) without specifying which one.
 
@@ -256,13 +264,13 @@ presets = {
 
 ### Operator Composition
 
-The biggest mental shift: you don't map `dw` explicitly. You enable `delete = true` and `words = true`, and `dw` works. Same for `yw`, `cw`, `dj`, `ds`, `df`, and every other combination. The inference system handles it.
+The biggest mental shift: you don't map `dw` explicitly. You enable `delete = true` and `words = true`, and `dw` works. The same goes for every other combination: the operator's preset plus the motion's preset. The inference system handles it.
 
 Unknown keys fall through to native vim. `d$`, `d0`, `dG`, `daw` all still work.
 
 ### Flow State
 
-After any motion, press another motion key within 300ms for instant movement without labels. This is the killer feature for navigating code quickly. It replaces repeated `w w w w` with a smooth flow.
+After any motion, press another motion key within 300ms for instant movement without labels (searches and counts still ask). This is the killer feature for navigating code quickly. It replaces repeated `w w w w` with a smooth flow.
 
 ---
 

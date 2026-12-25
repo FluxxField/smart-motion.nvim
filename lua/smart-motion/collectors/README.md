@@ -72,7 +72,7 @@ Collects `vim.diagnostic.get()` results as targets with position, message, sever
 
 ## Example: `pairs.lua` (Collecting Delimiter Pairs)
 
-Collects matching delimiter pairs in the visible buffer. Tries treesitter first for accuracy, falls back to pattern-based scanning when the tree has errors (common while editing).
+Collects matching delimiter pairs in the visible buffer, and the ones around the cursor that start or end further away. Uses treesitter for accuracy, plus pattern-based scanning for comments and strings, and for everything when the tree has errors (common while editing).
 
 ---
 
@@ -99,3 +99,6 @@ Collects function call expressions (e.g., `print(foo, bar)`) in the visible buff
 | Getting matching delimiter pairs in visible buffer | `pairs` |
 | Getting HTML/XML tag pairs in visible buffer | `tags` |
 | Getting function call expressions in visible buffer | `function_calls` |
+| Getting blocks of indented lines | `indents` |
+| Getting keys or values of assignments, settings and table fields | `key_values` |
+| Getting the whole buffer as one target | `buffer` |

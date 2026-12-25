@@ -13,7 +13,7 @@ The `treesitter` collector walks the syntax tree and yields nodes matching `ts_n
 ### Jump to if/for/while Statements
 
 ```lua
-require("smart-motion").register_motion("<leader>i", {
+require("smart-motion").motions.register("<leader>i", {
   collector = "treesitter",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -21,19 +21,17 @@ require("smart-motion").register_motion("<leader>i", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      ts_node_types = {
-        "if_statement",
-        "for_statement",
-        "while_statement",
-        "for_in_statement",
-        "repeat_statement",
-        "switch_statement",
-        "match_expression",
-      },
-      multi_window = true,
+  options = {
+    ts_node_types = {
+      "if_statement",
+      "for_statement",
+      "while_statement",
+      "for_in_statement",
+      "repeat_statement",
+      "switch_statement",
+      "match_expression",
     },
+    multi_window = true,
   },
 })
 ```
@@ -45,7 +43,7 @@ require("smart-motion").register_motion("<leader>i", {
 ### Jump to Function Names Only
 
 ```lua
-require("smart-motion").register_motion("<leader>n", {
+require("smart-motion").motions.register("<leader>n", {
   collector = "treesitter",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -53,20 +51,18 @@ require("smart-motion").register_motion("<leader>n", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      ts_node_types = {
-        "function_declaration",
-        "function_definition",
-        "arrow_function",
-        "method_definition",
-        "function_item",
-        "method_declaration",
-        "method",
-      },
-      ts_child_field = "name",
-      multi_window = true,
+  options = {
+    ts_node_types = {
+      "function_declaration",
+      "function_definition",
+      "arrow_function",
+      "method_definition",
+      "function_item",
+      "method_declaration",
+      "method",
     },
+    ts_child_field = "name",
+    multi_window = true,
   },
 })
 ```
@@ -76,7 +72,7 @@ require("smart-motion").register_motion("<leader>n", {
 ### Jump to Individual Function Parameters
 
 ```lua
-require("smart-motion").register_motion("<leader>a", {
+require("smart-motion").motions.register("<leader>a", {
   collector = "treesitter",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -84,18 +80,16 @@ require("smart-motion").register_motion("<leader>a", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      ts_node_types = {
-        "arguments",
-        "argument_list",
-        "parameters",
-        "parameter_list",
-        "formal_parameters",
-      },
-      ts_yield_children = true,
-      multi_window = true,
+  options = {
+    ts_node_types = {
+      "arguments",
+      "argument_list",
+      "parameters",
+      "parameter_list",
+      "formal_parameters",
     },
+    ts_yield_children = true,
+    multi_window = true,
   },
 })
 ```
@@ -107,12 +101,10 @@ require("smart-motion").register_motion("<leader>a", {
 If you want each parameter target to include its surrounding comma (useful for deletion or selection), add `ts_around_separator`:
 
 ```lua
-metadata = {
-  motion_state = {
-    ts_node_types = { "arguments", "parameters", "formal_parameters" },
-    ts_yield_children = true,
-    ts_around_separator = true,
-  },
+options = {
+  ts_node_types = { "arguments", "parameters", "formal_parameters" },
+  ts_yield_children = true,
+  ts_around_separator = true,
 },
 ```
 
@@ -125,7 +117,7 @@ metadata = {
 ### Jump to TODO/FIXME Comments
 
 ```lua
-require("smart-motion").register_motion("<leader>t", {
+require("smart-motion").motions.register("<leader>t", {
   collector = "lines",
   extractor = "words",
   filter = "filter_visible",
@@ -133,11 +125,9 @@ require("smart-motion").register_motion("<leader>t", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
+  options = {
     word_pattern = [[\v(TODO|FIXME|HACK|NOTE|XXX|WARN)]],
-    motion_state = {
-      multi_window = true,
-    },
+    multi_window = true,
   },
 })
 ```
@@ -147,7 +137,7 @@ require("smart-motion").register_motion("<leader>t", {
 ### Jump to Only Errors
 
 ```lua
-require("smart-motion").register_motion("<leader>e", {
+require("smart-motion").motions.register("<leader>e", {
   collector = "diagnostics",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -155,10 +145,8 @@ require("smart-motion").register_motion("<leader>e", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      diagnostic_severity = vim.diagnostic.severity.ERROR,
-    },
+  options = {
+    diagnostic_severity = vim.diagnostic.severity.ERROR,
   },
 })
 ```
@@ -168,7 +156,7 @@ require("smart-motion").register_motion("<leader>e", {
 ### Jump to Git Hunks Across All Splits
 
 ```lua
-require("smart-motion").register_motion("<leader>g", {
+require("smart-motion").motions.register("<leader>g", {
   collector = "git_hunks",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -176,10 +164,8 @@ require("smart-motion").register_motion("<leader>g", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      multi_window = true,
-    },
+  options = {
+    multi_window = true,
   },
 })
 ```
@@ -195,7 +181,7 @@ SmartMotion's pipeline can create treesitter-powered text objects that work with
 ### A Minimal Text Object: Around Loop
 
 ```lua
-require("smart-motion").register_motion("al", {
+require("smart-motion").motions.register("al", {
   collector = "treesitter",
   extractor = "pass_through",
   modifier = "weight_distance",
@@ -204,16 +190,14 @@ require("smart-motion").register_motion("al", {
   action = "textobject_select",
   map = true,
   modes = { "x", "o" },
-  metadata = {
-    motion_state = {
-      ts_node_types = {
-        "for_statement",
-        "while_statement",
-        "for_in_statement",
-        "repeat_statement",
-      },
-      is_textobject = true,
+  options = {
+    ts_node_types = {
+      "for_statement",
+      "while_statement",
+      "for_in_statement",
+      "repeat_statement",
     },
+    is_textobject = true,
   },
 })
 ```
@@ -229,7 +213,7 @@ Once registered, `al` works with every operator: `dal` (delete around loop), `ya
 ### Inner Text Object: Body Only
 
 ```lua
-require("smart-motion").register_motion("il", {
+require("smart-motion").motions.register("il", {
   collector = "treesitter",
   extractor = "pass_through",
   modifier = "weight_distance",
@@ -238,17 +222,15 @@ require("smart-motion").register_motion("il", {
   action = "textobject_select",
   map = true,
   modes = { "x", "o" },
-  metadata = {
-    motion_state = {
-      ts_node_types = {
-        "for_statement",
-        "while_statement",
-        "for_in_statement",
-        "repeat_statement",
-      },
-      ts_inner_body = true,
-      is_textobject = true,
+  options = {
+    ts_node_types = {
+      "for_statement",
+      "while_statement",
+      "for_in_statement",
+      "repeat_statement",
     },
+    ts_inner_body = true,
+    is_textobject = true,
   },
 })
 ```
@@ -260,7 +242,7 @@ require("smart-motion").register_motion("il", {
 The built-in `fn` text object demonstrates how to make a text object work with the multi-char inference system:
 
 ```lua
-require("smart-motion").register_motion("fn", {
+require("smart-motion").motions.register("fn", {
   composable = true,
   collector = "treesitter",
   extractor = "pass_through",
@@ -270,18 +252,16 @@ require("smart-motion").register_motion("fn", {
   action = "textobject_select",
   map = true,
   modes = { "o" },
-  metadata = {
-    motion_state = {
-      ts_node_types = {
-        "function_declaration",
-        "function_definition",
-        "arrow_function",
-        "method_definition",
-        "function_item",
-      },
-      ts_child_field = "name",
-      is_textobject = true,
+  options = {
+    ts_node_types = {
+      "function_declaration",
+      "function_definition",
+      "arrow_function",
+      "method_definition",
+      "function_item",
     },
+    ts_child_field = "name",
+    is_textobject = true,
   },
 })
 ```
@@ -300,7 +280,7 @@ This creates an operator `gh` that composes with every motion to jump and highli
 
 ```lua
 -- Step 1: Register the operator motion
-require("smart-motion").register_motion("gh", {
+require("smart-motion").motions.register("gh", {
   infer = true,
   collector = "lines",
   filter = "filter_visible",
@@ -309,11 +289,11 @@ require("smart-motion").register_motion("gh", {
   modes = { "n" },
 })
 
--- Step 2: Register the action with keys = {"h"} so infer can find it
+-- Step 2: Register the action with keys = {"gh"} so infer can find it
 local registries = require("smart-motion.core.registries"):get()
 
 registries.actions.register("highlight_jump", {
-  keys = { "h" },
+  keys = { "gh" },
   run = function(ctx, cfg, motion_state)
     local target = motion_state.selected_jump_target
     if not target then return end
@@ -347,19 +327,19 @@ registries.actions.register("highlight_jump", {
 2. You press `w` -- the infer system reads the key and looks up the composable `w` motion.
 3. The `w` motion's pipeline (words extractor, after-cursor filter) overrides the operator's defaults.
 4. The pipeline runs: labels appear on words, you press a label to select a target.
-5. The infer system finds `highlight_jump` via `keys = {"h"}` (matching the operator's action key) and executes it.
+5. The infer system finds `highlight_jump` via `keys = {"gh"}` (the operator's action key, which is its trigger key unless you set one) and executes it.
 
 Now `ghw`, `ghj`, `ghs`, `ghf`, and every other composable motion automatically works as a highlight operation.
 
 ### Action Key Decoupling
 
-If you want a custom trigger key that doesn't match the action key, use `trigger_key` and let the registration name serve as the action key:
+If you want a custom trigger key that doesn't match the action key, set both. `action_key` defaults to the trigger key:
 
 ```lua
-require("smart-motion").register_motion("d", {
+require("smart-motion").motions.register("d", {
   infer = true,
   trigger_key = "<leader>m",
-  -- action_key defaults to "d" (the first argument / registration name)
+  action_key = "d",
   collector = "lines",
   filter = "filter_visible",
   visualizer = "hint_start",
@@ -368,25 +348,28 @@ require("smart-motion").register_motion("d", {
 })
 ```
 
-**How it works:** The `trigger_key` is the actual keymap that gets created (`<leader>m`). The `action_key` (which defaults to the registration name, `"d"`) is what the infer system uses to look up the action (`delete_jump` has `keys = {"d"}`). This lets you bind `<leader>m` + `w` to delete-word, `<leader>m` + `j` to delete-line, and so on, while reusing the existing `delete_jump` action. Double-tap detection also uses `action_key`: pressing `<leader>m` then `d` triggers delete-line.
+**How it works:** The `trigger_key` is the actual keymap that gets created (`<leader>m`). The `action_key` (`"d"`) is what the infer system uses to look up the action (`delete_jump` has `keys = {"d"}`). This lets you bind `<leader>m` + `w` to delete-word, `<leader>m` + `j` to delete-line, and so on, while reusing the existing `delete_jump` action. Double-tap detection also uses `action_key`: pressing `<leader>m` then `d` triggers delete-line.
 
 ---
 
 ## Complex Action Composition
 
-The `merge` utility combines multiple actions into a single sequential action. Import it from the core utils module.
+`merge_actions` combines several actions into one that runs them in order. Register the result under a name, and use that name as the `action`.
 
 ### Jump and Yank
 
 ```lua
-local merge = require("smart-motion.core.utils").action_utils.merge
+local sm = require("smart-motion")
 
-require("smart-motion").register_motion("gy", {
+-- after setup()
+sm.actions.register("jump_and_yank", sm.merge_actions({ "jump", "yank" }))
+
+sm.motions.register("gy", {
   collector = "lines",
   extractor = "words",
   filter = "filter_words_after_cursor",
   visualizer = "hint_start",
-  action = merge({ "jump", "yank" }),
+  action = "jump_and_yank",
   map = true,
   modes = { "n" },
   metadata = {
@@ -395,25 +378,17 @@ require("smart-motion").register_motion("gy", {
 })
 ```
 
-**How it works:** When you select a target, `merge` runs each action in order: first `jump` moves the cursor to the target, then `yank` yanks the word at the new position. Actions share the same `motion_state`, so the selected target is available to every action in the chain.
+**How it works:** When you select a target, the actions run in order: `jump` moves the cursor to the target, then `yank` yanks it. They share the same `motion_state`, so each one knows the selected target.
 
-### Customizing Yank Behavior
-
-The default `yank_jump` already restores the cursor (matching native Vim behavior). But you can customize it — for example, if you want a yank that moves the cursor to the target instead:
-
-```lua
-action = merge({ "jump", "yank" })
-```
-
-**How it works:** By composing just `jump` and `yank` (without `restore`), you get a yank that leaves the cursor at the target. This is the power of Smart Motion's composability — you can override any preset's action chain to fit your workflow.
+The built-in `yank_jump` leaves the cursor where it was, like Vim. This one leaves it at the target.
 
 ### Jump, Yank, and Center
 
 ```lua
-action = merge({ "jump", "yank", "center" })
+sm.actions.register("jump_yank_center", sm.merge_actions({ "jump", "yank", "center" }))
 ```
 
-**How it works:** Three actions in sequence: jump to the target, yank the word, then center the screen on the new cursor position. You can chain as many actions as you need.
+You can chain as many actions as you need.
 
 ---
 
@@ -425,7 +400,7 @@ action = merge({ "jump", "yank", "center" })
 
 3. **Test with a new key first.** When building a custom motion, bind it to an unused key like `<leader>x` so it does not interfere with existing motions. Move it to your preferred key once it works.
 
-4. **Debug with logging.** If a motion is not producing the targets you expect, enable debug logging: `vim.g.smart_motion_log_level = "debug"`. This prints each pipeline stage's input and output so you can see where targets are being lost.
+4. **Debug with logging.** If a motion is not producing the targets you expect, enable debug logging with `vim.g.smartmotion_debug = true`. It shows debug messages while the motion runs. [Debugging](Debugging.md) has more ways to look inside.
 
 5. **Chain recipes from both guides.** The [Recipes guide](Recipes.md) covers filter swaps, extractor changes, and preset overrides. Everything there composes with the techniques in this guide. For example, you can take a treesitter motion from this page and make it bidirectional by applying a filter swap from the Recipes page.
 
@@ -433,14 +408,14 @@ action = merge({ "jump", "yank", "center" })
 
 ## Filetype-Aware Motions
 
-The `filetype_overrides` system lets a single motion adapt its pipeline per filetype. Combined with the `patterns` collector, you can target structured text in any buffer — even without a treesitter parser.
+The `filetype` case of `when` lets a single motion adapt its pipeline per filetype. Combined with the `patterns` collector, you can target structured text in any buffer — even without a treesitter parser.
 
 ### Remote Yank Across Filetypes
 
 One keymap that yanks the "interesting thing" in any buffer:
 
 ```lua
-require("smart-motion").register_motion("ry", {
+require("smart-motion").motions.register("ry", {
   collector = "treesitter",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -452,18 +427,20 @@ require("smart-motion").register_motion("ry", {
   modes = { "n" },
   metadata = {
     label = "Remote Yank",
-    motion_state = {
-      ts_node_types = { "identifier", "string_content", "constant" },
-      multi_window = true,
-      filetype_overrides = {
-        gitcommit = {
-          collector = "patterns",
-          motion_state = {
-            patterns = {
-              "\\vmodified:\\s+\\zs\\S.*$",
-              "\\vnew file:\\s+\\zs\\S.*$",
-              "\\vdeleted:\\s+\\zs\\S.*$",
-            },
+  },
+  options = {
+    ts_node_types = { "identifier", "string_content", "constant" },
+    multi_window = true,
+  },
+  when = {
+    filetype = {
+      gitcommit = {
+        collector = "patterns",
+        options = {
+          patterns = {
+            "\\vmodified:\\s+\\zs\\S.*$",
+            "\\vnew file:\\s+\\zs\\S.*$",
+            "\\vdeleted:\\s+\\zs\\S.*$",
           },
         },
       },
@@ -477,7 +454,10 @@ require("smart-motion").register_motion("ry", {
 ### Jump to Log File Entries
 
 ```lua
-require("smart-motion").register_motion("<leader>l", {
+-- Neovim has no filetype for .log files, so give them one
+vim.filetype.add({ extension = { log = "log" } })
+
+require("smart-motion").motions.register("<leader>l", {
   collector = "treesitter",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -485,17 +465,17 @@ require("smart-motion").register_motion("<leader>l", {
   action = "jump_centered",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      ts_node_types = { "function_declaration", "function_definition" },
-      filetype_overrides = {
-        log = {
-          collector = "patterns",
-          motion_state = {
-            patterns = {
-              "\\v(ERROR|WARN|FATAL)",
-              "\\v\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}",
-            },
+  options = {
+    ts_node_types = { "function_declaration", "function_definition" },
+  },
+  when = {
+    filetype = {
+      log = {
+        collector = "patterns",
+        options = {
+          patterns = {
+            "\\v(ERROR|WARN|FATAL)",
+            "\\v\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}",
           },
         },
       },
@@ -511,7 +491,7 @@ require("smart-motion").register_motion("<leader>l", {
 You don't need the `patterns` collector to use filetype overrides. You can swap treesitter config per language:
 
 ```lua
-require("smart-motion").register_motion("]]", {
+require("smart-motion").motions.register("]]", {
   collector = "treesitter",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -519,27 +499,27 @@ require("smart-motion").register_motion("]]", {
   action = "jump_centered",
   map = true,
   modes = { "n", "o" },
-  metadata = {
-    motion_state = {
-      ts_node_types = { "function_declaration", "function_definition" },
-      filetype_overrides = {
-        python = {
-          motion_state = {
-            ts_node_types = { "function_definition", "class_definition", "decorated_definition" },
-          },
+  options = {
+    ts_node_types = { "function_declaration", "function_definition" },
+  },
+  when = {
+    filetype = {
+      python = {
+        options = {
+          ts_node_types = { "function_definition", "class_definition", "decorated_definition" },
         },
-        go = {
-          motion_state = {
-            ts_node_types = { "function_declaration", "method_declaration", "type_declaration" },
-          },
+      },
+      go = {
+        options = {
+          ts_node_types = { "function_declaration", "method_declaration", "type_declaration" },
         },
-        sql = {
-          motion_state = {
-            ts_query = [[
-              (function_definition fnc_name: (identifier) @fn)
-              (select_list_element (identifier) @alias)
-            ]],
-          },
+      },
+      sql = {
+        options = {
+          ts_query = [[
+            (function_definition fnc_name: (identifier) @fn)
+            (select_list_element (identifier) @alias)
+          ]],
         },
       },
     },
@@ -555,7 +535,7 @@ The `patterns` collector works independently — no filetype dispatch needed:
 
 ```lua
 -- Jump to URLs anywhere in the buffer
-require("smart-motion").register_motion("<leader>u", {
+require("smart-motion").motions.register("<leader>u", {
   collector = "patterns",
   extractor = "pass_through",
   filter = "filter_visible",
@@ -563,10 +543,8 @@ require("smart-motion").register_motion("<leader>u", {
   action = "jump",
   map = true,
   modes = { "n" },
-  metadata = {
-    motion_state = {
-      patterns = { "\\vhttps?://\\S+" },
-    },
+  options = {
+    patterns = { "\\vhttps?://\\S+" },
   },
 })
 ```

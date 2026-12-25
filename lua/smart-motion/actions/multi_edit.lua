@@ -60,8 +60,7 @@ function M.run(action_type)
 	end
 
 	local ctx = context.get()
-	local motion_state = state.create_motion_state()
-	motion_state.multi_window = true
+	local motion_state = state.create_motion_state({ multi_window = true })
 
 	local targets = M._collect_word_targets(ctx)
 	if #targets == 0 then

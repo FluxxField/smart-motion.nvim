@@ -2,6 +2,7 @@
 --- In operator-pending mode, the operator applies to the full node range.
 --- In visual mode, selects the node. In normal mode, enters visual mode with node selected.
 local consts = require("smart-motion.consts")
+local input = require("smart-motion.core.input")
 local log = require("smart-motion.core.log")
 local matches = require("smart-motion.utils.matches")
 
@@ -206,7 +207,6 @@ function M.run(mode, operator)
 	-- Input loop with auto-timeout (uses search_timeout_ms config)
 	local config = require("smart-motion.config")
 	local continue_timeout_ms = config.validated and config.validated.search_timeout_ms or 500
-	local last_input_time = nil
 
 	-- Helper: redraw screen then display the search prompt in the message area.
 	local function redraw_with_prompt()
@@ -222,53 +222,26 @@ function M.run(mode, operator)
 	redraw_with_prompt()
 
 	while true do
-		-- Auto-proceed to selection after pause (only when there are targets to select)
-		if
-			last_input_time
-			and #motion_state.search_text > 0
-			and motion_state.jump_targets
-			and #motion_state.jump_targets > 0
-		then
-			local elapsed = vim.fn.reltimefloat(vim.fn.reltime(last_input_time)) * 1000
-			if elapsed > continue_timeout_ms then
-				break
-			end
+		-- A pause ends the typing. Without anything to select, that is the end of the motion.
+		local has_targets = #motion_state.search_text > 0 and #(motion_state.jump_targets or {}) > 0
+		local char, timed_out = input.read_within(has_targets and continue_timeout_ms or cfg.search_idle_timeout_ms)
+		if timed_out then
+			break
 		end
-
-		-- Non-blocking key check — re-display prompt (no redraw, so no flashing)
-		if vim.fn.getchar(1) == 0 then
-			vim.api.nvim_echo(
-				{ { "Treesitter Search: ", "Comment" }, { motion_state.search_text or "" } },
-				false,
-				{}
-			)
-			vim.cmd("sleep 10m")
-			goto continue
-		end
-
-		local char_ok, char = pcall(vim.fn.getchar)
-		if not char_ok then
-			highlight.clear(ctx, cfg, motion_state)
-			vim.cmd("redraw")
-			return
-		end
-
-		char = type(char) == "number" and vim.fn.nr2char(char) or char
+		char = char or input.ESC
 
 		-- Handle special keys
-		if char == "\027" then -- ESC
+		if char == input.ESC then
 			highlight.clear(ctx, cfg, motion_state)
 			vim.cmd("redraw")
 			return
-		elseif char == "\r" then -- Enter - proceed to selection immediately
+		elseif char == input.ENTER then -- Enter - proceed to selection immediately
 			break
-		elseif char == "\b" or char == vim.api.nvim_replace_termcodes("<BS>", true, false, true) then
+		elseif input.is_backspace(char) then
 			motion_state.search_text = motion_state.search_text:sub(1, -2)
 		else
 			motion_state.search_text = motion_state.search_text .. char
 		end
-
-		last_input_time = vim.fn.reltime()
 
 		-- Find matches and convert to node targets
 		highlight.clear(ctx, cfg, motion_state)
@@ -279,22 +252,17 @@ function M.run(mode, operator)
 
 			if #targets > 0 then
 				motion_state.jump_targets = targets
-				motion_state.jump_target_count = #targets
 				state.finalize_motion_state(ctx, cfg, motion_state)
 				hints.run(ctx, cfg, motion_state)
 			else
-				motion_state.jump_targets = {}
-				motion_state.jump_target_count = 0
+				state.reset(motion_state)
 			end
 		else
-			motion_state.jump_targets = {}
-			motion_state.jump_target_count = 0
+			state.reset(motion_state)
 		end
 
 		-- Redraw to show updated hints, then re-display prompt
 		redraw_with_prompt()
-
-		::continue::
 	end
 
 	-- If no targets, exit
@@ -332,14 +300,9 @@ function M.run(mode, operator)
 		-- No ancestors above — use the match target itself
 		target = match_target
 	else
-		-- Reset selection state for second round
+		-- Start over for the second round
+		state.reset(motion_state)
 		motion_state.jump_targets = ancestors
-		motion_state.jump_target_count = #ancestors
-		motion_state.assigned_hint_labels = {}
-		motion_state.selection_mode = consts.SELECTION_MODE.FIRST
-		motion_state.selection_first_char = nil
-		motion_state.selected_jump_target = nil
-
 		state.finalize_motion_state(ctx, cfg, motion_state)
 		hints.run(ctx, cfg, motion_state)
 		vim.cmd("redraw")

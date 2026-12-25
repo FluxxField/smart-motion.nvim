@@ -100,11 +100,7 @@ local function _live_mirror_change(forward, reverse, bufnr)
 	end
 
 	-- Delete all targets in reverse order (extmarks adjust automatically)
-	pcall(vim.cmd, "undojoin")
-	for i, target in ipairs(reverse) do
-		if i > 1 then
-			vim.cmd("undojoin")
-		end
+	for _, target in ipairs(reverse) do
 		local sr, sc = target.start_pos.row, target.start_pos.col
 		local er, ec = target.end_pos.row, target.end_pos.col
 		vim.api.nvim_buf_set_text(bufnr, sr, sc, er, ec, { "" })
@@ -234,11 +230,7 @@ local function _simple_change(forward, reverse)
 	)
 
 	-- Delete in reverse order
-	pcall(vim.cmd, "undojoin")
-	for i, target in ipairs(reverse) do
-		if i > 1 then
-			vim.cmd("undojoin")
-		end
+	for _, target in ipairs(reverse) do
 		local bufnr = target.metadata.bufnr
 		local sr, sc = target.start_pos.row, target.start_pos.col
 		local er, ec = target.end_pos.row, target.end_pos.col
@@ -353,11 +345,7 @@ function M.run(ctx, cfg, motion_state, action_module)
 	end
 
 	-- Default: iterate in reverse, run action per target (delete, paste, surround, etc.)
-	pcall(vim.cmd, "undojoin")
-	for i, target in ipairs(targets) do
-		if i > 1 then
-			vim.cmd("undojoin")
-		end
+	for _, target in ipairs(targets) do
 		motion_state.selected_jump_target = target
 		if action_module and action_module.run then
 			action_module.run(ctx, cfg, motion_state)

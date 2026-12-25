@@ -1,4 +1,5 @@
 local log = require("smart-motion.core.log")
+local targets = require("smart-motion.core.targets")
 
 ---@type SmartMotionActionModuleEntry
 local M = {}
@@ -8,20 +9,21 @@ local M = {}
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local target = motion_state.selected_jump_target
-	local bufnr = target.metadata.bufnr
-	local row = target.end_pos.row
-	local col = target.end_pos.col
+	local before = motion_state.paste_mode == "before"
 
-	if motion_state.exclude_target then
-		col = math.max(0, col - 1)
+	-- pt and pT stop on the near side of the target. Whole lines have no such side.
+	if motion_state.exclude_target and vim.fn.getregtype('"') ~= "V" then
+		before = not targets.is_before_cursor(ctx, target)
 	end
 
-	local paste_mode = motion_state.paste_mode or "after" -- default to `p`
+	local pos = target.start_pos
+	if not before then
+		pos = { row = target.end_pos.row, col = math.max(0, target.end_pos.col - 1) }
+	end
 
-	-- Jump to the target and paste in normal mode
-	vim.api.nvim_win_set_cursor(0, { row + 1, col })
-	local ok, err = pcall(function()
-		vim.cmd("normal! " .. (paste_mode == "before" and "P" or "p"))
+	local ok, err = pcall(vim.api.nvim_win_call, target.metadata.winid or 0, function()
+		vim.api.nvim_win_set_cursor(0, { pos.row + 1, pos.col })
+		vim.cmd("normal! " .. (before and "P" or "p"))
 	end)
 
 	if not ok then

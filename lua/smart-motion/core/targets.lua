@@ -2,6 +2,7 @@ local exit = require("smart-motion.core.events.exit")
 local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
 local matches = require("smart-motion.utils.matches")
+local state = require("smart-motion.core.state")
 
 local TARGET_TYPES = consts.TARGET_TYPES
 local DIRECTION = consts.DIRECTION
@@ -44,12 +45,16 @@ end
 ---@param cfg SmartMotionConfig
 ---@param motion_state SmartMotionMotionState
 ---@param generator thread
+---@return string? next_step When a module decided it, instead of the engine
 function M.get_targets(ctx, cfg, motion_state, generator)
 	local targets = {}
 
 	while true do
-		local ok, data_or_error = exit.safe(coroutine.resume(generator, ctx, cfg, motion_state))
-		exit.throw_if(not ok, EXIT_TYPE.EARLY_EXIT)
+		local ok, data_or_error, next_step = exit.safe(coroutine.resume(generator, ctx, cfg, motion_state))
+		if not ok then
+			log.error("Error in motion '" .. (motion_state.motion.name or "") .. "': " .. tostring(data_or_error))
+			return EXIT_TYPE.EARLY_EXIT
+		end
 
 		if not data_or_error then
 			log.debug("get_targets: no data, breaking out of loop")
@@ -57,6 +62,12 @@ function M.get_targets(ctx, cfg, motion_state, generator)
 		end
 
 		table.insert(targets, M.format_target(ctx, cfg, motion_state, data_or_error))
+
+		if next_step then
+			motion_state.jump_targets = targets
+			motion_state.selected_jump_target = targets[#targets]
+			return next_step
+		end
 	end
 
 	if motion_state.direction == DIRECTION.BEFORE_CURSOR then
@@ -132,7 +143,7 @@ local function widen(ctx, motion_state)
 		or (more_below and motion_state.direction ~= DIRECTION.BEFORE_CURSOR)
 
 	if more then
-		motion_state.max_lines = motion_state.max_lines * 2
+		state.set_rules(motion_state, { max_lines = motion_state.max_lines * 2 })
 	end
 	return more
 end
@@ -192,13 +203,15 @@ end
 ---@return Target|nil
 function M.get_target_around_cursor(ctx, motion_state)
 	local sorted = sort_by_position(motion_state.jump_targets or {}, true)
+	-- The inside of a pair ends at the closing delimiter, and that still counts as in the pair
+	local last_col_offset = motion_state.pair_scope == "inside" and 0 or 1
 
 	-- Targets around the cursor are nested, so the one that starts last is the smallest
 	for _, target in ipairs(sorted) do
 		local start_pos, end_pos = target.start_pos, target.end_pos
 		local starts_here = start_pos.row == ctx.cursor_line and start_pos.col == ctx.cursor_col
 		local reaches_cursor = end_pos.row > ctx.cursor_line
-			or (end_pos.row == ctx.cursor_line and end_pos.col >= ctx.cursor_col)
+			or (end_pos.row == ctx.cursor_line and end_pos.col - last_col_offset >= ctx.cursor_col)
 
 		if reaches_cursor and (starts_here or M.is_before_cursor(ctx, target)) then
 			return target
@@ -206,6 +219,28 @@ function M.get_target_around_cursor(ctx, motion_state)
 	end
 
 	return nil
+end
+
+--- Returns the target the cursor is in, or else the next one, or else the one before it.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+---@return Target|nil
+function M.get_closest_target(ctx, motion_state)
+	return M.get_target_around_cursor(ctx, motion_state)
+		or M.on_side(ctx, motion_state, false)[1]
+		or M.on_side(ctx, motion_state, true)[1]
+end
+
+--- Returns what the user means without picking a target: from the cursor to the end of the word for
+--- dw and ysw, like in Vim, and the closest target for everything else.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@param motion_state SmartMotionMotionState
+---@return Target|nil
+function M.get_target_at_cursor(ctx, cfg, motion_state)
+	local from_cursor = motion_state.motion and motion_state.motion.infer and not motion_state.textobject_key
+	return from_cursor and M.get_target_under_cursor(ctx, cfg, motion_state)
+		or M.get_closest_target(ctx, motion_state)
 end
 
 --- Gets a synthetic jump target directly under the cursor.

@@ -1,9 +1,5 @@
-local exit = require("smart-motion.core.events.exit")
-local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
 local line_window = require("smart-motion.utils.line_window")
-
-local EXIT_TYPE = consts.EXIT_TYPE
 
 ---@type SmartMotionCollectorModuleEntry
 local M = {}
@@ -12,13 +8,17 @@ local M = {}
 --- @return thread A coroutine generator yielding pattern match targets
 function M.run()
 	return coroutine.create(function(ctx, cfg, motion_state)
-		exit.throw_if(not vim.api.nvim_buf_is_valid(ctx.bufnr), EXIT_TYPE.EARLY_EXIT)
+		if not vim.api.nvim_buf_is_valid(ctx.bufnr) then
+			return
+		end
 
 		local patterns = motion_state.patterns
 		if not patterns or #patterns == 0 then
 			log.debug("Patterns collector: no patterns configured")
 		end
-		exit.throw_if(not patterns or #patterns == 0, EXIT_TYPE.EARLY_EXIT)
+		if not patterns or #patterns == 0 then
+			return
+		end
 
 		local first, last = line_window(ctx, motion_state)
 

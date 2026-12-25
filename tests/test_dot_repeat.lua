@@ -226,4 +226,10 @@ T["textobjects"]["di( empties the parentheses around the cursor"] = function()
 	)
 end
 
+T["turned around while picking"] = function()
+	-- Back to the second "x" before the cursor, twice
+	local result = press("dtx<CR>-j.", { "x1x2x3x4x5" }, { 1, 6 }, { selection_keys = { ["-"] = "toggle_direction" } })
+	expect.equality(result, { "xx4x5" })
+end
+
 return T

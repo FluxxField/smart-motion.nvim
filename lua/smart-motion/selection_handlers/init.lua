@@ -1,6 +1,8 @@
 local log = require("smart-motion.core.log")
 local highlight = require("smart-motion.core.highlight")
 local consts = require("smart-motion.consts")
+local state = require("smart-motion.core.state")
+local input = require("smart-motion.core.input")
 
 local HINT_POSITION = consts.HINT_POSITION
 local DIRECTION = consts.DIRECTION
@@ -17,17 +19,7 @@ local function rerender_hints(ctx, cfg, motion_state)
 	highlight.clear(ctx, cfg, motion_state)
 	highlight.dim_background(ctx, cfg, motion_state)
 
-	for label, entry in pairs(motion_state.assigned_hint_labels) do
-		local target = entry.target
-		if target then
-			if entry.is_single_prefix then
-				highlight.apply_single_hint_label(ctx, cfg, motion_state, target, label)
-			elseif #label == 2 then
-				highlight.apply_double_hint_label(ctx, cfg, motion_state, target, label)
-			end
-		end
-	end
-
+	highlight.draw_labels(ctx, cfg, motion_state)
 	vim.cmd("redraw")
 end
 
@@ -67,13 +59,16 @@ local handler_entries = {
 
 	select_first = {
 		run = function(ctx, cfg, motion_state)
-			-- selected_jump_target is already set to targets[1] by targets.get_targets(),
-			-- so just return true to accept the pre-set default.
+			-- Without one in this window, the first of all targets is already selected
+			motion_state.selected_jump_target = require("smart-motion.core.targets").get_closest_target(
+				ctx,
+				motion_state
+			) or motion_state.selected_jump_target
 			return true
 		end,
 		metadata = {
 			label = "Select First",
-			description = "Selects the first (closest) target during label selection",
+			description = "Selects the target the cursor is in, or else the closest one",
 		},
 	},
 
@@ -94,11 +89,8 @@ local handler_entries = {
 	toggle_hint_position = {
 		run = function(ctx, cfg, motion_state)
 			-- Flip between start and end
-			if motion_state.hint_position == HINT_POSITION.START then
-				motion_state.hint_position = HINT_POSITION.END
-			else
-				motion_state.hint_position = HINT_POSITION.START
-			end
+			local at_start = motion_state.hint_position == HINT_POSITION.START
+			state.change(motion_state, { hint_position = at_start and HINT_POSITION.END or HINT_POSITION.START })
 
 			log.debug("Toggled hint_position to " .. motion_state.hint_position)
 			rerender_hints(ctx, cfg, motion_state)
@@ -114,24 +106,19 @@ local handler_entries = {
 
 	toggle_direction = {
 		run = function(ctx, cfg, motion_state)
-			-- Flip direction
-			if motion_state.direction == DIRECTION.AFTER_CURSOR then
-				motion_state.direction = DIRECTION.BEFORE_CURSOR
-			else
-				motion_state.direction = DIRECTION.AFTER_CURSOR
-			end
+			local forward = motion_state.direction == DIRECTION.AFTER_CURSOR
+			local changes = { direction = forward and DIRECTION.BEFORE_CURSOR or DIRECTION.AFTER_CURSOR }
 
 			-- Swap the directional filter so the pipeline collects targets
 			-- in the new direction. Filter names follow the pattern:
 			--   *_after_cursor  <->  *_before_cursor
 			local filter = motion_state.motion.filter
-			if filter then
-				if filter:find("after_cursor") then
-					motion_state.motion.filter = filter:gsub("after_cursor", "before_cursor")
-				elseif filter:find("before_cursor") then
-					motion_state.motion.filter = filter:gsub("before_cursor", "after_cursor")
-				end
+			if filter and filter:find("after_cursor") then
+				changes.motion = { filter = (filter:gsub("after_cursor", "before_cursor")) }
+			elseif filter and filter:find("before_cursor") then
+				changes.motion = { filter = (filter:gsub("before_cursor", "after_cursor")) }
 			end
+			state.change(motion_state, changes)
 
 			log.debug("Toggled direction to " .. motion_state.direction .. " (filter: " .. tostring(motion_state.motion.filter) .. ")")
 			return "rerun"
@@ -144,7 +131,7 @@ local handler_entries = {
 
 	toggle_multi_window = {
 		run = function(ctx, cfg, motion_state)
-			motion_state.multi_window = not motion_state.multi_window
+			state.change(motion_state, { multi_window = not motion_state.multi_window })
 			log.debug("Toggled multi_window to " .. tostring(motion_state.multi_window))
 			return "rerun"
 		end,
@@ -157,7 +144,7 @@ local handler_entries = {
 	expand_search_scope = {
 		run = function(ctx, cfg, motion_state)
 			local max = vim.api.nvim_buf_line_count(ctx.bufnr)
-			motion_state.max_lines = math.min(motion_state.max_lines * 2, max)
+			state.change(motion_state, { max_lines = math.min(motion_state.max_lines * 2, max) })
 			log.debug("Expanded search scope to " .. motion_state.max_lines .. " lines")
 			return "rerun"
 		end,
@@ -169,27 +156,11 @@ local handler_entries = {
 
 	multi_select = {
 		run = function(ctx, cfg, motion_state)
-			local multi_selection = require("smart-motion.core.multi_selection")
-			local selected_targets, implicit_char = multi_selection.wait_for_multi_selection(
-				ctx, cfg, motion_state,
-				{ implicit_confirm_char = true }
-			)
-
-			if not selected_targets or #selected_targets == 0 then
-				motion_state.selected_jump_target = nil
-				return true
+			local key = require("smart-motion.core.expansion").run(ctx, cfg, motion_state, { picking = true })
+			-- Enter only ends the picking. Any other key is for the action or the next command.
+			if key and key ~= input.ENTER then
+				input.put_back(key, { remap = true })
 			end
-
-			motion_state.selected_jump_targets = selected_targets
-			-- Set first doc-order target for compatibility
-			motion_state.selected_jump_target = selected_targets[#selected_targets]
-
-			-- Feed back implicit confirm char if present (e.g., delimiter for surround actions)
-			if implicit_char then
-				vim.api.nvim_feedkeys(implicit_char, "t", false)
-			end
-
-			log.debug(string.format("multi_select handler: selected %d targets", #selected_targets))
 			return true
 		end,
 		metadata = {

@@ -1,6 +1,7 @@
 --- Multi-selection mode: toggle multiple targets with label keys, confirm with Enter.
 local consts = require("smart-motion.consts")
 local highlight = require("smart-motion.core.highlight")
+local input = require("smart-motion.core.input")
 local log = require("smart-motion.core.log")
 
 local M = {}
@@ -29,8 +30,8 @@ function M._resolve_hint_key(char, ctx, cfg, motion_state, selected)
 		end
 
 		-- Wait for second char
-		local char2 = vim.fn.getcharstr()
-		if char2 == "\027" or char2 == "" then
+		local char2 = input.read()
+		if not char2 or char2 == input.ESC or char2 == "" then
 			-- Cancelled — redraw with current selections
 			if ctx and cfg and selected then
 				M._redraw_with_selections(ctx, cfg, motion_state, selected)
@@ -132,12 +133,9 @@ end
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig
 ---@param motion_state SmartMotionMotionState
----@param opts? { budget?: number, pre_selected?: table[], implicit_confirm_char?: boolean }
 ---@return table[]|nil Selected targets sorted in reverse position order, or nil on cancel.
----@return string|nil implicit_char The character that triggered implicit confirm (if any).
-function M.wait_for_multi_selection(ctx, cfg, motion_state, opts)
-	opts = opts or {}
-	local budget = opts.budget or motion_state.multi_select_budget
+function M.wait_for_multi_selection(ctx, cfg, motion_state)
+	local budget = motion_state.multi_select_budget
 	local selected = {} -- label → true toggle map
 	local selection_order = {} -- ordered list of labels for backspace undo
 	local selection_count = 0
@@ -145,42 +143,22 @@ function M.wait_for_multi_selection(ctx, cfg, motion_state, opts)
 	-- Show initial status immediately so user knows they're in multi-select mode
 	_show_counter(selection_count, budget)
 
-	-- Pre-populate with already-selected targets (for expansion-based multi-select)
-	if opts.pre_selected then
-		for _, label in ipairs(opts.pre_selected) do
-			if not selected[label] then
-				selected[label] = true
-				table.insert(selection_order, label)
-				selection_count = selection_count + 1
-			end
-		end
-		if selection_count > 0 then
-			M._redraw_with_selections(ctx, cfg, motion_state, selected)
-			_show_counter(selection_count, budget)
-		end
-	end
-
 	while true do
-		local ok, char = pcall(vim.fn.getcharstr)
-		if not ok then
-			vim.api.nvim_echo({ { "", "" } }, false, {})
-			return nil, nil
-		end
+		local char = input.read()
 
 		-- ESC cancels
-		if char == "\027" or char == "" then
+		if not char or char == input.ESC or char == "" then
 			vim.api.nvim_echo({ { "", "" } }, false, {})
-			return nil, nil
+			return nil
 		end
 
 		-- Enter confirms
-		if char == "\r" then
+		if char == input.ENTER then
 			break
 		end
 
 		-- Backspace: undo last selection
-		local key_name = vim.fn.keytrans(char)
-		if key_name == "<BS>" or char == "\b" then
+		if input.is_backspace(char) then
 			if #selection_order > 0 then
 				local last_label = table.remove(selection_order)
 				selected[last_label] = nil
@@ -218,17 +196,13 @@ function M.wait_for_multi_selection(ctx, cfg, motion_state, opts)
 			if budget and budget ~= math.huge and selection_count >= budget then
 				break
 			end
-		elseif opts.implicit_confirm_char then
-			-- Non-hint, non-special key: implicit confirm (feed char back)
-			vim.api.nvim_echo({ { "", "" } }, false, {})
-			return M._collect_targets(selected, motion_state), char
 		end
 
 		::continue::
 	end
 
 	vim.api.nvim_echo({ { "", "" } }, false, {})
-	return M._collect_targets(selected, motion_state), nil
+	return M._collect_targets(selected, motion_state)
 end
 
 --- Collect selected targets from label map, sorted in reverse position order.

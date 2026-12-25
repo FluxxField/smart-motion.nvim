@@ -228,21 +228,19 @@ end
 
 T["first target"] = MiniTest.new_set()
 
-T["first target"]["sets selected target and throws AUTO_SELECT"] = function()
+T["first target"]["sets selected target and returns AUTO_SELECT"] = function()
 	helpers.create_buf({ "test" })
 
 	local filter = require("smart-motion.filters.first_target")
-	local exit_event = require("smart-motion.core.events.exit")
 	local consts = require("smart-motion.consts")
 	local ctx = helpers.build_ctx()
 
 	local ms = {}
 	local target = make_target(0, 0, 4, "test")
 
-	local exit_type = exit_event.wrap(function()
-		filter.run(ctx, nil, ms, target)
-	end)
+	local kept, exit_type = filter.run(ctx, nil, ms, target)
 
+	expect.equality(kept, target)
 	expect.equality(exit_type, consts.EXIT_TYPE.AUTO_SELECT)
 	expect.equality(ms.selected_jump_target.text, "test")
 end

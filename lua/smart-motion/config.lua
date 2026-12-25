@@ -35,6 +35,7 @@ M.defaults = {
 	max_pins = PINS_MAX_SIZE,
 	search_timeout_ms = 500,
 	search_idle_timeout_ms = 2000,
+	key_help_delay_ms = 500,
 	yank_highlight_duration = 150,
 	history_max_age_days = 30,
 	selection_keys = {
@@ -44,6 +45,9 @@ M.defaults = {
 	expansion_keys = {
 		["+"] = "expand_forward",
 		["-"] = "expand_backward",
+		v = "expand_to_label",
+		[";"] = "expand_to_node",
+		[","] = "shrink_to_node",
 		["<BS>"] = "shrink",
 		["*"] = "multi_select",
 	},
@@ -227,6 +231,14 @@ function M.validate(user_config)
 	--
 	if config.search_idle_timeout_ms == nil or type(config.search_idle_timeout_ms) ~= "number" or config.search_idle_timeout_ms < 0 then
 		config.search_idle_timeout_ms = 2000
+	end
+
+	--
+	-- Validate key_help_delay_ms (false: never show the list)
+	--
+	local help_delay = config.key_help_delay_ms
+	if help_delay ~= false and (type(help_delay) ~= "number" or help_delay < 0) then
+		config.key_help_delay_ms = M.defaults.key_help_delay_ms
 	end
 
 	--

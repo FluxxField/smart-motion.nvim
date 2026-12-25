@@ -1,38 +1,19 @@
-local exit = require("smart-motion.core.events.exit")
 local consts = require("smart-motion.consts")
-local log = require("smart-motion.core.log")
 local matches = require("smart-motion.utils.matches")
+local search_input = require("smart-motion.extractors.search_input")
 
-local EXIT_TYPE = consts.EXIT_TYPE
 local TARGET_TYPES = consts.TARGET_TYPES
 
 ---@type SmartMotionExtractorModuleEntry
 local M = {}
 
-function M.before_input_loop(ctx, cfg, motion_state)
-	exit.throw_if(vim.fn.getchar(1) == 0, EXIT_TYPE.PIPELINE_EXIT)
-
-	local ok, char = exit.safe(pcall(vim.fn.getchar))
-	exit.throw_if(not ok, EXIT_TYPE.EARLY_EXIT)
-
-	char = type(char) == "number" and vim.fn.nr2char(char) or char
-	vim.api.nvim_feedkeys("", "n", false)
-
-	exit.throw_if(char == "\027", EXIT_TYPE.EARLY_EXIT)
-	exit.throw_if(char == "\r", EXIT_TYPE.CONTINUE_TO_SELECTION)
-
-	if char == "\b" or char == vim.api.nvim_replace_termcodes("<BS>", true, false, true) then
-		motion_state.search_text = motion_state.search_text:sub(1, -2)
-	else
-		motion_state.search_text = (motion_state.search_text or "") .. char
-	end
-end
+M.on_key = search_input
 
 function M.run(ctx, cfg, motion_state, data)
 	return coroutine.create(function()
 		local text, line_number = data.text, data.line_number
 
-		for match, start_col, end_col in matches(text, "\\V" .. motion_state.search_text) do
+		for match, start_col, end_col in matches(text, "\\V" .. vim.fn.escape(motion_state.search_text, "\\")) do
 			coroutine.yield({
 				text = match,
 				start_pos = { row = line_number, col = start_col },

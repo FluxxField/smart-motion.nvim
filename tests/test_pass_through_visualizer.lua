@@ -22,7 +22,6 @@ T["pass_through"]["selects first target when targets exist"] = function()
 	helpers.set_cursor(1, 0)
 
 	local visualizer = require("smart-motion.visualizers.pass_through")
-	local exit = require("smart-motion.core.events.exit")
 
 	local ms = {
 		jump_targets = {
@@ -31,30 +30,25 @@ T["pass_through"]["selects first target when targets exist"] = function()
 		},
 	}
 
-	local exit_type = exit.wrap(function()
-		visualizer.run(nil, nil, ms)
-	end)
+	local exit_type = visualizer.run(nil, nil, ms)
 
-	-- Should throw AUTO_SELECT
+	-- Should return AUTO_SELECT
 	expect.equality(exit_type, "auto_select")
 	expect.no_equality(ms.selected_jump_target, nil)
 	expect.equality(ms.selected_jump_target.text, "hello")
 end
 
-T["pass_through"]["throws EARLY_EXIT when no targets"] = function()
+T["pass_through"]["returns EARLY_EXIT when no targets"] = function()
 	helpers.create_buf({ "" })
 	helpers.set_cursor(1, 0)
 
 	local visualizer = require("smart-motion.visualizers.pass_through")
-	local exit = require("smart-motion.core.events.exit")
 
 	local ms = {
 		jump_targets = {},
 	}
 
-	local exit_type = exit.wrap(function()
-		visualizer.run(nil, nil, ms)
-	end)
+	local exit_type = visualizer.run(nil, nil, ms)
 
 	expect.equality(exit_type, "early_exit")
 end
@@ -64,7 +58,6 @@ T["pass_through"]["uses pre-selected target if set"] = function()
 	helpers.set_cursor(1, 0)
 
 	local visualizer = require("smart-motion.visualizers.pass_through")
-	local exit = require("smart-motion.core.events.exit")
 
 	local pre_selected = { text = "pre", start_pos = { row = 0, col = 0 } }
 	local ms = {
@@ -74,9 +67,7 @@ T["pass_through"]["uses pre-selected target if set"] = function()
 		},
 	}
 
-	local exit_type = exit.wrap(function()
-		visualizer.run(nil, nil, ms)
-	end)
+	local exit_type = visualizer.run(nil, nil, ms)
 
 	-- Should use pre-selected target
 	expect.equality(exit_type, "auto_select")

@@ -28,9 +28,8 @@ extractors.register_many({
 	},
 	text_search_1_char = {
 		keys = { "f" },
-		run = utils.module_wrapper(text_search.run, {
-			before_input_loop = text_search.before_input_loop,
-		}),
+		run = utils.module_wrapper(text_search.run),
+		on_key = text_search.on_key,
 		metadata = vim.tbl_deep_extend("force", text_search.metadata, {
 			motion_state = {
 				num_of_char = 1,
@@ -40,9 +39,8 @@ extractors.register_many({
 		}),
 	},
 	text_search_1_char_until = {
-		run = utils.module_wrapper(text_search.run, {
-			before_input_loop = text_search.before_input_loop,
-		}),
+		run = utils.module_wrapper(text_search.run),
+		on_key = text_search.on_key,
 		metadata = vim.tbl_deep_extend("force", text_search.metadata, {
 			motion_state = {
 				num_of_char = 1,
@@ -53,9 +51,8 @@ extractors.register_many({
 	},
 	text_search_2_char_until = {
 		keys = { "t" },
-		run = utils.module_wrapper(text_search.run, {
-			before_input_loop = text_search.before_input_loop,
-		}),
+		run = utils.module_wrapper(text_search.run),
+		on_key = text_search.on_key,
 		metadata = vim.tbl_deep_extend("force", text_search.metadata, {
 			motion_state = {
 				num_of_char = 2,
@@ -64,9 +61,8 @@ extractors.register_many({
 		}),
 	},
 	text_search_2_char = {
-		run = utils.module_wrapper(text_search.run, {
-			before_input_loop = text_search.before_input_loop,
-		}),
+		run = utils.module_wrapper(text_search.run),
+		on_key = text_search.on_key,
 		metadata = vim.tbl_deep_extend("force", text_search.metadata, {
 			motion_state = {
 				num_of_char = 2,
@@ -75,9 +71,8 @@ extractors.register_many({
 		}),
 	},
 	live_search = {
-		run = utils.module_wrapper(live_search.run, {
-			before_input_loop = live_search.before_input_loop,
-		}),
+		run = utils.module_wrapper(live_search.run),
+		on_key = live_search.on_key,
 		metadata = vim.tbl_deep_extend("force", live_search.metadata, {
 			motion_state = {
 				cursor_to_target = true,
@@ -85,9 +80,8 @@ extractors.register_many({
 		}),
 	},
 	fuzzy_search = {
-		run = utils.module_wrapper(fuzzy_search.run, {
-			before_input_loop = fuzzy_search.before_input_loop,
-		}),
+		run = utils.module_wrapper(fuzzy_search.run),
+		on_key = fuzzy_search.on_key,
 		metadata = vim.tbl_deep_extend("force", fuzzy_search.metadata, {
 			motion_state = {
 				cursor_to_target = true,

@@ -56,6 +56,18 @@ T["lines extractor"]["handles empty line"] = function()
 	expect.equality(result.start_pos.col, 0)
 end
 
+-- Issue #157: with the cursor on the closing quote, b labelled the n of "tnseria instead of the t
+T["words extractor"] = MiniTest.new_set()
+
+T["words extractor"]["finds the start of a word that touches the one before it"] = function()
+	local result = helpers.press("bf", {
+		lines = { 'keys = "tnseriaofuplgmdh",' },
+		cursor = { 1, 24 },
+		config = { presets = { words = true } },
+	})
+	expect.equality(result.cursor, { 1, 8 })
+end
+
 -- =============================================================================
 -- Pass-through extractor
 -- =============================================================================

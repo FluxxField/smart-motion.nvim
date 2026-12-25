@@ -1,13 +1,99 @@
-local log = require("smart-motion.core.log")
+local input = require("smart-motion.core.input")
+local key_help = require("smart-motion.core.key_help")
 
 local M = {}
 
 local registered = false
 
+--- What the i or a keymap found, for run()
+---@type { textobject: SmartMotionTextobjectEntry, textobject_key: string }?
+local pending = nil
+
+--- Runs the textobject the keymap found.
+function M.run()
+	local found = pending
+	pending = nil
+
+	if found then
+		require("smart-motion.core.engine").run_textobject(found.textobject, found.textobject_key)
+	end
+end
+
+---@param name string A function of this module
+---@return string
+local function command(name)
+	local keys = "<Cmd>lua require('smart-motion.core.textobject_keymaps')." .. name .. "()<CR>"
+	return vim.api.nvim_replace_termcodes(keys, true, false, true)
+end
+local RUN = command("run")
+local HELP = command("help")
+
+---@param prefix "i"|"a"
+---@return "inside"|"around"
+local function case_of(prefix)
+	return prefix == "i" and "inside" or "around"
+end
+
+--- The keys to run instead: ours for a textobject that SmartMotion has, and otherwise the same
+--- two keys, which are then Vim's own textobject.
+---@param prefix "i"|"a"
+---@param key string
+---@return string
+local function resolve(prefix, key)
+	local textobject_key = case_of(prefix)
+	local textobject = require("smart-motion.motions").get_textobject(key, textobject_key)
+	if not textobject then
+		return prefix .. key
+	end
+
+	pending = { textobject = textobject, textobject_key = textobject_key }
+	return RUN
+end
+
+--- What was typed before i or a. Vim forgets it when help() starts.
+---@return string
+local function typed_before()
+	local mode = vim.fn.mode(1)
+	local count = vim.v.count > 0 and tostring(vim.v.count) or ""
+	if mode:sub(1, 2) ~= "no" then
+		return count
+	end
+	-- After the operator there can be a v, V or Ctrl-V
+	return '"' .. vim.v.register .. vim.v.operator .. mode:sub(3) .. count
+end
+
+---@type { prefix: "i"|"a", before: string }?
+local waiting = nil
+
+--- Lists the textobjects, and then types all the keys again with the one the user picks.
+function M.help()
+	local typed = waiting
+	waiting = nil
+	if not typed then
+		return
+	end
+
+	local case = case_of(typed.prefix)
+	local key = key_help.show_and_read(case, key_help.textobjects(case))
+	if key and key ~= input.ESC then
+		vim.api.nvim_feedkeys(typed.before .. resolve(typed.prefix, key), "in", false)
+	end
+end
+
+--- Reads the key after i or a, and returns the keys to run.
+---@param prefix "i"|"a"
+---@return string
+local function on_prefix(prefix)
+	local key, is_late = key_help.read_in_time()
+	if is_late then
+		-- Vim does not allow a window here. An operator has to end before help() can open one.
+		waiting = { prefix = prefix, before = typed_before() }
+		return (vim.fn.mode(1):sub(1, 2) == "no" and input.ESC or "") .. HELP
+	end
+	return key and resolve(prefix, key) or input.ESC
+end
+
 --- Register i and a keymaps in visual and operator-pending modes.
---- These keymaps read the next char, look up the textobject registry,
---- and run the smart-motion pipeline if a textobject is found.
---- If not found, falls back to native vim text object behavior.
 ---
 --- Only registers once — safe to call multiple times.
 function M.setup()
@@ -16,33 +102,13 @@ function M.setup()
 	end
 	registered = true
 
-	for _, prefix in ipairs({ "i", "a" }) do
-		local textobject_key = prefix == "i" and "inside" or "around"
-
+	for prefix, name in pairs({ i = "inside", a = "around" }) do
 		vim.keymap.set({ "x", "o" }, prefix, function()
-			local ok, raw = pcall(vim.fn.getchar)
-			if not ok then
-				return
-			end
-			local char = type(raw) == "number" and vim.fn.nr2char(raw) or raw
-			if char == "\027" then
-				return
-			end -- ESC
-
-			local motions_reg = require("smart-motion.motions")
-			local textobject = motions_reg.get_textobject(char)
-
-			if textobject then
-				require("smart-motion.core.engine").run_textobject(textobject, textobject_key)
-			else
-				-- Not a registered textobject — feed back to vim for native handling.
-				-- Use noremap so we don't recurse into this handler.
-				local keys = vim.api.nvim_replace_termcodes(prefix .. char, true, false, true)
-				vim.api.nvim_feedkeys(keys, "n", false)
-			end
+			return on_prefix(prefix)
 		end, {
-			desc = "Smart-motion " .. textobject_key .. " text object",
-			noremap = true,
+			desc = "Smart-motion " .. name .. " text object",
+			expr = true,
+			replace_keycodes = false,
 			silent = true,
 		})
 	end

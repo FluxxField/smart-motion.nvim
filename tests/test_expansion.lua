@@ -212,4 +212,169 @@ T["expansion"]["gzp does NOT have expansion_enabled"] = function()
 	MiniTest.expect.equality(gzp.metadata.motion_state.expansion_enabled, nil)
 end
 
+-- =============================================================================
+-- Typed with real keys
+-- =============================================================================
+
+local WORDS = "one two three four five six" -- labels: two=j four=k six=l one=f three=d five=s
+local CALL = "local x = foo(bar, baz.qux)"
+local IN_BAZ = 19
+
+--- Each case: keys, line before, cursor column, lines after
+local function check(cases, before, config)
+	local results = helpers.type_all(vim.tbl_map(function(case)
+		return {
+			steps = type(case[1]) == "table" and case[1] or { case[1] },
+			opts = {
+				lines = { case[2] },
+				cursor = { 1, case[3] },
+				before = before,
+				config = vim.tbl_extend("force", {
+					auto_select_target = true,
+					presets = {
+						words = true, search = true, delete = true, change = true, yank = true,
+						lines = true, surround = true, treesitter = true,
+					},
+				}, config or {}),
+			},
+		}
+	end, cases))
+	for i, case in ipairs(cases) do
+		local wanted = type(case[4]) == "table" and case[4] or { case[4] }
+		MiniTest.expect.equality(
+			{ case[1], results[i].lines, results[i].mode, results[i].errmsg },
+			{ case[1], wanted, "n", "" }
+		)
+	end
+end
+
+local LUA_BUFFER = "vim.bo.filetype = 'lua'; vim.treesitter.start()"
+
+T["growing"] = MiniTest.new_set()
+
+T["growing"]["v and a label stretches to that target"] = function()
+	check({
+		{ "ysiwjvk)", WORDS, 0, "one (two three four) five six" },
+		{ "ysiwkvj)", WORDS, 0, "one (two three four) five six" },
+		{ "gzajvl)", WORDS, 0, "one (two three four five six)" },
+		{ { "ysiwj", "v", "<Esc>", ")" }, WORDS, 0, "one (two) three four five six" },
+	})
+end
+
+T["growing"]["works from the cursor without a first label"] = function()
+	check({
+		{ "ysiwvk)", WORDS, 0, "(one two three four) five six" },
+		{ "ysiw+)", WORDS, 4, "one (two three) four five six" },
+		{ "ysiw-)", WORDS, 4, "(one two) three four five six" },
+		{ "gza++)", WORDS, 0, "(one two three) four five six" },
+		{ "ysw+)", WORDS, 5, "one t(wo three) four five six" },
+	})
+end
+
+T["growing"]["; and , follow the syntax tree"] = function()
+	check({
+		{ "ysiw;)", CALL, IN_BAZ, "local x = foo(bar, (baz.qux))" },
+		{ "ysiw;;]", CALL, IN_BAZ, "local x = foo[(bar, baz.qux)]" },
+		{ "ysiw;;;)", CALL, IN_BAZ, "local x = (foo(bar, baz.qux))" },
+		{ "ysiw;;;,,)", CALL, IN_BAZ, "local x = foo(bar, (baz.qux))" },
+		{ "ysiw,)", CALL, IN_BAZ, "local x = foo(bar, (baz).qux)" },
+	}, LUA_BUFFER)
+end
+
+T["growing"]["; does nothing without a parser"] = function()
+	check({ { "ysiw;)", WORDS, 0, "(one) two three four five six" } })
+end
+
+T["growing"]["BS takes back any step"] = function()
+	check({
+		{ "ysiwj++<BS>)", WORDS, 0, "one (two three) four five six" },
+		{ "ysiwjvl<BS>)", WORDS, 0, "one (two) three four five six" },
+		{ "ysiw*jk<BS><CR>)", WORDS, 0, "one (two) three four five six" },
+	})
+end
+
+T["several pieces"] = MiniTest.new_set()
+
+T["several pieces"]["grow on their own"] = function()
+	check({
+		{ "ysiwj+*s+)", WORDS, 0, "one (two three) four (five six)" },
+		{ "ysiw*j+l)", WORDS, 0, "one (two three) four five (six)" },
+		{ "ysiw*jvkl<CR>)", WORDS, 0, "one (two three four) five (six)" },
+		-- After dw and cw the labels are: three=j four=d six=s
+		{ "dw*j+s<CR>", WORDS, 0, "one two  five " },
+		{ { "cw*j+s<CR>", "x", "<Esc>" }, WORDS, 0, "one two x five x" },
+		{ "cs(*jd<CR>]", "(a) (b) (c)", 0, "(a) [b] [c]" },
+		{ "ds(*j+<CR>", "(a) (b) (c)", 0, "(a) b (c)" },
+	})
+end
+
+T["several pieces"]["become one when they touch"] = function()
+	check({ { "ysiw*kj++)", WORDS, 0, "one (two three four) five six" } })
+end
+
+T["several pieces"]["lose the one whose label is pressed again"] = function()
+	check({
+		{ "ysiw*jkj)", WORDS, 0, "one two three (four) five six" },
+		{ "ysiw*lj+j)", WORDS, 0, "one two three four five (six)" },
+	})
+end
+
+T["several pieces"]["can be picked without keys to grow"] = function()
+	check({
+		{ "dw*js<CR>", WORDS, 0, "one two  four five " },
+		{ "ysiw*jl<CR>)", WORDS, 0, "one (two) three four five (six)" },
+	}, nil, { expansion_keys = false })
+end
+
+T["gs"] = MiniTest.new_set()
+
+T["gs"]["selects from one word to another"] = function()
+	check({
+		{ "gsjkd", WORDS, 0, "one  five six" },
+		{ "gsjkS)", WORDS, 0, "one (two three four) five six" },
+		{ { "gsjk", "<Esc>" }, WORDS, 0, WORDS },
+		-- Any other key goes on in visual mode
+		{ "gsjkU", WORDS, 0, "one TWO THREE FOUR five six" },
+		{ "gsjk$d", WORDS, 0, "one " },
+	})
+end
+
+T["gs"]["takes one word with Enter"] = function()
+	check({
+		{ "gsj<CR>S)", WORDS, 0, "one (two) three four five six" },
+		{ "gs<CR><CR>S)", WORDS, 4, "one (two) three four five six" },
+	})
+end
+
+T["gs"]["grows"] = function()
+	check({
+		{ "gsj+S)", WORDS, 0, "one (two three) four five six" },
+		{ "gs+d", WORDS, 4, "one  four five six" },
+	})
+	check({ { "gs;;d", CALL, IN_BAZ, "local x = foo" } }, LUA_BUFFER)
+end
+
+T["gs"]["gives several pieces to one action"] = function()
+	check({
+		{ "gsj+*lS)", WORDS, 0, "one (two three) four five (six)" },
+		{ "gs*jl<CR>S)", WORDS, 0, "one (two) three four five (six)" },
+		{ "gs*jl<CR>d", WORDS, 0, "one  three four five " },
+		{ { "gs*jl<CR>c", "x", "<Esc>" }, WORDS, 0, "one x three four five x" },
+		{ { "gs*jl<CR>y", "$p" }, WORDS, 0, { "one two three four five sixtwo", "six" } },
+		{ { "gs*jl<CR>", "<Esc>" }, WORDS, 0, WORDS },
+	})
+end
+
+T["gS"] = MiniTest.new_set()
+
+T["gS"]["starts with the syntax at the cursor"] = function()
+	check({
+		{ "gS;d", CALL, IN_BAZ, "local x = foo(bar, )" },
+		{ "gS;;,S]", CALL, IN_BAZ, "local x = foo(bar, [baz.qux])" },
+		{ "gS<CR>S)", CALL, IN_BAZ, "local x = foo(bar, (baz).qux)" },
+		{ "viw<Esc>gS;<CR>d", CALL, IN_BAZ, "local x = foo(bar, )" },
+		{ { "gS;", "<Esc>" }, CALL, IN_BAZ, CALL },
+	}, LUA_BUFFER)
+end
+
 return T

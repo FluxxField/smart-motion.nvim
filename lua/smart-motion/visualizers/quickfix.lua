@@ -1,4 +1,3 @@
-local exit = require("smart-motion.core.events.exit")
 local EXIT_TYPE = require("smart-motion.consts").EXIT_TYPE
 
 ---@type SmartMotionVisualizerModuleEntry
@@ -12,8 +11,7 @@ function M.run(ctx, cfg, motion_state)
 	local targets = motion_state.jump_targets or {}
 
 	if #targets == 0 then
-		exit.throw(EXIT_TYPE.EARLY_EXIT)
-		return
+		return EXIT_TYPE.EARLY_EXIT
 	end
 
 	local qflist = {}
@@ -57,7 +55,7 @@ function M.run(ctx, cfg, motion_state)
 	end
 
 	-- Don't proceed to selection - user will navigate with :cnext/:cprev
-	exit.throw(EXIT_TYPE.EARLY_EXIT)
+	return EXIT_TYPE.EARLY_EXIT
 end
 
 M.metadata = {

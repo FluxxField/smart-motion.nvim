@@ -3,27 +3,100 @@ local consts = require("smart-motion.consts")
 local highlight = require("smart-motion.core.highlight")
 local log = require("smart-motion.core.log")
 
+local OPERATORFUNC = "v:lua.require'smart-motion.actions.surround_add'.operatorfunc"
+local SELECT_LINES = "<Cmd>lua require('smart-motion.actions.surround_add').select_lines()<CR>"
+
 ---@type SmartMotionActionModuleEntry
 local M = {}
 
---- Wrap a single target with open/close text.
+---@class SmartMotionSurroundRange
+---@field start_pos { row: integer, col: integer }
+---@field end_pos { row: integer, col: integer } Exclusive, or anywhere on the last line when linewise
+---@field linewise? boolean
+
+--- The text between two marks.
 ---@param bufnr integer
----@param target table
----@param open_text string
----@param close_text string
-local function _wrap_target(bufnr, target, open_text, close_text)
-	local sr = target.start_pos.row
-	local sc = target.start_pos.col
-	local er = target.end_pos.row
-	local ec = target.end_pos.col
+---@param start_mark string
+---@param end_mark string
+---@param linewise boolean
+---@return SmartMotionSurroundRange
+function M.range_between_marks(bufnr, start_mark, end_mark, linewise)
+	local first = vim.api.nvim_buf_get_mark(bufnr, start_mark)
+	local last = vim.api.nvim_buf_get_mark(bufnr, end_mark)
 
-	-- Insert close delimiter first (preserves start positions)
-	vim.api.nvim_buf_set_text(bufnr, er, ec, er, ec, { close_text })
+	-- The end mark is on the first byte of the last character, or past the end of the line after `$`
+	local line = vim.api.nvim_buf_get_lines(bufnr, last[1] - 1, last[1], false)[1]
+	local end_col = #line
+	if last[2] < #line then
+		end_col = last[2] + 1 + vim.str_utf_end(line, last[2] + 1)
+	end
 
-	vim.cmd("undojoin")
+	return {
+		start_pos = { row = first[1] - 1, col = first[2] },
+		end_pos = { row = last[1] - 1, col = end_col },
+		linewise = linewise,
+	}
+end
 
-	-- Insert open delimiter
-	vim.api.nvim_buf_set_text(bufnr, sr, sc, sr, sc, { open_text })
+--- Whole lines get the pair on lines of its own, and one more indent inside brackets and tags.
+---@param bufnr integer
+---@param range SmartMotionSurroundRange
+---@param pair { open: string, close: string }
+local function wrap_lines(bufnr, range, pair)
+	local first, last = range.start_pos.row, range.end_pos.row
+	local lines = vim.api.nvim_buf_get_lines(bufnr, first, last + 1, false)
+	local indent = lines[1]:match("^%s*")
+
+	if pair.open ~= pair.close then
+		local step = vim.bo[bufnr].expandtab and (" "):rep(vim.fn.shiftwidth()) or "\t"
+		lines = vim.tbl_map(function(line)
+			return line == "" and line or step .. line
+		end, lines)
+	end
+
+	table.insert(lines, 1, indent .. pair.open)
+	table.insert(lines, indent .. pair.close)
+	vim.api.nvim_buf_set_lines(bufnr, first, last + 1, false, lines)
+end
+
+--- Put a pair around a range.
+---@param bufnr integer
+---@param range SmartMotionSurroundRange
+---@param pair { open: string, close: string, pad: boolean }
+function M.wrap(bufnr, range, pair)
+	if range.linewise then
+		wrap_lines(bufnr, range, pair)
+		return
+	end
+
+	local open_text, close_text = pair_defs.texts(pair)
+	local start_pos, end_pos = range.start_pos, range.end_pos
+
+	-- The end first, because the start moves it
+	vim.api.nvim_buf_set_text(bufnr, end_pos.row, end_pos.col, end_pos.row, end_pos.col, { close_text })
+	vim.api.nvim_buf_set_text(bufnr, start_pos.row, start_pos.col, start_pos.row, start_pos.col, { open_text })
+end
+
+--- Show what will be wrapped while the user picks the pair.
+---@param bufnr integer
+---@param ranges SmartMotionSurroundRange[]
+---@param motion_state? SmartMotionMotionState
+---@return { open: string, close: string, pad: boolean }|nil
+function M.ask(bufnr, ranges, motion_state)
+	local ids = vim.tbl_map(function(range)
+		return vim.api.nvim_buf_set_extmark(bufnr, consts.ns_id, range.start_pos.row, range.start_pos.col, {
+			end_row = range.end_pos.row,
+			end_col = range.end_pos.col,
+			hl_group = "SmartMotionSelected",
+		})
+	end, ranges)
+	vim.cmd("redraw")
+
+	local pair = pair_defs.ask(motion_state)
+	for _, id in ipairs(ids) do
+		vim.api.nvim_buf_del_extmark(bufnr, consts.ns_id, id)
+	end
+	return pair
 end
 
 --- Surround add: after target is selected, prompt for delimiter and wrap.
@@ -39,75 +112,55 @@ function M.run(ctx, cfg, motion_state)
 		return
 	end
 
-	local bufnr = target.metadata.bufnr
-	local sr = target.start_pos.row
-	local sc = target.start_pos.col
-	local er = target.end_pos.row
-	local ec = target.end_pos.col
-
 	-- Clear hint labels before showing the selected target
 	highlight.clear(ctx, cfg, motion_state)
 
-	-- Highlight the target so the user sees what will be wrapped
-	local hl_id = vim.api.nvim_buf_set_extmark(bufnr, consts.ns_id, sr, sc, {
-		end_row = er,
-		end_col = ec,
-		hl_group = "SmartMotionSelected",
-	})
-	vim.cmd("redraw")
-
-	-- Prompt for delimiter character
-	local ok, raw = pcall(vim.fn.getchar)
-
-	-- Clean up highlight regardless of outcome
-	vim.api.nvim_buf_del_extmark(bufnr, consts.ns_id, hl_id)
-
-	if not ok then
-		return
-	end
-	local char = type(raw) == "number" and vim.fn.nr2char(raw) or raw
-	if char == "\027" then
-		return
-	end -- ESC cancels
-
-	local pair = pair_defs.get_pair(char)
+	local pair = M.ask(target.metadata.bufnr, { target }, motion_state)
 	if not pair then
-		log.debug("surround_add: invalid pair character '" .. char .. "'")
 		return
 	end
 
-	-- Special pairs (tag, function) need a name prompt
-	if pair.special then
-		local name = vim.fn.input(pair.prompt)
-		pair = pair_defs.build_special_pair(pair.special, name)
-		if not pair then
-			return
-		end
+	-- Several targets are in reverse order, so wrapping one does not move the next
+	local selected = motion_state.selected_jump_targets
+	for _, each in ipairs(selected and #selected > 0 and selected or { target }) do
+		M.wrap(each.metadata.bufnr, { start_pos = each.start_pos, end_pos = each.end_pos }, pair)
 	end
+end
 
-	local open_text = pair.pad and (pair.open .. " ") or pair.open
-	local close_text = pair.pad and (" " .. pair.close) or pair.close
+--- What `.` repeats after ys with one of Vim's motions
+---@type { pair?: table, line_count?: integer, is_repeating: boolean }
+local operation = { is_repeating = true }
 
-	-- Multi-target: wrap all targets in reverse order (single undo block)
-	local targets = motion_state.selected_jump_targets
-	if targets and #targets > 0 then
-		pcall(vim.cmd, "undojoin")
-		for i, t in ipairs(targets) do
-			if i > 1 then
-				vim.cmd("undojoin")
-			end
-			local t_bufnr = (t.metadata and t.metadata.bufnr) or bufnr
-			_wrap_target(t_bufnr, t, open_text, close_text)
-		end
-		log.debug(string.format("surround_add: wrapped %d targets with '%s%s'", #targets, open_text, close_text))
-		return
+--- Get ready for `g@`, with a motion that SmartMotion does not have or with whole lines.
+---@param line_count? integer For yss
+---@return string? keys The motion for these lines
+function M.start_operator(line_count)
+	vim.go.operatorfunc = OPERATORFUNC
+	operation = { line_count = line_count, is_repeating = false }
+
+	if line_count then
+		return vim.api.nvim_replace_termcodes(SELECT_LINES, true, false, true)
 	end
+end
 
-	-- Single target
-	pcall(vim.cmd, "undojoin")
-	_wrap_target(bufnr, target, open_text, close_text)
+--- The motion of yss: the lines without the indent of the first one.
+function M.select_lines()
+	vim.cmd("normal! ^v" .. operation.line_count .. "g_")
+end
 
-	log.debug(string.format("surround_add: wrapped with '%s%s'", open_text, close_text))
+--- Called by Vim after `ys` and a motion, and again for every `.`
+---@param motion_type "line"|"char"|"block"
+function M.operatorfunc(motion_type)
+	local bufnr = vim.api.nvim_get_current_buf()
+	local range = M.range_between_marks(bufnr, "[", "]", motion_type == "line")
+
+	if not operation.is_repeating then
+		operation.is_repeating = true
+		operation.pair = M.ask(bufnr, { range })
+	end
+	if operation.pair then
+		M.wrap(bufnr, range, operation.pair)
+	end
 end
 
 return M

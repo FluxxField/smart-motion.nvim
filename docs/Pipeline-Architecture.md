@@ -23,8 +23,6 @@ This document explains each stage in depth.
 | **Range** | How much an operator covers | Automatic |
 | **Action** | Execute on selected target | Yes |
 
-Additionally, **Pipeline Wrappers** can intercept and control the entire flow.
-
 ---
 
 ## Collectors
@@ -36,8 +34,8 @@ Collectors are the **starting point**. They gather raw data that will be searche
 Collectors are **Lua coroutines** that yield data incrementally:
 
 ```lua
-function M.run(ctx, cfg, motion_state)
-  return coroutine.create(function()
+function M.run()
+  return coroutine.create(function(ctx, cfg, motion_state)
     local lines = vim.api.nvim_buf_get_lines(ctx.bufnr, 0, -1, false)
     for i, line in ipairs(lines) do
       coroutine.yield({
@@ -58,9 +56,12 @@ The coroutine design enables:
 
 | Collector | What it yields |
 |-----------|----------------|
-| `lines` | Each line in the buffer with `text` and `line_number` |
+| `lines` | Lines around the cursor, as far as the filter can see, with `text` and `line_number` |
 | `treesitter` | Syntax nodes matching configured types |
 | `patterns` | Targets matching vim regex patterns against buffer lines |
+| `indents` | Blocks of indented lines |
+| `key_values` | Keys or values of assignments, settings and table fields (treesitter + line fallback) |
+| `buffer` | The whole buffer as one target |
 | `diagnostics` | LSP diagnostic entries |
 | `git_hunks` | Git changed regions (via gitsigns or git diff) |
 | `quickfix` | Quickfix or location list entries |
@@ -69,47 +70,43 @@ The coroutine design enables:
 
 ### Patterns Collector
 
-The `patterns` collector finds targets using vim regex. It reads from `motion_state`:
+The `patterns` collector finds targets using vim regex. It reads from the `options` of the motion:
 
 - **`patterns`** (string[]) — Array of vim regex strings to match
 - **`patterns_whole_line`** (boolean) — If `true`, the entire matching line is the target instead of just the match
 
 ```lua
-motion_state = {
+options = {
   patterns = { "\\v\\f+" },  -- match file paths
 }
 ```
 
 Multiple patterns are matched in order. Multiple matches per line are supported (the collector advances past each match). Invalid regex is safely caught via `pcall`.
 
-The patterns collector yields standard targets, so it composes with any extractor, filter, visualizer, and action. Use `pass_through` as the extractor since the collector already produces complete targets.
+The patterns collector yields standard targets, so it works with any filter, visualizer, and action. Use `pass_through` as the extractor since the collector already produces complete targets.
 
-### Filetype Dispatch
+### Another Collector per Filetype
 
-A pre-pipeline middleware that swaps any pipeline module based on the current buffer's filetype. This allows a single motion to adapt its behavior per filetype — e.g., using regex patterns for filetypes without treesitter parsers.
-
-Configure it via `filetype_overrides` in a motion's `motion_state`:
+A motion can use other parts for some filetypes, such as regex patterns where there is no treesitter parser:
 
 ```lua
-motion_state = {
+options = {
   ts_node_types = { "function_declaration" },
-  filetype_overrides = {
+},
+when = {
+  filetype = {
     gitcommit = {
       collector = "patterns",
-      motion_state = {
-        patterns = { "\\vmodified:\\s+\\zs\\S.*$" },
-      },
+      options = { patterns = { "\\vmodified:\\s+\\zs\\S.*$" } },
     },
     sql = {
-      motion_state = {
-        ts_query = [[(function_definition name: (identifier) @fn)]],
-      },
+      options = { ts_query = [[(function_definition name: (identifier) @fn)]] },
     },
   },
 }
 ```
 
-The override can swap any pipeline module (`collector`, `extractor`, `modifier`, `filter`, `visualizer`, `action`) and/or deep-merge `motion_state` fields. Overrides are per-motion, so different motions can have different filetype behavior. When no override matches the current filetype, the middleware is a no-op.
+This is one of the cases of `when`. See [When Something Differs](Building-Custom-Motions.md#when-something-differs).
 
 ### Treesitter Collector Modes
 
@@ -117,7 +114,7 @@ The `treesitter` collector is powerful. It supports four modes:
 
 **1. Raw Query** (`ts_query`)
 ```lua
-motion_state = {
+options = {
   ts_query = "(function_declaration name: (identifier) @name) @func",
 }
 ```
@@ -125,7 +122,7 @@ Language-specific queries with full treesitter power.
 
 **2. Node Type Matching** (`ts_node_types`)
 ```lua
-motion_state = {
+options = {
   ts_node_types = { "function_declaration", "method_definition" },
 }
 ```
@@ -133,7 +130,7 @@ Walks the tree and yields nodes matching these types.
 
 **3. Child Field Extraction** (`ts_node_types` + `ts_child_field`)
 ```lua
-motion_state = {
+options = {
   ts_node_types = { "function_declaration" },
   ts_child_field = "name",
 }
@@ -142,7 +139,7 @@ Yields only the specified named field from matching nodes.
 
 **4. Child Yielding** (`ts_node_types` + `ts_yield_children`)
 ```lua
-motion_state = {
+options = {
   ts_node_types = { "arguments", "parameters" },
   ts_yield_children = true,
   ts_around_separator = true,  -- include commas
@@ -182,8 +179,8 @@ local first, last = require("smart-motion.utils.line_window")(ctx, motion_state)
 ```lua
 local M = {}
 
-function M.run(ctx, cfg, motion_state)
-  return coroutine.create(function()
+function M.run()
+  return coroutine.create(function(ctx, cfg, motion_state)
     -- Your data source
     local items = get_my_data()
 
@@ -223,14 +220,12 @@ function M.run(collector, opts)
       if not ok or data == nil then break end
 
       -- Find targets in the data
-      for match in data.text:gmatch("(%w+)") do
+      for first, match, after in data.text:gmatch("()(%w+)()") do
         coroutine.yield({
-          row = data.line_number,
-          col = start_col,
           text = match,
-          start_pos = { row = data.line_number, col = start_col },
-          end_pos = { row = data.line_number, col = end_col },
-          type = "word",
+          start_pos = { row = data.line_number, col = first - 1 },
+          end_pos = { row = data.line_number, col = after - 1 },
+          type = "words",
         })
       end
     end
@@ -244,12 +239,10 @@ A target should have:
 
 ```lua
 {
-  row = number,           -- 0-indexed line
-  col = number,           -- 0-indexed column
   text = string,          -- display text
-  start_pos = { row, col },
-  end_pos = { row, col },
-  type = string,          -- "word", "line", "node", etc.
+  start_pos = { row = ..., col = ... },  -- 0-indexed
+  end_pos = { row = ..., col = ... },    -- 0-indexed, just past the last character
+  type = string,          -- "words", "lines", "search", etc.
   metadata = { ... },     -- optional extra data
 }
 ```
@@ -269,17 +262,44 @@ A target should have:
 
 ### Input-Based Extractors
 
-Some extractors need user input. They use a `before_input_loop` hook:
+Some extractors search for text the user types. The engine reads the keys and gives each one to the extractor's `on_key`. After each change to `search_text` the engine runs the pipeline again and redraws the labels.
 
 ```lua
-M.before_input_loop = function(ctx, cfg, motion_state)
-  -- Get character from user
-  local char = vim.fn.getchar()
-  motion_state.search_text = vim.fn.nr2char(char)
+local consts = require("smart-motion.consts")
+
+M.metadata = {
+  motion_state = { is_searching_mode = true, search_text = "" },
+}
+
+-- Search for a single digit
+M.on_key = function(ctx, cfg, motion_state, key)
+  if not key:match("^%d$") then
+    return consts.EXIT_TYPE.EARLY_EXIT
+  end
+
+  motion_state.search_text = key
+  return consts.EXIT_TYPE.CONTINUE_TO_SELECTION
 end
 ```
 
-The `module_wrapper` utility handles this automatically.
+`on_key` returns what the engine should do next, see [Saying What Comes Next](#saying-what-comes-next). Return nothing to wait for more keys. Special keys arrive as Vim's `getcharstr()` gives them, `<Esc>` is `"\27"`.
+
+The older `before_input_loop` hook still works. It runs before the extractor and reads the keys itself, for example with `vim.fn.getcharstr()`. Use `on_key` for new extractors: the engine can then wait for a key instead of asking for one again and again.
+
+### Saying What Comes Next
+
+A module that wants to stop the search for targets, or skip the labels, returns one of the values in `require("smart-motion.consts").EXIT_TYPE`:
+
+| Value | What happens |
+|-------|--------------|
+| `EARLY_EXIT` | The motion ends, nothing happens |
+| `AUTO_SELECT` | The action runs on `motion_state.selected_jump_target`, without labels |
+| `CONTINUE_TO_SELECTION` | Typing is done, wait for a label |
+
+- `on_key` and a visualizer's `run` return the value itself.
+- A function wrapped with `module_wrapper` returns it second, after its result: `return target, EXIT_TYPE.AUTO_SELECT`.
+
+Throwing the value with `require("smart-motion.core.events.exit").throw(value)` does the same, from any depth. An ordinary error in a module ends the motion and is shown to the user.
 
 ### Creating a Custom Extractor
 
@@ -295,8 +315,6 @@ function M.run(collector, opts)
       -- Your extraction logic
       -- Yield targets as you find them
       coroutine.yield({
-        row = ...,
-        col = ...,
         text = ...,
         start_pos = { row = ..., col = ... },
         end_pos = { row = ..., col = ... },
@@ -331,14 +349,14 @@ Modifiers enrich targets with **metadata** after extraction but before filtering
 
 | Modifier | What it adds |
 |----------|--------------|
-| `distance_metadata` | `metadata.sort_weight` based on Manhattan distance from cursor |
+| `weight_distance` | `metadata.sort_weight` based on Manhattan distance from cursor |
 
 ### How Sorting Works
 
-Set `motion_state.sort_by` to sort targets by a metadata field:
+Set `sort_by` in the `options` to sort targets by a metadata field:
 
 ```lua
-motion_state = {
+options = {
   sort_by = "sort_weight",
   sort_descending = false,  -- ascending by default
 }
@@ -382,14 +400,14 @@ Filters narrow down targets based on visibility, direction, or custom criteria.
 
 ### How They Work
 
-Filters receive a list of targets and return a filtered list:
+A filter is called once for each target. Return the target to keep it, or nothing to drop it. Wrap the function with `module_wrapper`:
 
 ```lua
-function M.run(targets, ctx, cfg, motion_state)
-  return vim.tbl_filter(function(target)
-    return target.row > ctx.cursor_line
-  end, targets)
-end
+M.run = require("smart-motion.utils").module_wrapper(function(ctx, cfg, motion_state, target)
+  if target.start_pos.row > ctx.cursor_line then
+    return target
+  end
+end)
 ```
 
 ### Built-in Filters
@@ -407,7 +425,7 @@ end
 | `filter_lines_around_cursor` | Both directions |
 | `filter_words_on_cursor_line_after_cursor` | Cursor line, after cursor |
 | `filter_words_on_cursor_line_before_cursor` | Cursor line, before cursor |
-| `first_target` | Only first target |
+| `first_target` | Only the first target collected, used at once without labels |
 
 ### Multi-Window Behavior
 
@@ -422,12 +440,12 @@ Visibility filters use each target's `winid` to check against the correct viewpo
 ```lua
 local M = {}
 
-function M.run(targets, ctx, cfg, motion_state)
-  return vim.tbl_filter(function(target)
-    -- Your filtering logic
-    return should_keep(target)
-  end, targets)
-end
+M.run = require("smart-motion.utils").module_wrapper(function(ctx, cfg, motion_state, target)
+  -- Your filtering logic
+  if should_keep(target) then
+    return target
+  end
+end)
 
 -- Optional: this filter never keeps anything off screen, so do not collect it
 M.metadata = {
@@ -454,11 +472,12 @@ Visualizers render targets to the user, typically as hint labels.
 
 ```lua
 function M.run(ctx, cfg, motion_state)
-  local targets = motion_state.targets
+  for i, target in ipairs(motion_state.jump_targets) do
+    local label = cfg.keys[i]
+    if not label then break end
 
-  for i, target in ipairs(targets) do
-    local label = motion_state.hint_labels[i]
-    -- Render label at target position
+    -- Draw the label at target.start_pos, then record it so that its key picks this target
+    motion_state.assigned_hint_labels[label] = { target = target, is_single_prefix = true }
   end
 end
 ```
@@ -469,6 +488,10 @@ end
 |------------|----------------|
 | `hint_start` | Label at target start position |
 | `hint_end` | Label at target end position |
+| `hint_before` | Label inserted before the target |
+| `pass_through` | Shows nothing |
+| `quickfix` | Sends the targets to the quickfix list |
+| `telescope` | Shows the targets in Telescope |
 
 ### Label System
 
@@ -483,12 +506,13 @@ Labels are generated based on:
 local M = {}
 
 function M.run(ctx, cfg, motion_state)
-  local targets = motion_state.targets
-
   -- Could show in a floating window, Telescope, etc.
-  for i, target in ipairs(targets) do
-    local label = motion_state.hint_labels[i]
+  for i, target in ipairs(motion_state.jump_targets) do
+    local label = cfg.keys[i]
+    if not label then break end
+
     -- Your rendering logic
+    motion_state.assigned_hint_labels[label] = { target = target, is_single_prefix = true }
   end
 end
 
@@ -527,7 +551,7 @@ function M.run(ctx, cfg, motion_state)
   if not target then return end
 
   -- Do something with the target
-  vim.api.nvim_win_set_cursor(0, { target.row + 1, target.col })
+  vim.api.nvim_win_set_cursor(0, { target.start_pos.row + 1, target.start_pos.col })
 end
 ```
 
@@ -539,7 +563,6 @@ end
 | `jump_centered` | Move cursor, center screen |
 | `center` | Center screen on cursor |
 | `delete` | Delete target text |
-| `delete_until` | Delete from cursor to target |
 | `delete_line` | Delete entire line |
 | `yank` | Yank target text |
 | `yank_until` | Yank from cursor to target |
@@ -557,10 +580,12 @@ end
 Combine multiple actions:
 
 ```lua
-local merge = require("smart-motion.core.utils").action_utils.merge
+local sm = require("smart-motion")
 
-action = merge({ "jump", "delete" })
-action = merge({ "jump", "yank", "center" })
+sm.actions.register("jump_and_delete", sm.merge_actions({ "jump", "delete" }))
+
+-- in a motion
+action = "jump_and_delete"
 ```
 
 Actions execute in order.
@@ -587,63 +612,6 @@ require("smart-motion.core.registries"):get().actions.register("my_action", M)
 
 ---
 
-## Pipeline Wrappers
-
-Wrappers intercept the entire pipeline flow. They control **when** and **how** the pipeline runs.
-
-### When to Use
-
-- Multi-character input (like `f/2`)
-- Live search that re-runs on each keystroke
-- Interactive filtering
-- Modal interfaces
-
-### How They Work
-
-```lua
-function M.run(run_pipeline, ctx, cfg, motion_state, opts)
-  -- Optionally gather input
-  -- Optionally modify motion_state
-  -- Then run the pipeline
-  run_pipeline(ctx, cfg, motion_state, opts)
-end
-```
-
-### Built-in Wrappers
-
-| Wrapper | Behavior |
-|---------|----------|
-| `default` | Run pipeline once, unchanged |
-| `text_search` | Prompt for characters, then run |
-| `live_search` | Re-run on each keystroke |
-
-### Creating a Custom Wrapper
-
-```lua
-local M = {}
-
-function M.run(run_pipeline, ctx, cfg, motion_state, opts)
-  -- Get 3 characters
-  local chars = ""
-  for i = 1, 3 do
-    local c = vim.fn.getchar()
-    chars = chars .. vim.fn.nr2char(c)
-  end
-
-  motion_state.search_text = chars
-  run_pipeline(ctx, cfg, motion_state, opts)
-end
-
-return M
-```
-
-Register:
-```lua
-require("smart-motion.core.registries"):get().pipeline_wrappers.register("my_wrapper", M)
-```
-
----
-
 ## Context and Motion State
 
 Every module receives three arguments:
@@ -652,7 +620,7 @@ Every module receives three arguments:
 |----------|---------|
 | `ctx` | Read-only context (bufnr, winid, cursor position) |
 | `cfg` | User configuration from setup() |
-| `motion_state` | Mutable state shared across the pipeline |
+| `motion_state` | What was typed, the rules, and the result so far, see [Motion State](API-Reference.md#motion-state) |
 
 ### Context (`ctx`)
 
@@ -664,7 +632,7 @@ Every module receives three arguments:
   cursor_col = number,    -- 0-indexed
   last_line = number,
   mode = string,          -- from vim.fn.mode(true)
-  windows = { winid, ... },  -- visible windows (current first)
+  windows = { { winid, bufnr, ... }, ... },  -- visible windows (current first)
 }
 ```
 
@@ -673,7 +641,7 @@ Every module receives three arguments:
 See **[API Reference](API-Reference.md)** for complete motion_state documentation.
 
 Key fields:
-- `targets`: List of targets after filtering
+- `jump_targets`: List of targets after filtering
 - `selected_jump_target`: The target user selected
 - `search_text`: Current search input
 - `multi_window`: Whether multi-window is enabled
@@ -689,10 +657,12 @@ Several places can set a `motion_state` field. They are merged once, before the 
 |---|------|---------|
 | 1 | Defaults | `hint_position = "start"` |
 | 2 | Modules, in pipeline order | A filter's `scope` |
-| 3 | The motion or operator, with its `filetype_overrides` | `e` sets `hint_position = "end"` |
-| 4 | The mode | `modes = { o = { exclude_target = true } }` |
-| 5 | What follows an operator: the motion (with its `filetype_overrides`) or the textobject, then inside or around | `de` takes `hint_position = "end"` from `e` |
-| 6 | The motion's `with_count`, when there is a count | `d3w` |
+| 3 | The `options` of the motion or operator | `e` sets `hint_position = "end"` |
+| 4 | The `options` of what follows an operator | `de` takes `hint_position = "end"` from `e` |
+| 5 | `when.count`, when there is a count | `d3w` |
+| 6 | What the user changed while picking, such as `toggle_direction` | `.` uses it again |
+
+3 and 4 include their cases of `when`: first the filetype, then the mode of a motion, or inside and around of a textobject. A case can also change the parts. That happens first, so in 2 the modules are the ones that will run.
 
 All of this happens in `core/engine/resolve.lua`, and nowhere else. It does not read keys and does not change the registered motion, so `.` runs it again for the new cursor position.
 
@@ -711,7 +681,6 @@ registries.modifiers.register("name", Module)
 registries.filters.register("name", Module)
 registries.visualizers.register("name", Module)
 registries.actions.register("name", Module)
-registries.pipeline_wrappers.register("name", Module)
 registries.selection_handlers.register("name", Module)
 registries.ranges.register("name", Module)
 ```

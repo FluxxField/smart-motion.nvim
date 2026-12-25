@@ -63,8 +63,8 @@ Actions follow a naming pattern:
 | `remote_delete` | Jump, operate, restore cursor | Remote presets (`rdw`) |
 | `*_line` | Line-wise variant | Double-tap (`dd`, `yy`, `cc`) |
 | `surround` | Dispatch surround operations (delete/yank/change delimiters) based on `action_key` | Surround presets (`ds`, `cs`) |
-| `surround_add` | Wrap target with prompted delimiter pair | `ys`, `gza` flows |
-| `surround_paste` | Wrap target with previously yanked delimiter pair | `gzp` |
+| `surround_add` | Wrap target with prompted delimiter pair. Has `start_operator`, so Vim's own motions work too | `ys`, `gza` flows |
+| `surround_paste` | Wrap target with the delimiter pair `ds` last removed | `gzp` |
 | `surround_visual` | Wrap visual selection with prompted delimiter | Visual `S` |
 
 The `*_jump` variants have `keys` registered in the action registry (e.g., `delete_jump` has `keys = { "d" }`). This is how the infer system resolves the correct action when composable operators look up their action by key.
@@ -80,6 +80,6 @@ The `*_jump` variants have `keys` registered in the action registry (e.g., `dele
 | Remote operations | `remote_delete` |
 | Surround delete/yank/change | `surround` |
 | Wrap target with delimiter | `surround_add` |
-| Wrap target with yanked delimiter | `surround_paste` |
+| Wrap target with the last removed delimiter | `surround_paste` |
 | Wrap visual selection with delimiter | `surround_visual` |
 | Repeat a motion | `run_motion` |

@@ -1,7 +1,9 @@
 --- Module for hint generation and assignment.
+local expansion = require("smart-motion.core.expansion")
 local highlight = require("smart-motion.core.highlight")
 local label_conflict = require("smart-motion.core.label_conflict")
 local log = require("smart-motion.core.log")
+local state = require("smart-motion.core.state")
 
 ---@type SmartMotionVisualizerModuleEntry
 local M = {}
@@ -62,31 +64,6 @@ function M.generate_hint_labels(ctx, cfg, motion_state)
 	return final_labels
 end
 
---- Recalculates label counts based on a filtered key set.
----@param motion_state SmartMotionMotionState
----@param total_keys integer Number of available keys after filtering
-local function recalculate_label_counts(motion_state, total_keys)
-	local jump_target_count = motion_state.jump_target_count
-
-	if jump_target_count <= total_keys then
-		motion_state.single_label_count = jump_target_count
-		motion_state.double_label_count = 0
-		motion_state.sacrificed_keys_count = 0
-	else
-		local labels_needed = jump_target_count - total_keys
-		local initial_sacrifice = math.ceil(math.sqrt(labels_needed))
-
-		motion_state.double_label_count = labels_needed + initial_sacrifice
-
-		local adjusted_sacrifice = math.ceil(math.sqrt(motion_state.double_label_count))
-
-		motion_state.sacrificed_keys_count = math.max(initial_sacrifice, adjusted_sacrifice)
-		motion_state.single_label_count = total_keys - motion_state.sacrificed_keys_count
-	end
-
-	motion_state.total_keys = total_keys
-end
-
 --- Generates, assigns and applies labels in a single pass.
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig
@@ -115,7 +92,10 @@ function M.run(ctx, cfg, motion_state)
 		end)
 	end
 
-	-- Apply per-motion label customization (label_keys / exclude_label_keys)
+	-- Apply per-motion label customization (label_keys / exclude_label_keys).
+	-- skip_label_keys have their own meaning, so they cannot be labels either.
+	local exclude_label_keys = (motion_state.exclude_label_keys or "") .. (motion_state.skip_label_keys or "")
+	exclude_label_keys = exclude_label_keys .. expansion.reserved_keys(cfg, motion_state)
 	local effective_cfg = cfg
 	if motion_state.label_keys then
 		local custom_keys = {}
@@ -125,12 +105,12 @@ function M.run(ctx, cfg, motion_state)
 		if #custom_keys > 0 then
 			effective_cfg = vim.tbl_extend("force", {}, cfg)
 			effective_cfg.keys = custom_keys
-			recalculate_label_counts(motion_state, #custom_keys)
+			state.set_label_counts(motion_state, #custom_keys)
 		end
 	end
-	if motion_state.exclude_label_keys then
+	if exclude_label_keys ~= "" then
 		local exclude_set = {}
-		for char in motion_state.exclude_label_keys:gmatch(".") do
+		for char in exclude_label_keys:gmatch(".") do
 			exclude_set[char:lower()] = true
 		end
 		local filtered_keys = vim.tbl_filter(function(key)
@@ -141,7 +121,7 @@ function M.run(ctx, cfg, motion_state)
 				effective_cfg = vim.tbl_extend("force", {}, cfg)
 			end
 			effective_cfg.keys = filtered_keys
-			recalculate_label_counts(motion_state, #filtered_keys)
+			state.set_label_counts(motion_state, #filtered_keys)
 		end
 	end
 
@@ -153,7 +133,7 @@ function M.run(ctx, cfg, motion_state)
 				effective_cfg = vim.tbl_extend("force", {}, cfg)
 			end
 			effective_cfg.keys = filtered_keys
-			recalculate_label_counts(motion_state, #filtered_keys)
+			state.set_label_counts(motion_state, #filtered_keys)
 		end
 	end
 
@@ -169,7 +149,7 @@ function M.run(ctx, cfg, motion_state)
 				effective_cfg = vim.tbl_extend("force", {}, cfg)
 			end
 			effective_cfg.keys = filtered_keys
-			recalculate_label_counts(motion_state, #filtered_keys)
+			state.set_label_counts(motion_state, #filtered_keys)
 		end
 	end
 

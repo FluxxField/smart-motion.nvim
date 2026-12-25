@@ -54,12 +54,25 @@ function M.run(ctx, cfg, motion_state, data)
 			})
 		end
 
+		-- With word_separator, a word takes the separator to the next one, or else the one before it
+		local separator = motion_state.word_separator
+		local function with_separator(text, start_col, end_col)
+			local after = vim.fn.matchstr(line_text:sub(end_col + 1), [[^\%(]] .. separator .. [[\)\+\ze\k]])
+			local before = ""
+			if after == "" then
+				before = vim.fn.matchstr(line_text:sub(1, start_col), [[\k\zs\%(]] .. separator .. [[\)\+$]])
+			end
+			return before .. text .. after, start_col - #before, end_col + #after
+		end
+
 		if line_text == "" and motion_state.empty_line_is_word then
 			yield_word("", 0, 0)
 		end
 
 		for text, start_col, end_col in matches(line_text, motion_state.word_pattern or WORD_PATTERN) do
-			if motion_state.word_pattern or not text:find("[\128-\255]") then
+			if separator then
+				yield_word(with_separator(text, start_col, end_col))
+			elseif motion_state.word_pattern or not text:find("[\128-\255]") then
 				yield_word(text, start_col, end_col)
 			else
 				for _, word in ipairs(split_by_class(text, start_col)) do

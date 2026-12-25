@@ -166,10 +166,8 @@ function M._render_preview(pattern)
 		return
 	end
 
-	local motion_state = state.create_motion_state()
-	motion_state.multi_window = true
+	local motion_state = state.create_motion_state({ multi_window = true })
 	motion_state.jump_targets = targets
-	motion_state.jump_target_count = #targets
 	motion_state.is_searching_mode = true
 	motion_state.search_text = pattern
 	state.finalize_motion_state(ctx, M._cfg, motion_state)
@@ -240,8 +238,7 @@ function M._show_labels(pattern)
 	if not ctx or not motion_state or M._pattern ~= pattern then
 		-- Recreate if state is stale or pattern changed
 		ctx = context.get()
-		motion_state = state.create_motion_state()
-		motion_state.multi_window = true
+		motion_state = state.create_motion_state({ multi_window = true })
 
 		local targets = M._find_matches(pattern, ctx)
 		if #targets == 0 then
@@ -251,7 +248,6 @@ function M._show_labels(pattern)
 		end
 
 		motion_state.jump_targets = targets
-		motion_state.jump_target_count = #targets
 		state.finalize_motion_state(ctx, cfg, motion_state)
 
 		-- Render labels (only if we recreated state)

@@ -349,7 +349,8 @@ T["surround action"]["yank stores pair in register and global"] = function()
 	expect.equality(helpers.get_register('"'), "()")
 
 	-- Global should store pair for paste surround
-	expect.equality(vim.g.smart_motion_surround_pair, "()")
+	local pair = require("smart-motion.utils.pair_defs").last_removed
+	expect.equality(pair.open .. pair.close, "()")
 end
 
 T["surround action"]["delete handles empty pair"] = function()
@@ -524,10 +525,10 @@ end
 T["surround presets"]["( textobject has inside/around/surround overrides"] = function()
 	local motions = require("smart-motion.motions")
 	local to = motions.get_textobject("(")
-	expect.equality(to.inside.pair_scope, "inside")
-	expect.equality(to.around.pair_scope, "around")
-	expect.equality(to.surround.pair_scope, "surround")
-	expect.equality(to.surround.is_surround, true)
+	expect.equality(to.when.inside.options.pair_scope, "inside")
+	expect.equality(to.when.around.options.pair_scope, "around")
+	expect.equality(to.when.surround.options.pair_scope, "surround")
+	expect.equality(to.when.surround.options.is_surround, true)
 end
 
 T["surround presets"]["registers ds/cs surround operators"] = function()
@@ -572,7 +573,7 @@ end
 T["surround presets"]["( surround overrides set is_surround"] = function()
 	local motions = require("smart-motion.motions")
 	local to = motions.get_textobject("(")
-	expect.equality(to.surround.is_surround, true)
+	expect.equality(to.when.surround.options.is_surround, true)
 end
 
 -- =============================================================================

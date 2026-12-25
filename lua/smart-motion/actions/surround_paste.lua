@@ -1,30 +1,11 @@
+local pair_defs = require("smart-motion.utils.pair_defs")
+local surround_add = require("smart-motion.actions.surround_add")
 local log = require("smart-motion.core.log")
 
 ---@type SmartMotionActionModuleEntry
 local M = {}
 
---- Wrap a single target with open/close chars.
----@param bufnr integer
----@param target table
----@param open_char string
----@param close_char string
-local function _wrap_target(bufnr, target, open_char, close_char)
-	local sr = target.start_pos.row
-	local sc = target.start_pos.col
-	local er = target.end_pos.row
-	local ec = target.end_pos.col
-
-	-- Insert close delimiter first (preserves start positions)
-	vim.api.nvim_buf_set_text(bufnr, er, ec, er, ec, { close_char })
-
-	vim.cmd("undojoin")
-
-	-- Insert open delimiter
-	vim.api.nvim_buf_set_text(bufnr, sr, sc, sr, sc, { open_char })
-end
-
---- Standalone surround paste: wrap target with previously yanked pair.
---- Reads pair from vim.g.smart_motion_surround_pair (set by ysi( etc.).
+--- Wrap a target with the pair that `ds` last removed.
 --- Mapped to `gzp` in normal mode. Supports multi-target.
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig
@@ -36,38 +17,17 @@ function M.run(ctx, cfg, motion_state)
 		return
 	end
 
-	local stored = vim.g.smart_motion_surround_pair
-	if not stored or #stored < 2 then
-		log.debug("surround_paste: no stored surround pair (use ysi( first)")
+	local pair = pair_defs.last_removed
+	if not pair then
+		log.debug("surround_paste: no pair removed yet (use ds( first)")
 		return
 	end
 
-	local bufnr = target.metadata.bufnr
-
-	-- Extract open and close from stored pair string
-	local open_char = stored:sub(1, 1)
-	local close_char = stored:sub(2, 2)
-
-	-- Multi-target: wrap all in reverse order (single undo block)
-	local targets = motion_state.selected_jump_targets
-	if targets and #targets > 0 then
-		pcall(vim.cmd, "undojoin")
-		for i, t in ipairs(targets) do
-			if i > 1 then
-				vim.cmd("undojoin")
-			end
-			local t_bufnr = (t.metadata and t.metadata.bufnr) or bufnr
-			_wrap_target(t_bufnr, t, open_char, close_char)
-		end
-		log.debug(string.format("surround_paste: wrapped %d targets with '%s%s'", #targets, open_char, close_char))
-		return
+	-- Several targets are in reverse order, so wrapping one does not move the next
+	local selected = motion_state.selected_jump_targets
+	for _, each in ipairs(selected and #selected > 0 and selected or { target }) do
+		surround_add.wrap(each.metadata.bufnr, { start_pos = each.start_pos, end_pos = each.end_pos }, pair)
 	end
-
-	-- Single target
-	pcall(vim.cmd, "undojoin")
-	_wrap_target(bufnr, target, open_char, close_char)
-
-	log.debug(string.format("surround_paste: wrapped with '%s%s'", open_char, close_char))
 end
 
 return M

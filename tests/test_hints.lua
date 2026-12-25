@@ -168,7 +168,7 @@ T["hints run"]["uses label_keys when specified"] = function()
 	ms.jump_target_count = 3
 	ms.single_label_count = 3
 	ms.double_label_count = 0
-	ms.label_keys = "xyz" -- only use x, y, z as labels
+	state.set_rules(ms, { label_keys = "xyz" }) -- only use x, y, z as labels
 
 	hints.run(ctx, cfg, ms)
 
@@ -198,7 +198,7 @@ T["hints run"]["excludes motion key when allow_quick_action is set"] = function(
 	ms.jump_target_count = 3
 	ms.single_label_count = 3
 	ms.double_label_count = 0
-	ms.allow_quick_action = true
+	state.set_rules(ms, { allow_quick_action = true })
 	ms.motion_key = "f" -- 'f' is in the default key set
 
 	hints.run(ctx, cfg, ms)

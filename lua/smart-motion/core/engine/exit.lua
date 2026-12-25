@@ -83,8 +83,12 @@ function M.run(ctx, cfg, motion_state, exit_type)
 	end
 
 	-- Expansion phase: after target selected, allow growing/shrinking the range
-	if motion_state.selected_jump_target and motion_state.expansion_enabled then
-		require("smart-motion.core.expansion").run(ctx, cfg, motion_state)
+	-- (several targets were picked with `*`, which grows them too)
+	if motion_state.selected_jump_target and not motion_state.selected_jump_targets then
+		local key = require("smart-motion.core.expansion").run(ctx, cfg, motion_state)
+		if key then
+			require("smart-motion.core.input").put_back(key)
+		end
 	end
 
 	-- Multi-target dispatch (from expansion-based multi-select)

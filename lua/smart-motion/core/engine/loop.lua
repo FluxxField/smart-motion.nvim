@@ -1,102 +1,156 @@
-local exit_event = require("smart-motion.core.events.exit")
+--- Finds and shows the targets. Returns what the engine should do next.
+local exit = require("smart-motion.core.events.exit")
 local consts = require("smart-motion.consts")
+local flow_state = require("smart-motion.core.flow_state")
+local highlight = require("smart-motion.core.highlight")
+local input = require("smart-motion.core.input")
 local pipeline = require("smart-motion.core.engine.pipeline")
 local module_loader = require("smart-motion.utils.module_loader")
-local log = require("smart-motion.core.log")
 local selection = require("smart-motion.core.selection")
+local get_target_at_cursor = require("smart-motion.core.targets").get_target_at_cursor
 
 local EXIT_TYPE = consts.EXIT_TYPE
 
 local M = {}
 
-function M.run(ctx, cfg, motion_state)
+--- Show the targets. A visualizer can say what comes next, like the quickfix list, which ends the motion.
+---@return string? next_step
+local function draw(ctx, cfg, motion_state)
 	local visualizer = module_loader.get_module(ctx, cfg, motion_state, "visualizer")
+	return exit.step_from(function()
+		return visualizer.run(ctx, cfg, motion_state)
+	end)
+end
 
-	-- Single pass mode
-	if not motion_state.is_searching_mode then
-		pipeline.run(ctx, cfg, motion_state)
-
-		-- Selections that need no labels, such as the Nth target for a count
-		if not motion_state.multi_select_budget and not selection.uses_labels(motion_state) then
-			selection.run(ctx, cfg, motion_state)
-			exit_event.throw(EXIT_TYPE.AUTO_SELECT)
-		end
-
-		local targets = motion_state.jump_targets or {}
-		exit_event.throw_if(#targets == 0, EXIT_TYPE.EARLY_EXIT)
-
-		-- Multi-select budget: show hints and route to multi-selection
-		if motion_state.multi_select_budget then
-			visualizer.run(ctx, cfg, motion_state)
-			exit_event.throw(EXIT_TYPE.CONTINUE_TO_MULTI_SELECTION)
-		end
-
-		if #targets == 1 then
-			if cfg.auto_select_target then
-				motion_state.selected_jump_target = targets[1]
-				exit_event.throw(EXIT_TYPE.AUTO_SELECT)
-			else
-				exit_event.throw(EXIT_TYPE.CONTINUE_TO_SELECTION)
-			end
-		end
-
-		visualizer.run(ctx, cfg, motion_state)
-		exit_event.throw(EXIT_TYPE.CONTINUE_TO_SELECTION)
+---@return string next_step
+local function find_once(ctx, cfg, motion_state)
+	local next_step = pipeline.run(ctx, cfg, motion_state)
+	if next_step then
+		return next_step
 	end
 
-	-- Multi-pass mode
+	-- Selections that need no labels, such as the Nth target for a count
+	if not motion_state.multi_select_budget and not selection.uses_labels(motion_state) then
+		selection.run(ctx, cfg, motion_state)
+		return EXIT_TYPE.AUTO_SELECT
+	end
+
+	local targets = motion_state.jump_targets or {}
+	-- What is meant without a label can be something else than the targets, like the word for ysw
+	local at_cursor = motion_state.skip_label_keys and get_target_at_cursor(ctx, cfg, motion_state)
+	if #targets == 0 then
+		motion_state.selected_jump_target = at_cursor or nil
+		return at_cursor and EXIT_TYPE.AUTO_SELECT or EXIT_TYPE.EARLY_EXIT
+	end
+
+	if motion_state.multi_select_budget then
+		return draw(ctx, cfg, motion_state) or EXIT_TYPE.CONTINUE_TO_MULTI_SELECTION
+	end
+
+	if #targets == 1 and cfg.auto_select_target and (at_cursor or targets[1]) == targets[1] then
+		motion_state.selected_jump_target = targets[1]
+		return EXIT_TYPE.AUTO_SELECT
+	end
+
+	return draw(ctx, cfg, motion_state) or EXIT_TYPE.CONTINUE_TO_SELECTION
+end
+
+--- For extractors without on_key, which read keys themselves in before_input_loop and throw
+--- PIPELINE_EXIT while there are none.
+---@return string? next_step
+---@return boolean timed_out
+local function poll(ctx, cfg, motion_state, timeout_ms)
+	local started = flow_state.get_timestamp()
+
+	while not timeout_ms or flow_state.get_timestamp() - started <= timeout_ms do
+		local next_step = pipeline.run(ctx, cfg, motion_state)
+		if next_step and next_step ~= EXIT_TYPE.PIPELINE_EXIT then
+			return next_step, false
+		end
+		if motion_state.search_text ~= motion_state.last_search_text then
+			return nil, false
+		end
+
+		local _, reason = vim.wait(10)
+		if reason == -2 then -- Ctrl-C
+			return EXIT_TYPE.EARLY_EXIT, false
+		end
+	end
+
+	return nil, true
+end
+
+--- Read one key, and find what matches now.
+---@return string? next_step
+---@return boolean timed_out
+local function search_key(ctx, cfg, motion_state, extractor, timeout_ms)
+	if not extractor.on_key then
+		return poll(ctx, cfg, motion_state, timeout_ms)
+	end
+
+	local key, timed_out = input.read_within(timeout_ms)
+	if not key then
+		return not timed_out and EXIT_TYPE.EARLY_EXIT or nil, timed_out
+	end
+
+	local next_step = extractor.on_key(ctx, cfg, motion_state, key)
+	local has_new_text = motion_state.search_text ~= motion_state.last_search_text
+	if next_step ~= EXIT_TYPE.EARLY_EXIT and has_new_text and motion_state.search_text ~= "" then
+		next_step = pipeline.run(ctx, cfg, motion_state) or next_step
+	end
+
+	return next_step, false
+end
+
+--- Search while the user types. A pause, or the extractor, ends the typing.
+---@return string next_step
+local function find_while_typing(ctx, cfg, motion_state)
+	local extractor = module_loader.get_module(ctx, cfg, motion_state, "extractor")
+	motion_state.last_search_text = motion_state.search_text
+
+	while true do
+		local has_text = (motion_state.search_text or "") ~= ""
+		local timeout_ms = cfg.search_idle_timeout_ms
+		if has_text then
+			timeout_ms = motion_state.timeout_after_input and cfg.search_timeout_ms or nil
+		end
+
+		local next_step, timed_out = search_key(ctx, cfg, motion_state, extractor, timeout_ms)
+		if timed_out then
+			next_step = has_text and EXIT_TYPE.CONTINUE_TO_SELECTION or EXIT_TYPE.EARLY_EXIT
+		end
+		if next_step == EXIT_TYPE.EARLY_EXIT then
+			flow_state.reset()
+			return next_step
+		end
+
+		if motion_state.search_text ~= motion_state.last_search_text then
+			motion_state.last_search_text = motion_state.search_text
+
+			if motion_state.search_text == "" then
+				highlight.clear(ctx, cfg, motion_state)
+				highlight.dim_background(ctx, cfg, motion_state)
+			elseif #(motion_state.jump_targets or {}) > 0 then
+				next_step = draw(ctx, cfg, motion_state) or next_step
+			end
+			vim.cmd("redraw")
+		end
+
+		if next_step then
+			return next_step
+		end
+	end
+end
+
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@param motion_state SmartMotionMotionState
+---@return string next_step One of consts.EXIT_TYPE
+function M.run(ctx, cfg, motion_state)
 	if motion_state.is_searching_mode then
-		while true do
-			local start_time = vim.fn.reltime()
-			-- inner loop: pipeline repeat
-			while true do
-				local timeout
-
-				if type(motion_state.search_text) == "string" and motion_state.search_text ~= "" then
-					timeout = motion_state.timeout_after_input and cfg.search_timeout_ms or nil
-				else
-					timeout = cfg.search_idle_timeout_ms
-				end
-
-				local elapsed_time = vim.fn.reltimefloat(vim.fn.reltime(start_time)) * 1000
-
-				if timeout and elapsed_time > timeout then
-					if type(motion_state.search_text) == "string" and motion_state.search_text ~= "" then
-						exit_event.throw(EXIT_TYPE.CONTINUE_TO_SELECTION)
-					else
-						exit_event.throw(EXIT_TYPE.EARLY_EXIT)
-					end
-				end
-
-				local exit_type = exit_event.wrap(function()
-					pipeline.run(ctx, cfg, motion_state)
-				end)
-				exit_event.throw_if(exit_type and exit_type ~= EXIT_TYPE.PIPELINE_EXIT, exit_type)
-
-				-- NOTE: Check if we are even hitting this use case? I think the pipeline exit is
-				-- skipping this
-				if
-					type(motion_state.search_text) == "string"
-					and motion_state.search_text ~= ""
-					and motion_state.search_text ~= motion_state.last_search_text
-				then
-					if motion_state.timeout_after_input then
-						start_time = vim.fn.reltime()
-					end
-
-					local targets = motion_state.jump_targets or {}
-
-					if #targets > 0 then
-						visualizer.run(ctx, cfg, motion_state)
-					end
-
-					motion_state.last_search_text = motion_state.search_text
-				end
-
-				vim.cmd("sleep 10m")
-			end
-		end
+		return find_while_typing(ctx, cfg, motion_state)
 	end
+	return find_once(ctx, cfg, motion_state)
 end
 
 return M

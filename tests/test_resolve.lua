@@ -66,9 +66,8 @@ end
 T["order"]["a count wins over everything"] = function()
 	local ms = resolve({
 		motion = motion_with({
-			count_passthrough = true,
-			metadata = { motion_state = { flag = "motion" } },
-			with_count = { range = "until_word", motion_state = { flag = "count" } },
+			options = { flag = "motion" },
+			when = { count = { range = "until_word", options = { flag = "count" } } },
 		}),
 		count = 3,
 	})
@@ -134,6 +133,32 @@ T["an operator follows the filetype override of the motion after it"] = function
 		config = { presets = { delete = true } },
 	})
 	expect.equality(result.lines, { "fix #1 and  now" })
+end
+
+T["plan"] = MiniTest.new_set()
+
+T["plan"]["stays the same while the motion runs"] = function()
+	local ms = resolve({ motion = motion_with() })
+	local ctx, cfg = helpers.build_ctx({ mode = "n" }), require("smart-motion.config").validated
+	local plan, before = ms.plan, vim.deepcopy(ms.plan)
+
+	require("smart-motion.core.engine.pipeline").run(ctx, cfg, ms)
+	require("smart-motion.visualizers.hints").run(ctx, cfg, ms)
+
+	expect.equality(#ms.jump_targets, 3)
+	expect.equality(rawequal(ms.plan, plan), true)
+	expect.equality(ms.plan, before)
+end
+
+T["plan"]["the same input gives the same plan, with what was changed on the way"] = function()
+	local ms = resolve({ motion = motion_with({ filter = "filter_words_after_cursor" }) })
+	require("smart-motion.core.state").change(ms, { direction = "before_cursor", motion = { filter = "default" } })
+
+	local ctx, cfg = helpers.build_ctx({ mode = "n" }), require("smart-motion.config").validated
+	local again = require("smart-motion.core.engine.resolve").run(ctx, cfg, ms.input)
+
+	expect.equality(again.plan, ms.plan)
+	expect.equality(ms.input.motion.filter, "filter_words_after_cursor")
 end
 
 return T

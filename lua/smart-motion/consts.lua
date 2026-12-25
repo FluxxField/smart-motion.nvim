@@ -47,6 +47,14 @@ M.TARGET_TYPES_BY_KEY = {
 M.WORD_PATTERN = [[\k\+\|\%(\k\@!\S\)\+]]
 M.KEYWORD_PATTERN = [[\k\+]]
 M.BIG_WORD_PATTERN = [[[^ \t]\+]]
+--- The parts of a name: HTTP in HTTPServer, then one word, capitals, digits, and letters without case
+M.SUBWORD_PATTERN = table.concat({
+	[=[\C[[:upper:]]\+\ze[[:upper:]][[:lower:]]]=],
+	[=[[[:upper:]]\=[[:lower:]]\+]=],
+	[=[[[:upper:]]\+]=],
+	[[\d\+]],
+	[=[\%(\k\&[^-_[:upper:][:lower:][:digit:]]\)\+]=],
+}, [[\|]])
 
 ---@type table<string, SelectionMode>
 M.SELECTION_MODE = {
