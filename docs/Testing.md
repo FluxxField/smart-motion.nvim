@@ -148,7 +148,7 @@ os.remove(tmpdir .. "/test.json")
 
 ## CI
 
-Tests run on GitHub Actions for Neovim `v0.10.4`, `stable`, and `nightly` on every push to `master`/`dev` and on pull requests.
+Tests run on GitHub Actions for Neovim `v0.13.0` (the oldest that is supported), `stable`, and `nightly` on every push to `master`/`dev` and on pull requests.
 
 ```yaml
 # .github/workflows/test.yml

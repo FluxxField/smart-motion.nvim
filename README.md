@@ -16,6 +16,8 @@ A motion framework for Neovim. Enable a motion, enable an operator. They compose
 
 ## Quick Start
 
+Needs Neovim 0.13 or newer.
+
 ```lua
 {
   "FluxxField/smart-motion.nvim",

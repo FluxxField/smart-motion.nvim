@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        nvim-version: ['v0.10.4', 'stable', 'nightly']
+        nvim-version: ['v0.13.0', 'stable', 'nightly']
     steps:
       - uses: actions/checkout@v4
       - uses: rhysd/action-setup-vim@v1

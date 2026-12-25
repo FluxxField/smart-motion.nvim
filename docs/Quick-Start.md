@@ -6,6 +6,8 @@ Get SmartMotion running in 60 seconds.
 
 ## Installation
 
+SmartMotion needs Neovim 0.13 or newer.
+
 ### lazy.nvim
 
 ```lua
