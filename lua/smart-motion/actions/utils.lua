@@ -11,49 +11,13 @@ function M.merge(actions)
 	end
 end
 
---- Resolves the operation range for an action.
---- When exclude_target is set (until mode), the range is from cursor to target start (exclusive).
---- When cursor_to_target is set (find mode), the range is from cursor to target end (inclusive).
---- Otherwise, the range is the target itself (start_pos to end_pos).
---- Handles both forward and backward directions automatically.
+--- Resolves what an action covers, using the motion's range module.
 --- @param ctx SmartMotionContext
 --- @param motion_state SmartMotionMotionState
---- @return integer start_row, integer start_col, integer end_row, integer end_col
+--- @return integer start_row, integer start_col, integer end_row, integer end_col, boolean linewise
 function M.resolve_range(ctx, motion_state)
-	local target = motion_state.selected_jump_target
-
-	-- Expanded range: always use the full synthesized range, skip cursor-based adjustments
-	if motion_state.is_expanded_range then
-		return target.start_pos.row, target.start_pos.col, target.end_pos.row, target.end_pos.col
-	end
-
-	if motion_state.exclude_target then
-		local cursor_before = ctx.cursor_line < target.start_pos.row
-			or (ctx.cursor_line == target.start_pos.row and ctx.cursor_col < target.start_pos.col)
-
-		if cursor_before then
-			-- Forward until: cursor → target start (exclusive of target char)
-			return ctx.cursor_line, ctx.cursor_col, target.start_pos.row, target.start_pos.col
-		else
-			-- Backward until: target end → cursor (exclusive of target char)
-			return target.end_pos.row, target.end_pos.col, ctx.cursor_line, ctx.cursor_col
-		end
-	end
-
-	if motion_state.cursor_to_target then
-		local cursor_before = ctx.cursor_line < target.start_pos.row
-			or (ctx.cursor_line == target.start_pos.row and ctx.cursor_col < target.start_pos.col)
-
-		if cursor_before then
-			-- Forward find: cursor → target end (inclusive of target)
-			return ctx.cursor_line, ctx.cursor_col, target.end_pos.row, target.end_pos.col
-		else
-			-- Backward find: target start → cursor (inclusive of target)
-			return target.start_pos.row, target.start_pos.col, ctx.cursor_line, ctx.cursor_col
-		end
-	end
-
-	return target.start_pos.row, target.start_pos.col, target.end_pos.row, target.end_pos.col
+	local range = require("smart-motion.ranges").resolve(ctx, motion_state)
+	return range.start_pos.row, range.start_pos.col, range.end_pos.row, range.end_pos.col, range.linewise
 end
 
 --- Sets register with proper clipboard sync, marks, and TextYankPost firing.
@@ -67,16 +31,20 @@ end
 --- @param regtype string Register type: "l" for linewise, "c" for characterwise
 --- @param operator string The operator: "y", "d", or "c"
 function M.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, operator)
+	-- As a list, because setreg takes a newline at the end of linewise text as the end of the
+	-- last line, which would lose a blank line there
+	local contents = vim.split(text, "\n")
+
 	-- Set unnamed register
-	vim.fn.setreg('"', text, regtype)
+	vim.fn.setreg('"', contents, regtype)
 
 	-- Clipboard sync based on clipboard option
 	local clipboard = vim.o.clipboard or ""
 	if clipboard:find("unnamedplus") then
-		vim.fn.setreg("+", text, regtype)
+		vim.fn.setreg("+", contents, regtype)
 	end
 	if clipboard:find("unnamed") then
-		vim.fn.setreg("*", text, regtype)
+		vim.fn.setreg("*", contents, regtype)
 	end
 
 	-- Set change marks (needed for vim.hl.on_yank to know the region)
@@ -96,7 +64,7 @@ function M.set_register(bufnr, start_row, start_col, end_row, end_col, text, reg
 		data = {
 			operator = operator,
 			regtype = event_regtype,
-			regcontents = vim.split(text, "\n"),
+			regcontents = contents,
 			regname = "",
 		},
 	})

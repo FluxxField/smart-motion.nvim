@@ -56,6 +56,18 @@ T["lines extractor"]["handles empty line"] = function()
 	expect.equality(result.start_pos.col, 0)
 end
 
+-- Issue #157: with the cursor on the closing quote, b labelled the n of "tnseria instead of the t
+T["words extractor"] = MiniTest.new_set()
+
+T["words extractor"]["finds the start of a word that touches the one before it"] = function()
+	local result = helpers.press("bf", {
+		lines = { 'keys = "tnseriaofuplgmdh",' },
+		cursor = { 1, 24 },
+		config = { presets = { words = true } },
+	})
+	expect.equality(result.cursor, { 1, 8 })
+end
+
 -- =============================================================================
 -- Pass-through extractor
 -- =============================================================================
@@ -119,6 +131,21 @@ T["extractor registry"]["text_search metadata sets num_of_char"] = function()
 	local two_char = extractors.get_by_name("text_search_2_char_until")
 	expect.equality(two_char.metadata.motion_state.num_of_char, 2)
 	expect.equality(two_char.metadata.motion_state.exclude_target, true)
+end
+
+T["extractor registry"]["f/t searches move on to label selection after a pause"] = function()
+	local registries = require("smart-motion.core.registries"):get()
+	local extractors = registries.extractors
+
+	-- Without this, a label pressed after one typed character is read as the second search character
+	for _, name in ipairs({
+		"text_search_1_char",
+		"text_search_1_char_until",
+		"text_search_2_char",
+		"text_search_2_char_until",
+	}) do
+		expect.equality(extractors.get_by_name(name).metadata.motion_state.timeout_after_input, true)
+	end
 end
 
 return T

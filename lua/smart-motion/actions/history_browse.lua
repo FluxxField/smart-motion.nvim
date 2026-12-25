@@ -666,8 +666,8 @@ function M.run()
 	-- Input loop
 	while true do
 		vim.cmd("redraw")
-		local ok, char = pcall(vim.fn.getcharstr)
-		if not ok then
+		local char = require("smart-motion.core.input").read()
+		if not char then
 			cleanup()
 			return
 		end

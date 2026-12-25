@@ -22,7 +22,7 @@ Complete reference for SmartMotion modules and data structures.
 ### register_motion
 
 ```lua
-require("smart-motion").register_motion(name, config)
+require("smart-motion").motions.register(name, config)
 ```
 
 **Parameters:**
@@ -39,48 +39,54 @@ require("smart-motion").register_motion(name, config)
 | `trigger_key` | string | No | Override keybinding (defaults to `name`) |
 | `action_key` | string | No | Override action registry lookup key (defaults to `trigger_key`). Allows custom trigger keys without breaking operator inference. |
 | `composable` | boolean | No | If true, this motion can be used as a target for composable operators (`d`, `y`, `c`, `p`) |
+| `selection` | string | No | Which target: a [selection handler](#registries) name. Default `select_by_label` |
+| `range` | string | No | How much an operator covers: a [range](#ranges) name. Default `target` |
 | `collector` | string | Yes | Collector module name |
 | `extractor` | string | Yes | Extractor module name |
 | `modifier` | string | No | Modifier module name |
 | `filter` | string | No | Filter module name |
 | `visualizer` | string | Yes | Visualizer module name |
-| `action` | string/function | Yes | Action module name or merged action |
-| `pipeline_wrapper` | string | No | Pipeline wrapper name |
-| `map` | boolean | No | Whether to create keymap (default: true) |
-| `modes` | string[]/table | No | Vim modes (default: {"n"}). String-keyed entries add per-mode `motion_state` overrides (see below). |
+| `action` | string | Yes | Action module name |
+| `map` | boolean | No | Whether to create a keymap (default: false) |
+| `modes` | string[] | No | Vim modes (default: {"n"}). Use `"x"` for visual mode: `"v"` also takes the key in select mode, where a typed letter should replace the selection |
+| `options` | table | No | The rules of the motion: any [motion state](#motion-state) field that is not a result |
+| `when` | table | No | What differs in some cases (see below) |
 | `infer` | boolean | No | Enable operator inference (reads a second key and infers pipeline from composable motion) |
-| `metadata` | table | No | Additional metadata |
+| `metadata` | table | No | `label` and `description` |
 
-**Per-mode `motion_state` overrides:**
+**Cases of `when`:**
 
-String keys in the `modes` table add per-mode `motion_state` overrides. The motion is registered for that mode normally, but the given fields are merged into `motion_state` only when that mode is active:
+Each case is written like a motion, with only the parts and `options` that differ:
 
-```lua
--- exclusive in op-pending (dw stops before the target word's first char)
-modes = { "n", "v", o = { exclude_target = true } }
+| Case | When it applies |
+|------|-----------------|
+| `filetype` | By filetype: `filetype = { python = { ... } }` |
+| `normal`, `visual`, `operator_pending`, `insert` | The motion was started in that mode |
+| `count` | There is a count (`3w`, `d2t)`). It then picks the Nth target instead of showing labels. `{}` changes nothing else. Also `function(ctx, motion, count)` returning a case |
 
--- disable multi-window in visual mode only
-modes = { "n", v = { multi_window = false } }
-```
+Later ones in this table win. See [When Something Differs](Building-Custom-Motions.md#when-something-differs), which also lists the older ways to write this.
 
 **Example:**
 
 ```lua
-require("smart-motion").register_motion("gw", {
+require("smart-motion").motions.register("gw", {
   collector = "lines",
   extractor = "words",
   filter = "filter_words_after_cursor",
   visualizer = "hint_start",
   action = "jump_centered",
   map = true,
-  -- exclusive in op-pending to match native dw behavior
-  modes = { "n", "v", o = { exclude_target = true } },
+  modes = { "n", "x", "o" },
   metadata = {
     label = "Jump to word",
     description = "Jump to a word after cursor",
-    motion_state = {
-      multi_window = false,
-    },
+  },
+  options = {
+    multi_window = false,
+  },
+  when = {
+    -- exclusive in op-pending to match native dw behavior
+    operator_pending = { options = { exclude_target = true } },
   },
 })
 ```
@@ -88,13 +94,13 @@ require("smart-motion").register_motion("gw", {
 ### register_many_motions
 
 ```lua
-require("smart-motion").register_many_motions(motions)
+require("smart-motion").motions.register_many(motions)
 ```
 
 Register multiple motions at once:
 
 ```lua
-require("smart-motion").register_many_motions({
+require("smart-motion").motions.register_many({
   gw = { ... },
   gb = { ... },
 })
@@ -103,13 +109,13 @@ require("smart-motion").register_many_motions({
 ### map_motion
 
 ```lua
-require("smart-motion").map_motion(name)
+require("smart-motion").motions.map_motion(name)
 ```
 
 Manually map a registered motion (useful when `map = false`):
 
 ```lua
-require("smart-motion").map_motion("w")
+require("smart-motion").motions.map_motion("w")
 ```
 
 ---
@@ -174,55 +180,48 @@ Returns `true` if a textobject is registered for `key`.
 | `modifier` | string | No | Modifier module name |
 | `filter` | string | No | Filter module name |
 | `visualizer` | string | No | Visualizer module name |
-| `metadata` | table | No | Additional metadata |
-| `inside` | table | No | `motion_state` overrides merged when the `i` prefix is used |
-| `around` | table | No | `motion_state` overrides merged when the `a` prefix is used |
-| `surround` | table | No | `motion_state` overrides merged for surround operators (`ds`, `cs`) |
-| `default` | string | No | Which prefix to use when none is specified (`"inside"` or `"around"`) |
+| `metadata` | table | No | `label` and `description` |
+| `options` | table | No | The rules of the textobject |
+| `when` | table | No | What differs for `inside` (`i`), `around` (`a`), `surround` (`ds`, `cs`) and `filetype` |
+| `default` | string | No | Which case to use for one that `when` does not have (`"inside"` or `"around"`) |
 
-The `inside`, `around`, and `surround` fields are plain `motion_state` fragments. When the user types a prefix (`i`, `a`, or a surround operator), the corresponding fragment is merged into `motion_state` before the pipeline runs.
+### Different Parts for One Case
 
-### Prefix Overrides (`_collector_override` / `_extractor_override`)
-
-A textobject's `inside`, `around`, or `surround` fragments can include `_collector_override` and `_extractor_override` fields. When present, these swap the textobject's collector and/or extractor for that prefix only. This allows a single textobject key to use completely different pipeline modules depending on whether it's accessed via `i`/`a` or via surround operators.
-
-**Example:** The `f` textobject uses `treesitter` collector for `dif`/`daf` (function bodies) but swaps to `function_calls` collector for `dsf`/`csf` (function call expressions):
+A case of a textobject can change its parts too, so one key can work in different ways. The `f` textobject uses the `treesitter` collector for `dif`/`daf` (function bodies), and `function_calls` for `dsf`/`csf` (function call expressions):
 
 ```lua
 f = {
-    collector = "treesitter",       -- default: function definitions
+    collector = "treesitter",       -- function definitions
     extractor = "pass_through",
     -- ...
-    inside = { ts_inner_body = true },
-    around = {},
-    surround = {
-        _collector_override = "function_calls",  -- swap collector for surround
-        _extractor_override = "pairs",           -- swap extractor for surround
-        pair_scope = "surround",
-        is_surround = true,
+    when = {
+        inside = { options = { ts_inner_body = true } },
+        surround = {
+            collector = "function_calls",
+            extractor = "pairs",
+            options = { pair_scope = "surround", is_surround = true },
+        },
     },
 }
 ```
 
-This pattern is useful when the same conceptual textobject key (`f` for "function") should behave differently in different contexts.
-
 ### Example
 
 ```lua
--- Register a custom pair textobject
+-- Register a custom pair textobject.
+-- Needs the surround or treesitter preset for the i/a keys, and the delete and change presets for ds( and cs(.
 require("smart-motion").textobjects.register("(", {
   collector = "pairs",
   extractor = "pairs",
   visualizer = "hint_start",
-  inside = { pair_scope = "inside" },
-  around = { pair_scope = "around" },
-  surround = { pair_scope = "surround", is_surround = true },
-  default = "around",
-  metadata = {
-    label = "Parentheses",
-    open = "(",
-    close = ")",
+  metadata = { label = "Parentheses" },
+  options = { pair_chars = { { "(", ")" } }, is_textobject = true },
+  when = {
+    inside   = { options = { pair_scope = "inside" } },
+    around   = { options = { pair_scope = "around" } },
+    surround = { options = { pair_scope = "surround", is_surround = true } },
   },
+  default = "around",
 })
 
 -- Now di( deletes inside parens, da( deletes around parens,
@@ -238,11 +237,15 @@ require("smart-motion").textobjects.register("(", {
 
 | Name | Description |
 |------|-------------|
-| `lines` | All buffer lines |
+| `lines` | Buffer lines around the cursor, as far as the filter can see |
+| `patterns` | Vim regex matches in buffer lines |
 | `treesitter` | Syntax nodes (see Treesitter modes below) |
 | `pairs` | Matching delimiter pairs (treesitter + pattern fallback) |
 | `tags` | HTML/XML tag pairs (treesitter + pattern fallback) |
 | `function_calls` | Function call expressions (treesitter + pattern fallback) |
+| `indents` | Blocks of indented lines |
+| `key_values` | Keys or values of assignments, settings and table fields (treesitter + line fallback) |
+| `buffer` | The whole buffer as one target |
 | `diagnostics` | LSP diagnostics |
 | `git_hunks` | Git changed regions |
 | `quickfix` | Quickfix/location list entries |
@@ -263,18 +266,22 @@ require("smart-motion").textobjects.register("(", {
 | `words` | Word boundaries |
 | `lines` | Entire lines |
 | `text_search_1_char` | Single char matches |
+| `text_search_1_char_until` | Single char, exclude target (till) |
 | `text_search_2_char` | Two char matches (inclusive) |
 | `text_search_2_char_until` | Two char, exclude target (till) |
 | `live_search` | Incremental search |
 | `fuzzy_search` | Fuzzy matching |
 | `pairs` | Delimiter pair extraction (open/close ranges) |
+| `pairs_inside` | What is inside a pair |
+| `pairs_around` | A pair with its delimiters |
+| `pairs_surround` | Only the delimiters of a pair |
 | `pass_through` | Collector output unchanged |
 
 ### Modifiers
 
 | Name | Description |
 |------|-------------|
-| `distance_metadata` | Adds `sort_weight` by distance |
+| `weight_distance` | Adds `sort_weight` by distance |
 
 ### Filters
 
@@ -300,6 +307,9 @@ require("smart-motion").textobjects.register("(", {
 | `hint_start` | Label overlays target start |
 | `hint_end` | Label overlays target end |
 | `hint_before` | Label inserted before target (beacon style) |
+| `pass_through` | Shows nothing. For motions that need no labels |
+| `quickfix` | Sends the targets to the quickfix list |
+| `telescope` | Shows the targets in Telescope |
 
 ### Actions
 
@@ -313,47 +323,79 @@ require("smart-motion").textobjects.register("(", {
 | `delete_line` | Jump to target, delete entire line (key: `D`) |
 | `yank` | Yank target text (no cursor movement) |
 | `yank_jump` | Jump to target, yank, restore cursor (key: `y`) |
+| `yank_until` | Yank from the cursor up to the target |
 | `yank_line` | Jump to target, yank entire line, restore cursor (key: `Y`) |
 | `change` | Delete target text, enter insert mode |
 | `change_jump` | Jump to target, delete, enter insert (key: `c`) |
+| `change_until` | Change from the cursor up to the target |
 | `change_line` | Jump to target, change entire line (key: `C`) |
-| `paste` | Paste at target (no cursor movement) |
+| `paste` | Paste at the target (the cursor moves there) |
 | `paste_jump` | Jump to target, then paste (key: `p`/`P`) |
 | `paste_line` | Jump to target, paste entire line |
 | `remote_delete` | Jump, delete, restore cursor |
 | `remote_delete_line` | Jump, delete line, restore cursor |
+| `surround` | Delete, change or yank the delimiters around a target |
+| `surround_add` | Add delimiters around a target |
+| `surround_paste` | Put the delimiters that `ds` removed last around a target |
 | `restore` | Restore cursor position |
 | `run_motion` | Re-run from history |
 | `textobject_select` | Set charwise visual selection spanning target range (for text objects) |
 
-> **Note:** Actions with a `key` (shown in parentheses) are resolved by the infer system when composable operators look up their action. For example, pressing `d` + `w` resolves to `delete_jump` because it has `key: "d"`. The non-jump variants (`delete`, `yank`, etc.) are used by explicit presets like `dt` that handle positioning differently. The `textobject_select` action is used by treesitter text objects (`af`, `if`, `ac`, `ic`, `aa`, `ia`, `fn`). It sets a visual selection that the pending operator applies to.
+> **Note:** Actions with a `key` (shown in parentheses) are resolved by the infer system when composable operators look up their action. For example, pressing `d` + `w` resolves to `delete_jump` because it has `key: "d"`. The non-jump variants (`delete`, `yank`, etc.) are for your own motions that should not move first. The `textobject_select` action is used by treesitter text objects (`af`, `if`, `ac`, `ic`, `aa`, `ia`, `fn`). It sets a visual selection that the pending operator applies to.
 
-### Pipeline Wrappers
+### Ranges
 
-| Name | Description |
-|------|-------------|
-| `default` | Run once |
-| `text_search` | Prompt for chars, then run |
-| `live_search` | Re-run on each keystroke |
+How much an operator covers once a target is selected. `d`, `y`, `c` and custom operators all use them.
+
+| Name | Covers |
+|------|--------|
+| `target` | The target itself (default) |
+| `until_target` | From the cursor up to the target. Same as `exclude_target = true` |
+| `through_target` | From the cursor to the far side of the target. Same as `cursor_to_target = true` |
+| `until_word` | From the cursor up to a later word, stopping at the end of a line like Vim's `w` |
+| `lines_to_target` | Whole lines, from the cursor line to the target line |
 
 ---
 
 ## Motion State
 
-The `motion_state` table is mutable state passed through all pipeline stages.
+Every pipeline stage gets the same `motion_state`. Behind it are three tables:
+
+| Table | Holds | Changes |
+|-------|-------|---------|
+| `input` | What the user typed: `motion_key`, `count`, `search_text`, and rules they changed while picking | When the user types. `.` keeps it |
+| `plan` | The parts of the motion and all its rules, such as `direction` and `max_lines` | Never. A change makes a new plan |
+| `result` | Targets, labels, and what was picked | Every pass starts a new one |
+
+Use the fields directly, as in `motion_state.search_text`. The name of a field decides which table it is in, and fields you invent yourself are kept as they are.
+
+To change a rule while a motion runs, for example from a selection handler:
+
+```lua
+local state = require("smart-motion.core.state")
+
+state.change(motion_state, {
+  direction = "before_cursor",
+  motion = { filter = "filter_words_before_cursor" },  -- only the parts that change
+})
+return "rerun"
+```
+
+`.` then repeats the motion with the same change. `state.set_rules` does the same without `.` remembering it. Writing `motion_state.direction = "before_cursor"` works too, and is the same as `state.change`.
 
 ### Core Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `name` | string | Motion name |
-| `trigger_key` | string | Key that triggered motion |
-| `action_key` | string | Key for action registry lookup (defaults to trigger_key) |
-| `motion_key` | string | Second key pressed during inference (e.g., `w` in `dw`) |
-| `direction` | string | `"before"` or `"after"` |
-| `hint_position` | string | `"start"`, `"end"`, `"middle"` |
-| `target_type` | string | `"word"`, `"line"`, `"char"`, etc. |
+| `motion.name` | string | Motion name |
+| `motion.trigger_key` | string | Key that triggered motion |
+| `motion.action_key` | string | Key for action registry lookup (defaults to `trigger_key`) |
+| `motion_key` | string | The motion's key: `w` in `dw`, or the trigger key when used alone |
+| `direction` | string | `"before_cursor"`, `"after_cursor"` or `"both"` |
+| `hint_position` | string | `"start"` or `"end"` |
+| `target_type` | string | `"words"`, `"lines"`, `"search"`, `"treesitter"` or `"pairs"` |
 | `max_lines` | integer | Max lines to consider |
+| `scope` | string | How far to look: `"visible"`, `"cursor_line"` or `"max_lines"`. Filters set it, see [How Far to Look](Pipeline-Architecture.md#how-far-to-look) |
 | `max_labels` | integer | Max hint labels |
 | `total_keys` | integer | Available hint keys count |
 
@@ -361,8 +403,8 @@ The `motion_state` table is mutable state passed through all pipeline stages.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `targets` | Target[] | List of targets |
-| `jump_target_count` | integer | Number of valid targets |
+| `jump_targets` | Target[] | List of targets |
+| `jump_target_count` | integer | Number of targets |
 | `selected_jump_target` | Target | User's selected target |
 | `hint_labels` | string[] | Generated labels |
 | `assigned_hint_labels` | table | Label→metadata mapping |
@@ -373,10 +415,9 @@ The `motion_state` table is mutable state passed through all pipeline stages.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `selection_mode` | string | `"single"`, `"double"`, `"stepwise"` |
+| `selection_mode` | string | `"first"` or `"second"`: which character of a label is awaited |
 | `selection_first_char` | string | First char of 2-char selection |
-| `auto_select_target` | boolean | Auto-jump on single target |
-| `allow_quick_action` | boolean | Immediate execution on cursor target |
+| `allow_quick_action` | boolean | The motion key a second time (`dww`, `ds((`) takes the target at the cursor |
 
 ### Search Fields
 
@@ -420,8 +461,17 @@ The `motion_state` table is mutable state passed through all pipeline stages.
 |-------|------|-------------|
 | `label_keys` | string | Replace label pool with these characters |
 | `exclude_label_keys` | string | Remove these characters from label pool (case-insensitive) |
+| `skip_label_keys` | string | Keys that take the target at the cursor while labels show. The action then reads the key. They are never labels |
 
-Set via preset overrides as `keys` / `exclude_keys` (automatically routed to these motion_state fields).
+The first two are set via preset overrides as `keys` / `exclude_keys` (automatically routed to these motion_state fields).
+
+`skip_label_keys` is for actions that ask for a key. `cs` and `ys` use it for the delimiters, so `cs(]` works without a label.
+
+### Operator Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `line_key` | string | The key after an operator that means the whole line, like the second `s` of `yss`. Without it, that is the operator itself (`dd`) |
 
 ### Multi-Window Fields
 
@@ -446,6 +496,9 @@ Set via preset overrides as `keys` / `exclude_keys` (automatically routed to the
 
 | Field | Type | Description |
 |-------|------|-------------|
+| `object_scope` | string | `"inside"` or `"around"`, for the `indents`, `key_values` and `buffer` collectors |
+| `key_value_part` | string | `"key"` or `"value"`: what the `key_values` collector selects |
+| `word_separator` | string | Vim regex. The `words` extractor adds it to a word when it stands between two of them, like `_` |
 | `word_pattern` | string | Custom word regex (default: `\k\+\|\%(\k\@!\S\)\+` — keyword sequences or punctuation sequences, matching native vim `w`) |
 
 ---
@@ -462,8 +515,7 @@ The `ctx` object provides read-only context to all modules.
 | `cursor_col` | integer | Cursor column (0-indexed) |
 | `last_line` | integer | Last line in buffer |
 | `mode` | string | Vim mode from `mode(true)` |
-| `windows` | integer[] | Visible window IDs (current first) |
-| `filetype` | string | Buffer filetype |
+| `windows` | table[] | Visible windows, current first: `{ winid, bufnr, cursor_line, cursor_col, last_line }` |
 
 ---
 
@@ -473,11 +525,9 @@ Targets are the jump destinations produced by extractors.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `row` | integer | Yes | Line number (0-indexed) |
-| `col` | integer | Yes | Column number (0-indexed) |
 | `text` | string | Yes | Display text |
-| `start_pos` | {row, col} | Yes | Range start |
-| `end_pos` | {row, col} | Yes | Range end |
+| `start_pos` | {row, col} | Yes | Range start (0-indexed) |
+| `end_pos` | {row, col} | Yes | Range end (0-indexed, just past the last character) |
 | `type` | string | No | Target type identifier |
 | `metadata` | table | No | Additional data |
 
@@ -492,7 +542,6 @@ Targets are the jump destinations produced by extractors.
 | `hunk_type` | Git hunk type ("add", "delete", "change") |
 | `entry_type` | Quickfix entry type (E/W/I/N/H) |
 | `qf_idx` | Quickfix entry index |
-| `exclude_target` | Whether target is excluded from range |
 
 ---
 
@@ -514,7 +563,8 @@ local registries = require("smart-motion.core.registries"):get()
 | Filters | `registries.filters` |
 | Visualizers | `registries.visualizers` |
 | Actions | `registries.actions` |
-| Pipeline Wrappers | `registries.pipeline_wrappers` |
+| Selection Handlers | `registries.selection_handlers` |
+| Ranges | `registries.ranges` |
 | Motions | `registries.motions` |
 
 ### Registry Methods
@@ -537,10 +587,10 @@ local action = registries.actions.get_by_key("d")  -- returns delete_jump
 ### Action Merging
 
 ```lua
-local merge = require("smart-motion.core.utils").action_utils.merge
+local sm = require("smart-motion")
 
-local combined = merge({ "jump", "delete" })
-local triple = merge({ "jump", "yank", "center" })
+-- After setup(). Returns an action, which needs a name before a motion can use it.
+sm.actions.register("jump_and_delete", sm.merge_actions({ "jump", "delete" }))
 ```
 
 ### Range Resolution
@@ -548,7 +598,7 @@ local triple = merge({ "jump", "yank", "center" })
 ```lua
 local resolve_range = require("smart-motion.actions.utils").resolve_range
 
-local start_pos, end_pos = resolve_range(ctx, motion_state, target)
+local start_row, start_col, end_row, end_col, linewise = resolve_range(ctx, motion_state)
 ```
 
 ### Logging
@@ -564,7 +614,7 @@ log.error("Error message")
 
 Enable logging:
 ```lua
-vim.g.smart_motion_log_level = "debug"  -- or "info", "warn", "error", "off"
+vim.g.smartmotion_debug = true
 ```
 
 ---
@@ -574,8 +624,8 @@ vim.g.smart_motion_log_level = "debug"  -- or "info", "warn", "error", "off"
 ### Collector
 
 ```lua
-function M.run(ctx, cfg, motion_state)
-  return coroutine.create(function()
+function M.run()
+  return coroutine.create(function(ctx, cfg, motion_state)
     -- yield items
     coroutine.yield({ text = "...", line_number = 0 })
   end)
@@ -591,14 +641,19 @@ function M.run(collector, opts)
       local ok, data = coroutine.resume(collector, ctx, cfg, motion_state)
       if not ok or data == nil then break end
       -- yield targets
-      coroutine.yield({ row = 0, col = 0, text = "...", ... })
+      coroutine.yield({
+        text = "...",
+        start_pos = { row = 0, col = 0 },
+        end_pos = { row = 0, col = 3 },
+      })
     end
   end)
 end
 
--- Optional: called before each pipeline iteration
-function M.before_input_loop(ctx, cfg, motion_state)
-  -- gather input
+-- Optional, for extractors that search for typed text: called with every key the user types.
+-- Returns one of consts.EXIT_TYPE, or nothing to wait for more keys.
+function M.on_key(ctx, cfg, motion_state, key)
+  motion_state.search_text = motion_state.search_text .. key
 end
 ```
 
@@ -621,19 +676,23 @@ end
 ### Filter
 
 ```lua
-function M.run(targets, ctx, cfg, motion_state)
-  return vim.tbl_filter(function(target)
-    return should_keep(target)
-  end, targets)
-end
+M.run = require("smart-motion.utils").module_wrapper(function(ctx, cfg, motion_state, target)
+  if should_keep(target) then
+    return target  -- return nothing to drop it
+  end
+end)
 ```
 
 ### Visualizer
 
 ```lua
 function M.run(ctx, cfg, motion_state)
-  local targets = motion_state.targets
-  -- render labels
+  for i, target in ipairs(motion_state.jump_targets) do
+    local label = cfg.keys[i]
+    if not label then break end
+    -- draw the label at target.start_pos, then record it
+    motion_state.assigned_hint_labels[label] = { target = target, is_single_prefix = true }
+  end
 end
 ```
 
@@ -644,15 +703,6 @@ function M.run(ctx, cfg, motion_state)
   local target = motion_state.selected_jump_target
   if not target then return end
   -- perform action
-end
-```
-
-### Pipeline Wrapper
-
-```lua
-function M.run(run_pipeline, ctx, cfg, motion_state, opts)
-  -- optionally gather input or modify state
-  run_pipeline(ctx, cfg, motion_state, opts)
 end
 ```
 

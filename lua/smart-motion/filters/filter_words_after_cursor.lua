@@ -22,7 +22,9 @@ function M.run(ctx, cfg, motion_state, target)
 				return target
 			end
 		elseif hint_position == HINT_POSITION.END then
-			if target.end_pos.col - 1 > cursor_col then
+			-- Start of the last character, which can be more than one byte
+			local last_col = target.end_pos.col - 1 + vim.str_utf_start(target.text, #target.text)
+			if last_col > cursor_col or (motion_state.include_word_under_cursor and last_col == cursor_col) then
 				return target
 			end
 		end

@@ -44,33 +44,16 @@ function M.run()
 				if mark_name:match("^[A-Z]$") then
 					local pos = mark.pos
 					local mark_bufnr = pos[1]
-					-- Include if it's in current buffer or we want cross-buffer marks
-					if mark_bufnr and mark_bufnr > 0 and pos[2] and pos[2] > 0 then
-						-- For multi-window, we might want marks from other buffers too
-						-- But for now, filter to visible buffers
-						local include = false
-						if motion_state.multi_window then
-							-- Check if this buffer is visible in any window
-							for _, win in ipairs(ctx.windows or { ctx.winid }) do
-								if vim.api.nvim_win_get_buf(win) == mark_bufnr then
-									include = true
-									break
-								end
-							end
-						else
-							include = (mark_bufnr == bufnr)
-						end
-
-						if include then
-							table.insert(marks_found, {
-								name = mark_name,
-								lnum = pos[2],
-								col = pos[3] or 0,
-								bufnr = mark_bufnr,
-								is_global = true,
-								file = mark.file,
-							})
-						end
+					-- Other visible buffers get their turn: the pipeline runs this once for each window
+					if mark_bufnr == bufnr and pos[2] > 0 then
+						table.insert(marks_found, {
+							name = mark_name,
+							lnum = pos[2],
+							col = pos[3] or 0,
+							bufnr = mark_bufnr,
+							is_global = true,
+							file = mark.file,
+						})
 					end
 				end
 			end

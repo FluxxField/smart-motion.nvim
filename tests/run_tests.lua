@@ -16,6 +16,9 @@ package.path = project_root .. "/deps/?.lua;" .. package.path
 vim.o.swapfile = false
 vim.o.shadafile = "NONE"
 
+-- Motion history and pins go to a temporary folder, also for a Neovim started by a test
+vim.env.XDG_DATA_HOME = vim.fn.tempname()
+
 -- Load mini.test
 local MiniTest = require("mini_test")
 

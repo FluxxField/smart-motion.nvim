@@ -22,6 +22,7 @@ function M.setup(user_config)
 		visualizers = require("smart-motion.visualizers"),
 		actions = require("smart-motion.actions"),
 		selection_handlers = require("smart-motion.selection_handlers"),
+		ranges = require("smart-motion.ranges"),
 		motions = require("smart-motion.motions"),
 	})
 
@@ -68,6 +69,10 @@ function M.setup(user_config)
 	if validated_config.native_search ~= false then
 		require("smart-motion.search").setup(validated_config)
 	end
+
+	vim.api.nvim_create_user_command("SmartMotionKeys", function(command)
+		require("smart-motion.actions.key_list").run(command.args)
+	end, { nargs = "*", desc = "Search all SmartMotion keys" })
 
 	M.merge_filters = merge.merge_filters
 	M.merge_actions = merge.merge_actions
@@ -134,6 +139,13 @@ function M.setup(user_config)
 		register_many = registries.selection_handlers.register_many,
 		get_by_key = registries.selection_handlers.get_by_key,
 		get_by_name = registries.selection_handlers.get_by_name,
+	}
+
+	M.ranges = {
+		register = registries.ranges.register,
+		register_many = registries.ranges.register_many,
+		get_by_key = registries.ranges.get_by_key,
+		get_by_name = registries.ranges.get_by_name,
 	}
 end
 

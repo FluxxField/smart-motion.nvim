@@ -1,6 +1,3 @@
-local exit = require("smart-motion.core.events.exit")
-local log = require("smart-motion.core.log")
-
 local EXIT_TYPE = require("smart-motion.consts").EXIT_TYPE
 
 ---@type SmartMotionModifierModuleEntry
@@ -12,10 +9,10 @@ function M.run(ctx, cfg, motion_state)
 		if #targets > 0 then
 			motion_state.selected_jump_target = targets[1]
 		else
-			exit.throw(EXIT_TYPE.EARLY_EXIT)
+			return EXIT_TYPE.EARLY_EXIT
 		end
 	end
-	exit.throw(EXIT_TYPE.AUTO_SELECT)
+	return EXIT_TYPE.AUTO_SELECT
 end
 
 M.metadata = {

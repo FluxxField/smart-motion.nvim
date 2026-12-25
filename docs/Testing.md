@@ -7,7 +7,7 @@ SmartMotion uses [mini.test](https://github.com/echasnovski/mini.test) for autom
 ## Running Tests
 
 ```bash
-# Full suite (470 tests)
+# Full suite
 make test
 
 # Single file
@@ -25,20 +25,20 @@ The suite covers the non-interactive core of the plugin:
 | Area | Tests Cover |
 |------|-------------|
 | **Pipeline engine** | `setup.run()` → collector → extractor → modifier → filter → targets flow |
-| **Registry system** | Registration, lookup, dedup for all 7 registry types |
-| **Motion registration** | Validation, `register_motion`, composable prefix matching |
+| **Registry system** | Registration, lookup and dedup in the registries |
+| **Motion registration** | Validation, registering, composable prefix matching |
 | **Filters** | Primitive filters, composed filters, direction metadata |
 | **Config** | Field validation, defaults, deprecated field handling |
 | **Exit events** | `throw`, `wrap`, `protect`, `safe` flow control |
 | **History** | Add/dedup/frecency, serialization, disk persistence, merge-with-disk, global pins |
 | **Merge utilities** | `merge_actions`, `merge_filters` chain execution |
 | **Module loader** | Resolution, default fallback, infer action handling |
-| **Filetype dispatch** | Module swapping, metadata deep-copy |
+| **How a motion is written** | `options`, every case of `when`, the older forms, changing a preset, reporting mistakes |
 | **Extractors** | Words, text search coroutine yielding |
 | **Collectors** | Lines, patterns, marks, quickfix, diagnostics |
 | **Public API** | All registry interfaces, consts, custom registration |
 
-Interactive functions (visualizer label selection, `getchar()`-based input, operator inference) are tested manually using the [playground files](https://github.com/FluxxField/smart-motion.nvim/tree/dev/tests#interactive-playground-files).
+Typed keys, labels and pauses are tested in a separate Neovim with `helpers.press` and `helpers.type`. How things look is tested manually using the [playground files](https://github.com/FluxxField/smart-motion.nvim/tree/dev/tests#interactive-playground-files).
 
 ---
 
@@ -83,7 +83,11 @@ helpers.create_buf(lines)         -- scratch buffer with content
 helpers.set_cursor(row, col)      -- 1-indexed row, 0-indexed col
 helpers.build_ctx()               -- minimal SmartMotionContext
 helpers.cleanup()                 -- wipe buffers, clear modules
+helpers.press(keys, opts)         -- real keys in a separate Neovim, all at once
+helpers.type(steps, opts)         -- the same, with a pause after each step
 ```
+
+In tests, writing a rule to a running motion (`ms.direction = ...`) is an error. Build the state with `state.create_motion_state({ direction = ... })`, or use `state.set_rules`.
 
 The test config disables timing (`flow_state_timeout_ms = 0`), search UI (`native_search = false`), and background dimming to keep tests deterministic.
 
@@ -108,7 +112,7 @@ local co = extractor.run(nil, nil, ms, data)
 
 ### Testing Exit Events
 
-Wrap calls that may throw exit events:
+Modules return what comes next (`"auto_select"`, `"early_exit"`), so test the returned value. For a module that throws it, wrap the call:
 
 ```lua
 local exit = require("smart-motion.core.events.exit")
@@ -144,7 +148,7 @@ os.remove(tmpdir .. "/test.json")
 
 ## CI
 
-Tests run on GitHub Actions for Neovim `v0.10.4`, `stable`, and `nightly` on every push to `master`/`dev` and on pull requests.
+Tests run on GitHub Actions for Neovim `v0.13.0` (the oldest that is supported), `stable`, and `nightly` on every push to `master`/`dev` and on pull requests.
 
 ```yaml
 # .github/workflows/test.yml

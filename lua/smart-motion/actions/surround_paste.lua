@@ -1,11 +1,12 @@
+local pair_defs = require("smart-motion.utils.pair_defs")
+local surround_add = require("smart-motion.actions.surround_add")
 local log = require("smart-motion.core.log")
 
 ---@type SmartMotionActionModuleEntry
 local M = {}
 
---- Standalone surround paste: wrap target with previously yanked pair.
---- Reads pair from vim.g.smart_motion_surround_pair (set by ysi( etc.).
---- Mapped to `gzp` in normal mode.
+--- Wrap a target with the pair that `ds` last removed.
+--- Mapped to `gzp` in normal mode. Supports multi-target.
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig
 ---@param motion_state SmartMotionMotionState
@@ -16,34 +17,17 @@ function M.run(ctx, cfg, motion_state)
 		return
 	end
 
-	local stored = vim.g.smart_motion_surround_pair
-	if not stored or #stored < 2 then
-		log.debug("surround_paste: no stored surround pair (use ysi( first)")
+	local pair = pair_defs.last_removed
+	if not pair then
+		log.debug("surround_paste: no pair removed yet (use ds( first)")
 		return
 	end
 
-	local bufnr = target.metadata.bufnr
-	local sr = target.start_pos.row
-	local sc = target.start_pos.col
-	local er = target.end_pos.row
-	local ec = target.end_pos.col
-
-	-- Extract open and close from stored pair string
-	local open_char = stored:sub(1, 1)
-	local close_char = stored:sub(2, 2)
-
-	-- Join both edits into one undo step (pcall: may fail after undo)
-	pcall(vim.cmd, "undojoin")
-
-	-- Insert close delimiter first (preserves start positions)
-	vim.api.nvim_buf_set_text(bufnr, er, ec, er, ec, { close_char })
-
-	vim.cmd("undojoin")
-
-	-- Insert open delimiter
-	vim.api.nvim_buf_set_text(bufnr, sr, sc, sr, sc, { open_char })
-
-	log.debug(string.format("surround_paste: wrapped with '%s%s'", open_char, close_char))
+	-- Several targets are in reverse order, so wrapping one does not move the next
+	local selected = motion_state.selected_jump_targets
+	for _, each in ipairs(selected and #selected > 0 and selected or { target }) do
+		surround_add.wrap(each.metadata.bufnr, { start_pos = each.start_pos, end_pos = each.end_pos }, pair)
+	end
 end
 
 return M

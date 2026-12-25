@@ -38,8 +38,8 @@ T["textobject_registry"]["register and get textobject"] = function()
 	expect.equality(to.collector, "treesitter")
 	expect.equality(to.metadata.label, "Test")
 	expect.equality(to.metadata.motion_state.test_flag, true)
-	expect.equality(to.inside.test_inside, true)
-	expect.equality(to.around.test_around, true)
+	expect.equality(to.when.inside.options.test_inside, true)
+	expect.equality(to.when.around.options.test_around, true)
 	expect.equality(to.default, "around")
 end
 
@@ -81,8 +81,8 @@ T["textobject_registry"]["defaults inside and around to empty tables"] = functio
 	})
 
 	local to = motions.get_textobject("v")
-	expect.equality(type(to.inside), "table")
-	expect.equality(type(to.around), "table")
+	expect.equality(type(to.when.inside), "table")
+	expect.equality(type(to.when.around), "table")
 	expect.equality(to.default, "around")
 end
 
@@ -124,13 +124,13 @@ end
 T["treesitter_textobjects"]["f inside sets ts_inner_body"] = function()
 	local motions = require("smart-motion.motions")
 	local to = motions.get_textobject("f")
-	expect.equality(to.inside.ts_inner_body, true)
+	expect.equality(to.when.inside.options.ts_inner_body, true)
 end
 
 T["treesitter_textobjects"]["f around has no extra overrides"] = function()
 	local motions = require("smart-motion.motions")
 	local to = motions.get_textobject("f")
-	expect.equality(next(to.around), nil)
+	expect.equality(next(to.when.around), nil)
 end
 
 T["treesitter_textobjects"]["c textobject is registered for class"] = function()
@@ -138,7 +138,7 @@ T["treesitter_textobjects"]["c textobject is registered for class"] = function()
 	local to = motions.get_textobject("c")
 	expect.no_equality(to, nil)
 	expect.equality(to.collector, "treesitter")
-	expect.equality(to.inside.ts_inner_body, true)
+	expect.equality(to.when.inside.options.ts_inner_body, true)
 	expect.equality(to.default, "around")
 end
 
@@ -153,13 +153,13 @@ end
 T["treesitter_textobjects"]["a around sets ts_around_separator"] = function()
 	local motions = require("smart-motion.motions")
 	local to = motions.get_textobject("a")
-	expect.equality(to.around.ts_around_separator, true)
+	expect.equality(to.when.around.options.ts_around_separator, true)
 end
 
 T["treesitter_textobjects"]["a inside has no extra overrides"] = function()
 	local motions = require("smart-motion.motions")
 	local to = motions.get_textobject("a")
-	expect.equality(next(to.inside), nil)
+	expect.equality(next(to.when.inside), nil)
 end
 
 T["treesitter_textobjects"]["navigation motions still registered as composables"] = function()
@@ -203,20 +203,20 @@ end
 T["pair_textobjects"]["( inside sets pair_scope to inside"] = function()
 	local motions = require("smart-motion.motions")
 	local to = motions.get_textobject("(")
-	expect.equality(to.inside.pair_scope, "inside")
+	expect.equality(to.when.inside.options.pair_scope, "inside")
 end
 
 T["pair_textobjects"]["( around sets pair_scope to around"] = function()
 	local motions = require("smart-motion.motions")
 	local to = motions.get_textobject("(")
-	expect.equality(to.around.pair_scope, "around")
+	expect.equality(to.when.around.options.pair_scope, "around")
 end
 
 T["pair_textobjects"]["( surround sets pair_scope and is_surround"] = function()
 	local motions = require("smart-motion.motions")
 	local to = motions.get_textobject("(")
-	expect.equality(to.surround.pair_scope, "surround")
-	expect.equality(to.surround.is_surround, true)
+	expect.equality(to.when.surround.options.pair_scope, "surround")
+	expect.equality(to.when.surround.options.is_surround, true)
 end
 
 T["pair_textobjects"][") textobject is also registered (closing char)"] = function()
@@ -250,7 +250,7 @@ T["pair_textobjects"]["symmetric delimiters register only once (no duplicate)"] 
 	-- For symmetric pairs like "", the open and close are the same char
 	local to = motions.get_textobject('"')
 	expect.no_equality(to, nil)
-	expect.equality(to.inside.pair_scope, "inside")
+	expect.equality(to.when.inside.options.pair_scope, "inside")
 end
 
 -- =============================================================================
@@ -405,7 +405,7 @@ T["infer_textobject"]["apply_textobject merges inside overrides"] = function()
 	for k, v in pairs(to.metadata.motion_state) do
 		motion_state[k] = v
 	end
-	for k, v in pairs(to.inside) do
+	for k, v in pairs(to.when.inside.options) do
 		motion_state[k] = v
 	end
 
@@ -421,7 +421,7 @@ T["infer_textobject"]["apply_textobject merges around overrides for argument"] =
 	for k, v in pairs(to.metadata.motion_state) do
 		motion_state[k] = v
 	end
-	for k, v in pairs(to.around) do
+	for k, v in pairs(to.when.around.options) do
 		motion_state[k] = v
 	end
 
@@ -437,7 +437,7 @@ T["infer_textobject"]["apply_textobject merges surround overrides for pair"] = f
 	for k, v in pairs(to.metadata.motion_state) do
 		motion_state[k] = v
 	end
-	for k, v in pairs(to.surround) do
+	for k, v in pairs(to.when.surround.options) do
 		motion_state[k] = v
 	end
 

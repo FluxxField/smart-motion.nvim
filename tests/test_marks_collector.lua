@@ -123,6 +123,36 @@ T["marks"]["filters local only when marks_local_only set"] = function()
 	vim.cmd("delmarks!")
 end
 
+T["marks"]["g' goes to a global mark"] = function()
+	local opts = {
+		lines = { "line one", "line two", "line three" },
+		cursor = { 1, 0 },
+		config = { presets = { marks = true } },
+		before = 'vim.cmd("file /tmp/marks-test.txt") vim.cmd("3mark A")',
+	}
+	expect.equality(helpers.press("g'f", opts).cursor, { 3, 0 })
+end
+
+T["marks"]["g' goes to a global mark in another window"] = function()
+	local opts = {
+		lines = { "line one", "line two", "line three" },
+		cursor = { 1, 0 },
+		config = { presets = { marks = true } },
+		before = [[
+			vim.cmd("file /tmp/marks-test-1.txt")
+			vim.cmd("belowright new /tmp/marks-test-2.txt")
+			vim.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d" })
+			vim.cmd("4mark B")
+			vim.cmd("wincmd k")
+		]],
+	}
+	-- Only one label, on the window that shows the mark
+	local result = helpers.press("g'f", opts)
+	expect.equality(result.lines, { "a", "b", "c", "d" })
+	expect.equality(result.cursor, { 4, 0 })
+	expect.equality(helpers.press("g'j", opts).lines, { "line one", "line two", "line three" })
+end
+
 T["marks"]["has metadata"] = function()
 	local collector = require("smart-motion.collectors.marks")
 	expect.no_equality(collector.metadata, nil)

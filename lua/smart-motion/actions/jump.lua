@@ -9,6 +9,11 @@ local M = {}
 ---@param cfg SmartMotionConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
+	-- d3w works from the cursor, so there is nowhere to go. Going there would scroll and open folds.
+	if motion_state.count_select and motion_state.motion.infer and motion_state.motion.range then
+		return
+	end
+
 	local target = motion_state.selected_jump_target
 	local bufnr = target.metadata.bufnr
 	local winid = target.metadata.winid

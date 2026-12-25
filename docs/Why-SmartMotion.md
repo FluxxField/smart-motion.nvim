@@ -8,9 +8,9 @@ You have choices. Hop, leap, flash, mini.jump. They're all excellent plugins. So
 
 SmartMotion wouldn't exist without the plugins that came before it.
 
-[hop.nvim](https://github.com/phaazon/hop.nvim) pioneered hint-based jumping in Neovim. It proved that label-driven navigation could be fast, intuitive, and a genuine improvement over counting lines or searching. Every motion plugin since, including SmartMotion, owes something to hop.
+[hop.nvim](https://github.com/smoka7/hop.nvim) pioneered hint-based jumping in Neovim. It proved that label-driven navigation could be fast, intuitive, and a genuine improvement over counting lines or searching. Every motion plugin since, including SmartMotion, owes something to hop.
 
-[leap.nvim](https://github.com/ggandor/leap.nvim) (and [lightspeed.nvim](https://github.com/ggandor/lightspeed.nvim) before it) introduced the elegant 2-character search pattern. The "clairvoyant" highlighting, the minimal keystrokes, the focus on getting you there in two characters. It's a beautifully refined experience.
+[leap.nvim](https://codeberg.org/andyg/leap.nvim) (and [lightspeed.nvim](https://github.com/ggandor/lightspeed.nvim) before it) introduced the elegant 2-character search pattern. The "clairvoyant" highlighting, the minimal keystrokes, the focus on getting you there in two characters. It's a beautifully refined experience.
 
 [flash.nvim](https://github.com/folke/flash.nvim) raised the bar for what a motion plugin could be. Treesitter integration, search-based jumping, remote operations, multi-window support. Flash showed that motion plugins could be feature-rich without being overwhelming.
 
@@ -55,7 +55,7 @@ presets = {
 
 And it extends automatically. If you build a custom composable motion, every operator can use it immediately. No additional config needed.
 
-In other plugins, you either get limited operator support (flash supports some d/y/c but not the full matrix) or you have to map every combination explicitly.
+Hop, leap and flash also work after an operator, but through their own keys: you press `d`, then the plugin's jump key. SmartMotion puts labels on the motions you already use, so `dw` and `dj` show them without a mapping for each pair.
 
 ### 2. Flow State
 
@@ -63,13 +63,13 @@ Select a target, then press any motion key within 300ms for instant movement, no
 
 This solves a real problem: other motion plugins force a choice between precision (labels) and speed (native feel). You can't have both. SmartMotion gives you both: labels when you need to aim, instant movement when you're flowing through code.
 
-The 300ms window resets on every motion, so you can chain indefinitely. And you can chain *different* motions: word jump into line jump into search, all without seeing hints.
+The 300ms window resets on every motion, so you can chain indefinitely. And you can chain *different* motions: word jump into line jump and back, all without seeing hints. Searches still ask for their text and show labels.
 
-No other motion plugin does this.
+We don't know of another motion plugin that does this.
 
 ### 3. Pipeline-Based Text Objects
 
-`af`, `if`, `ac`, `ic`, `aa`, `ia`, `fn` are real text objects registered in operator-pending and visual mode. They work with *any* vim operator, not just `d`/`y`/`c`, but `gq`, `=`, `>`, `gU`, `!`, `zf`, anything:
+`af`, `if`, `ac`, `ic`, `aa`, `ia` are real text objects in operator-pending and visual mode, and `fn` works after an operator. They work with *any* vim operator, not just `d`/`y`/`c`, but `gq`, `=`, `>`, `gU`, `!`, `zf`, anything:
 
 ```
 daf   → delete around function
@@ -89,7 +89,7 @@ This goes beyond what nvim-treesitter-textobjects offers because SmartMotion's t
 
 Type `dfn` quickly and SmartMotion resolves `fn` as "function name." Type `df` and pause, and it falls through to find-char. The system uses `timeoutlen`-based resolution: after reading `f`, it checks if any longer composable motion starts with `f` (yes, `fn`). It waits for more input. If `n` arrives quickly, it resolves as `fn`. If nothing arrives, it resolves as `f`.
 
-This means zero conflicts. `df` + char still works as find-char. `dfn` typed quickly selects function names. No ambiguity, no special modes.
+`dfn` typed quickly selects function names, and `df` + char still works as find-char. The one catch: to search for text that starts with `n`, pause briefly after `df`.
 
 ### 5. Label Conflict Avoidance
 
@@ -97,11 +97,11 @@ When searching for "fu", SmartMotion won't assign "n" as a label if the match is
 
 This sounds small, but it eliminates an entire class of frustrating misselections. Labels are always unambiguous. You never accidentally select a target when you meant to keep typing.
 
-Applies to live search (`s`), fuzzy search (`S`), native search (`/`/`?`), and treesitter search (`R`).
+Applies to live search (`s`), fuzzy search (`S`), `f`/`F`/`t`/`T`, native search (`/`/`?`), and treesitter search (`R`). Flash does the same for its searches.
 
 ### 6. A Full History System
 
-`g.` opens a floating browser with frecency-ranked history, persistent pins (`gp`, like harpoon), `j`/`k` navigation with live preview, `/search` filtering, and remote action mode (`d`/`y`/`c` on any entry without navigating there). `g1`-`g9` jump instantly to pins. `gA`-`gZ` jump to cross-project global pins. History persists across sessions.
+`g.` opens a floating browser with frecency-ranked history, persistent pins (`gp`, like harpoon), `j`/`k` navigation with live preview, `/search` filtering, and remote action mode (`d`/`y`/`c` on any entry without navigating there). `g1`-`g9` jump instantly to pins. `g` plus a capital letter jumps to cross-project global pins (except `gP` and `gS`, which do other things). History persists across sessions.
 
 This isn't a basic "recent locations" list. It's a full navigation system:
 - **Frecency** ranks by visit count × time decay (not just recency)
@@ -135,20 +135,22 @@ Action (do something)
 Each stage is a swappable module with a global registry. Register custom collectors, extractors, filters, actions. Build motions that don't exist yet:
 
 ```lua
--- This is literally how the built-in 'w' motion is defined
-require("smart-motion").register_motion("w", {
+-- The built-in 'w' motion, slightly shortened
+require("smart-motion").motions.register("w", {
   collector = "lines",
   extractor = "words",
   filter = "filter_words_after_cursor",
   visualizer = "hint_start",
   action = "jump_centered",
-  modes = { "n", "v", "o" },
+  composable = true,
+  map = true,
+  modes = { "n", "x", "o" },
 })
 ```
 
 There's no hidden internal API. What SmartMotion uses, you can use.
 
-Other plugins offer limited customization: change some options, maybe define a custom pattern. SmartMotion lets you build entirely new motion paradigms. The `treesitter` collector, the `live_search` extractor, the `textobject_select` action: they're all modules you could have written yourself and registered into the system.
+Flash and leap can be extended too: you can give them your own targets and your own action. SmartMotion splits the job into more parts and lets you name, register and reuse each one. The `treesitter` collector, the `live_search` extractor, the `textobject_select` action: they're all modules you could have written yourself and registered into the system.
 
 ---
 
@@ -162,18 +164,19 @@ Other plugins offer limited customization: change some options, maybe define a c
 |--------|----------|-------------|
 | Word/line jumping | ✓ | ✓ |
 | Pattern search | ✓ | ✓ |
-| Treesitter integration | Limited | Full |
+| camelCase jumping | ✓ (`:HopCamelCase`) | ✓ |
+| Treesitter integration | Node jumping (`:HopNodes`) | Full |
 | Treesitter text objects | | ✓ |
-| Composable operators | | ✓ |
-| Multi-window | | ✓ |
+| Composable operators | After an operator, with its own keys | ✓ |
+| Multi-window | ✓ (`MW` commands) | ✓ |
+| Remote operations | Yank and paste | ✓ |
 | Flow state | | ✓ |
 | Motion history + pins | | ✓ |
-| Custom motion creation | Difficult | Built-in |
-| Architecture | Monolithic | Modular pipeline |
+| Custom motion creation | Limited | Built-in |
 
 **Where Hop wins**: Simplicity. Less surface area means less to learn and less to go wrong. If you only need word/line jumping, hop is a proven choice with years of stability behind it.
 
-**Where SmartMotion wins**: Everything beyond basic jumping: treesitter, composable operators, flow state, history, extensibility.
+**Where SmartMotion wins**: Treesitter text objects, composable operators, flow state, history, extensibility.
 
 ---
 
@@ -184,20 +187,20 @@ Other plugins offer limited customization: change some options, maybe define a c
 | Aspect | leap.nvim | SmartMotion |
 |--------|-----------|-------------|
 | 2-char search | ✓ | ✓ |
-| Multi-window | Via plugin | Built-in |
-| Treesitter integration | Via plugin | Built-in |
+| Multi-window | ✓ | ✓ |
+| Treesitter node selection | ✓ | ✓ |
 | Treesitter text objects | | ✓ |
-| Composable d/y/c | | ✓ |
+| Composable d/y/c | After an operator, with its own keys | ✓ |
 | Live incremental search | | ✓ |
 | Fuzzy search | | ✓ |
-| Remote operations | | ✓ |
+| Remote operations | ✓ (any motion or text object) | Delete, yank and selected text objects |
 | Flow state | | ✓ |
 | Motion history + pins | | ✓ |
-| Custom motion creation | Limited | Full |
+| Custom motion creation | Your own targets and action | Full pipeline |
 
-**Where Leap wins**: The 2-character search experience. Leap is focused on one interaction pattern and does it exceptionally. The "clairvoyant" highlighting, the minimal keystrokes, the feel of typing two characters and landing exactly where you want. It's hard to beat in terms of pure search polish. If 2-char search is your primary motion pattern, leap's refinement is worth considering.
+**Where Leap wins**: The 2-character search experience. Leap is focused on one interaction pattern and does it exceptionally. The "clairvoyant" highlighting, the minimal keystrokes, the feel of typing two characters and landing exactly where you want. It's hard to beat in terms of pure search polish. If 2-char search is your primary motion pattern, leap's refinement is worth considering. Its remote mode is also more general: you can run any motion or text object at a distance and come back.
 
-**Where SmartMotion wins**: Breadth. SmartMotion has 2-char search (`f`/`F`) plus live search, fuzzy search, treesitter, composable operators, text objects, flow state, history, and full extensibility.
+**Where SmartMotion wins**: Breadth. SmartMotion has 2-char search (`f`/`F`) plus live search, fuzzy search, composable operators, text objects, flow state, history, and full extensibility.
 
 ---
 
@@ -213,21 +216,20 @@ Other plugins offer limited customization: change some options, maybe define a c
 | Multi-window | ✓ | ✓ |
 | Composable operators | Partial | Full |
 | Remote operations | ✓ | ✓ |
-| Fuzzy search | | ✓ |
-| Label conflict avoidance | | ✓ |
+| Fuzzy search | ✓ (`fuzzy` mode) | ✓ |
+| Label conflict avoidance | ✓ | ✓ |
 | Flow state | | ✓ |
 | Multi-cursor selection | | ✓ |
 | Argument swap | | ✓ |
-| Treesitter incremental select | | ✓ |
+| Treesitter incremental select | ✓ | ✓ |
 | Motion history + pins | | ✓ |
-| Custom motion creation | Limited | Full pipeline |
-| Plugin interop | Limited | Registry system |
+| Custom motion creation | Your own matcher, labels and action | Full pipeline |
 
 **Where Flash wins**: Maturity and community. Flash is well-maintained, widely used, and has extensive documentation. Flash's treesitter search labels all ancestor nodes of all matches at once, a single-step approach that can be faster than SmartMotion's two-phase flow for simple cases with few matches. Flash also has broader ecosystem integration (telescope, fzf-lua, etc.).
 
 **Treesitter Search difference**: Flash labels all ancestor nodes of all matches simultaneously. SmartMotion uses a two-phase approach: first pick which match you care about, then pick the ancestor scope. With many matches, Flash's single-step can flood the screen with labels, while SmartMotion narrows down first. The end result is identical (the operator applies to the full node), but the path differs. Neither is strictly better; it depends on the situation.
 
-**Where SmartMotion wins**: Full composability (the inference system gives you 55+ compositions from 16 keys, vs Flash's more limited operator support), flow state, label conflict avoidance, pipeline-based text objects that work with any vim operator, fuzzy search, motion history with pins, and the ability to build entirely custom motions via the pipeline.
+**Where SmartMotion wins**: Full composability (the inference system gives you 55+ compositions from 16 keys, where flash uses its own jump key after the operator), flow state, pipeline-based text objects that work with any vim operator, motion history with pins, and the ability to build entirely custom motions via the pipeline.
 
 ---
 
@@ -257,33 +259,35 @@ Other plugins offer limited customization: change some options, maybe define a c
 
 | Aspect | nvim-surround | SmartMotion |
 |--------|---------------|-------------|
-| Delete surround (`ds`) | ✓ (acts on nearest) | ✓ (labels all pairs, you pick) |
-| Change surround (`cs`) | ✓ (acts on nearest) | ✓ (labels all pairs, you pick) |
-| Add surround (`ys`) | ✓ | ✓ |
+| Delete surround (`ds`) | ✓ (acts on nearest) | ✓ (label for any pair, `ds((` for the nearest) |
+| Change surround (`cs`) | ✓ (acts on nearest) | ✓ (label for any pair, `cs(]` for the nearest) |
+| Add surround (`ys`, `yss`) | ✓ | ✓ |
 | Visual surround (`S`) | ✓ | ✓ |
+| Delimiters on new lines (`yS`, `cS`, `gS`) | ✓ | Only with `V` and `S` |
+| Insert mode (`<C-g>s`) | ✓ | |
 | Label-based target picking | | ✓ |
-| Target expansion (+/-) | | ✓ |
-| Visual feedback during prompts | | ✓ |
+| Target expansion | | ✓ |
+| Visual feedback during prompts | ✓ | ✓ |
 | Pair detection fallback | | ✓ (pattern when treesitter fails) |
 | Composes with motion labels | | ✓ (`ysaw` shows word labels) |
 | Composes with textobjects | | ✓ (`ysaf` shows function labels) |
 | Function call surround (`dsf`/`csf`) | ✓ | ✓ |
 | HTML/tag support (`dst`/`cst`) | ✓ | ✓ |
-| Quote alias (`dsq`/`csq`) | | ✓ |
+| Quote alias (`dsq`/`csq`) | ✓ | ✓ |
 | Part of a motion system | | ✓ (shared pipeline, history, flow state) |
-| Custom surround definitions | ✓ (functions, callbacks) | Via pair_defs registry |
+| Custom surround definitions | ✓ (functions, callbacks) | Via custom textobjects |
 | Maturity / edge cases | ✓ (years of fixes) | Newer |
 
 **Where nvim-surround wins**: Extensive custom surround definitions (you can define surround functions that produce arbitrary output) and maturity. nvim-surround has years of edge-case fixes and a large user base. If you need surround functions that call Lua callbacks for arbitrary output, nvim-surround has deeper support for that use case.
 
 **Where SmartMotion wins**:
 
-- **Label-based target picking.** With nvim-surround, `ds(` deletes the nearest `()` pair to your cursor. With SmartMotion, `ds(` labels every `()` pair on screen and you pick which one, even if it's not the one surrounding your cursor. The same applies to `cs`.
-- **Target expansion.** After picking a target with `ys` or `gza`, press `+` to expand forward or `-` to expand backward before typing the delimiter. This lets you wrap multi-word phrases without switching to visual mode. No other surround plugin offers this.
-- **Visual feedback.** SmartMotion highlights selected delimiters during `cs` and highlights the target region during `ys` so you can see exactly what you're about to change or wrap. nvim-surround has no visual feedback during prompts.
+- **Label-based target picking.** With nvim-surround, `ds(` deletes the nearest `()` pair to your cursor. With SmartMotion, `ds(` labels every `()` pair on screen and you pick which one, even if it's not the one surrounding your cursor. The same applies to `cs`. For the one you are in, `ds((` and `cs(]` skip the label.
+- **Target expansion.** After picking a target you can grow it to the next one (`+`), to another label (`v`) or to the syntax around it (`;`), or pick more targets that each get their own pair (`*`). This lets you wrap phrases and expressions without selecting them in visual mode first.
+- **Visual feedback.** SmartMotion highlights selected delimiters during `cs` and highlights the target region during `ys`, so you can see what you're about to change or wrap. nvim-surround highlights these too.
 - **Pipeline composability.** `ys` composes with SmartMotion's full motion and textobject systems: `ysaw` shows labeled words, `ysaf` shows labeled functions. Custom collectors, filters, and visualizers work with surround operations too.
 - **Pattern-based fallback.** SmartMotion's pair detection works even when treesitter can't parse the buffer (common while actively editing broken syntax).
-- **Tag and function call support.** SmartMotion now matches nvim-surround on `dst`/`cst` (HTML/XML tags) and `dsf`/`csf` (function calls), plus adds `dsq`/`csq` for targeting any quote type at once.
+- **Tag and function call support.** SmartMotion matches nvim-surround on `dst`/`cst` (HTML/XML tags), `dsf`/`csf` (function calls) and `dsq`/`csq` (any quote type).
 - **Live multi-cursor tag rename.** nvim-surround's `cst` uses a command-line prompt to read the new tag name, then replaces both tags. SmartMotion's `cst` deletes the tag name from both opening and closing tags, enters insert mode in the opening tag, and mirrors your keystrokes to the closing tag in real-time. You see both tags update as you type. `csf` similarly uses in-place insert mode instead of a prompt.
 
 ---
@@ -301,23 +305,24 @@ Other plugins offer limited customization: change some options, maybe define a c
 | Find surround | ✓ | |
 | Highlight surround | ✓ | |
 | Label-based target picking | | ✓ |
-| Target expansion (+/-) | | ✓ |
+| Target expansion | | ✓ |
 | Visual feedback during prompts | | ✓ |
 | Composes with motion labels | | ✓ |
 | Part of a motion system | | ✓ |
-| Function call surround (`dsf`/`csf`) | | ✓ |
+| Function call surround | ✓ (`f`) | ✓ (`dsf`/`csf`) |
 | HTML/tag support (`dst`/`cst`) | ✓ | ✓ |
-| Quote alias (`dsq`/`csq`) | | ✓ |
-| Custom surround specs | ✓ (input/output patterns) | Via pair_defs registry |
+| Quote alias | ✓ (`q`) | ✓ (`dsq`/`csq`) |
+| Next/previous pair | ✓ (`n`/`l` suffix) | By label |
+| Custom surround specs | ✓ (input/output patterns) | Via custom textobjects |
 | mini.nvim ecosystem | ✓ | |
 
 **Where mini.surround wins**: If you're invested in the mini.nvim ecosystem, mini.surround fits naturally alongside mini.ai, mini.pairs, mini.jump, etc. It has find-surround and highlight-surround features that SmartMotion doesn't replicate. Custom surround specifications via input/output patterns are flexible. It's lightweight and well-tested.
 
 **Where SmartMotion wins**:
 
-- **Label-based target picking.** mini.surround operates on the nearest matching pair. SmartMotion labels all matching pairs and lets you pick any one, regardless of cursor proximity.
-- **Target expansion.** Press `+`/`-` after picking a target to grow or shrink the selection before wrapping. This lets you surround multi-word expressions without pre-selecting in visual mode.
-- **Visual feedback.** SmartMotion highlights delimiters and target regions during surround prompts. mini.surround highlights the nearest surround briefly but doesn't show what you're about to act on during the operation itself.
+- **Label-based target picking.** mini.surround acts on the pair around the cursor, or on the next or previous one with a suffix. SmartMotion labels all matching pairs and lets you pick any one, regardless of cursor proximity.
+- **Target expansion.** After picking a target you can grow it to the next one (`+`), to another label (`v`) or to the syntax around it (`;`), or pick more targets that each get their own pair (`*`). This lets you wrap phrases and expressions without selecting them in visual mode first.
+- **Visual feedback.** SmartMotion highlights delimiters and target regions during surround prompts. mini.surround has a separate command for this (`sh`).
 - **Pipeline composability.** Surround operations in SmartMotion use the same pipeline as all other motions. Custom collectors, filters, visualizers, and the full textobject system are available to surround operations.
 - **Live multi-cursor tag rename.** `cst` deletes the tag name from both opening and closing tags, enters insert mode, and mirrors keystrokes to the closing tag in real-time. `csf` uses in-place insert mode for function name changes. No command-line prompts.
 
@@ -386,6 +391,6 @@ SmartMotion shines when you want **power and extensibility**: composable operato
 
 → **[Migration Guide](Migration.md)**: Switching from flash, leap, hop, or mini.jump
 
-→ **[Presets Guide](Presets.md)**: See all 140+ built-in keybindings
+→ **[Presets Guide](Presets.md)**: See all 175+ built-in keybindings
 
 → **[Build Your Own](Building-Custom-Motions.md)**: Create your first custom motion

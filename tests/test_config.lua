@@ -343,4 +343,58 @@ T["top level"]["errors on non-table config"] = function()
 	end)
 end
 
+-- =============================================================================
+-- multi_select validation
+-- =============================================================================
+
+T["multi_select"] = MiniTest.new_set()
+
+T["multi_select"]["defaults to disabled"] = function()
+	local config = get_config()
+	local result = config.validate({})
+	expect.equality(type(result.multi_select), "table")
+	expect.equality(result.multi_select.enabled, false)
+	expect.equality(result.multi_select.unlimited_on_zero, false)
+end
+
+T["multi_select"]["accepts valid config"] = function()
+	local config = get_config()
+	local result = config.validate({ multi_select = { enabled = true, unlimited_on_zero = true } })
+	expect.equality(result.multi_select.enabled, true)
+	expect.equality(result.multi_select.unlimited_on_zero, true)
+end
+
+T["multi_select"]["falls back to defaults on non-table"] = function()
+	local config = get_config()
+	local result = config.validate({ multi_select = "invalid" })
+	expect.equality(result.multi_select.enabled, false)
+	expect.equality(result.multi_select.unlimited_on_zero, false)
+end
+
+T["multi_select"]["fills missing fields with defaults"] = function()
+	local config = get_config()
+	local result = config.validate({ multi_select = { enabled = true } })
+	expect.equality(result.multi_select.enabled, true)
+	expect.equality(result.multi_select.unlimited_on_zero, false)
+end
+
+T["multi_select"]["invalid boolean types fall back to default"] = function()
+	local config = get_config()
+	local result = config.validate({ multi_select = { enabled = "yes", unlimited_on_zero = 1 } })
+	expect.equality(result.multi_select.enabled, false)
+	expect.equality(result.multi_select.unlimited_on_zero, false)
+end
+
+-- =============================================================================
+-- expansion_keys includes multi_select default
+-- =============================================================================
+
+T["expansion_keys_multi_select"] = MiniTest.new_set()
+
+T["expansion_keys_multi_select"]["default includes * = multi_select"] = function()
+	local config = get_config()
+	local result = config.validate({})
+	expect.equality(result.expansion_keys["*"], "multi_select")
+end
+
 return T

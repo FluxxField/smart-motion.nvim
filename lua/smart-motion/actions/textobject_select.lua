@@ -1,9 +1,11 @@
 local log = require("smart-motion.core.log")
 
+local TARGET_TYPES = require("smart-motion.consts").TARGET_TYPES
+
 ---@type SmartMotionActionModuleEntry
 local M = {}
 
---- Sets a charwise visual selection spanning the target's range.
+--- Sets a visual selection spanning the target's range, of whole lines when that is what the target is.
 --- Works in both visual mode (replaces selection) and operator-pending mode
 --- (the pending operator applies to the visual selection).
 ---@param ctx SmartMotionContext
@@ -20,6 +22,13 @@ function M.run(ctx, cfg, motion_state)
 	local mode = vim.fn.mode(true)
 	if mode:find("[vV\22]") then
 		vim.cmd("normal! \27")
+	end
+
+	if target.type == TARGET_TYPES.LINES then
+		vim.api.nvim_win_set_cursor(ctx.winid or 0, { sr + 1, sc })
+		vim.cmd("normal! V")
+		vim.api.nvim_win_set_cursor(ctx.winid or 0, { er + 1, 0 })
+		return
 	end
 
 	-- Set charwise visual selection

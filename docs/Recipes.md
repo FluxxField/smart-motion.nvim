@@ -2,7 +2,7 @@
 
 Every motion in SmartMotion flows through the same pipeline:
 
-**Collector -> Extractor -> Filter -> Visualizer -> Action**
+**Collector -> Extractor -> Filter -> Visualizer -> Selection -> Action**
 
 Each stage is a swappable module. By changing one part, you get a completely different motion. This guide teaches you to think in pipeline terms so you can build exactly the motion you want.
 
@@ -15,14 +15,14 @@ Let's start with `w` (jump to the next word) and transform it, one piece at a ti
 ### Starting point: forward word jump
 
 ```lua
-require("smart-motion").register_motion("gw", {
+require("smart-motion").motions.register("gw", {
     collector = "lines",
     extractor = "words",
     filter = "filter_words_after_cursor",
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Jump to Word after cursor",
     },
@@ -34,14 +34,14 @@ This collects visible lines, extracts word boundaries, filters to only those aft
 ### Step 1: Swap the filter -- you just built `b`
 
 ```lua
-require("smart-motion").register_motion("gb", {
+require("smart-motion").motions.register("gb", {
     collector = "lines",
     extractor = "words",
     filter = "filter_words_before_cursor",  -- <- changed
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Jump to Word before cursor",
     },
@@ -53,14 +53,14 @@ One filter change. Everything else is identical. Forward became backward.
 ### Step 2: Swap the filter again -- bidirectional
 
 ```lua
-require("smart-motion").register_motion("gw", {
+require("smart-motion").motions.register("gw", {
     collector = "lines",
     extractor = "words",
     filter = "filter_words_around_cursor",  -- <- changed
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Jump to Word in either direction",
     },
@@ -72,14 +72,14 @@ Now labels appear on words both above and below the cursor.
 ### Step 3: Swap the extractor -- you just built `j`
 
 ```lua
-require("smart-motion").register_motion("gj", {
+require("smart-motion").motions.register("gj", {
     collector = "lines",
     extractor = "lines",                     -- <- changed
     filter = "filter_lines_after_cursor",    -- <- changed
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Jump to Line after cursor",
     },
@@ -91,7 +91,7 @@ Swap `words` for `lines` in the extractor, match the filter to line-based, and y
 ### Step 4: Swap the action -- now it deletes
 
 ```lua
-require("smart-motion").register_motion("gd", {
+require("smart-motion").motions.register("gd", {
     collector = "lines",
     extractor = "words",
     filter = "filter_words_after_cursor",
@@ -100,17 +100,17 @@ require("smart-motion").register_motion("gd", {
     map = true,
     modes = { "n" },
     metadata = {
-        label = "Delete to Word",
+        label = "Delete Word",
     },
 })
 ```
 
-Same targets, same labels. But instead of jumping, it deletes from cursor to the selected word.
+Same targets, same labels. But instead of jumping, it deletes the selected word.
 
 ### Step 5: Swap the extractor to live search -- search-and-destroy
 
 ```lua
-require("smart-motion").register_motion("gx", {
+require("smart-motion").motions.register("gx", {
     collector = "lines",
     extractor = "live_search",               -- <- changed
     filter = "filter_visible",               -- <- changed
@@ -129,7 +129,7 @@ Type characters to narrow down matches, then pick a label to delete from cursor 
 ### Step 6: Add multi-window -- cross-window search-and-destroy
 
 ```lua
-require("smart-motion").register_motion("gx", {
+require("smart-motion").motions.register("gx", {
     collector = "lines",
     extractor = "live_search",
     filter = "filter_visible",
@@ -139,14 +139,14 @@ require("smart-motion").register_motion("gx", {
     modes = { "n" },
     metadata = {
         label = "Cross-window Search and Delete",
-        motion_state = {
-            multi_window = true,             -- <- added
-        },
+    },
+    options = {
+        multi_window = true,             -- <- added
     },
 })
 ```
 
-One metadata flag. Now targets appear across every visible window.
+One option. Now targets appear across every visible window.
 
 ### The takeaway
 
@@ -178,19 +178,19 @@ require("smart-motion").setup({
 
 This keeps the default `w` config but overrides its filter to be bidirectional. You only specify what changes.
 
-### Option 2: register_motion (full control)
+### Option 2: motions.register (full control)
 
-Use `register_motion` after setup for completely custom motions:
+Use `motions.register` after setup for completely custom motions:
 
 ```lua
-require("smart-motion").register_motion("gw", {
+require("smart-motion").motions.register("gw", {
     collector = "lines",
     extractor = "words",
     filter = "filter_words_around_cursor",
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Bidirectional Word Jump",
     },
@@ -209,8 +209,8 @@ Extractors determine *what kind of targets* appear.
 
 | Name | What it finds |
 |------|---------------|
-| `words` | Word boundaries matching native vim `w` — keyword sequences and punctuation sequences (respects `word_pattern` metadata) |
-| `lines` | Line starts (non-blank lines) |
+| `words` | Word boundaries matching native vim `w`: keyword sequences and punctuation sequences (respects the `word_pattern` option) |
+| `lines` | Line starts (first non-blank character, blank lines included) |
 | `text_search_1_char` | Matches after typing 1 character |
 | `text_search_2_char` | Matches after typing 2 characters (inclusive) |
 | `text_search_2_char_until` | Matches after typing 2 characters (exclusive/till) |
@@ -234,7 +234,7 @@ Filters determine *which targets survive* to be labeled.
 | `filter_words_on_cursor_line_before_cursor` | Words on the current line, before cursor |
 | `filter_cursor_line_only` | All words on the current line |
 | `filter_visible` | Everything in the visible viewport |
-| `first_target` | Only the single closest target |
+| `first_target` | Only the first target collected, used at once. Not the closest one |
 
 ### Visualizers
 
@@ -244,6 +244,7 @@ Visualizers determine *where the label appears* on each target.
 |------|-----------------|
 | `hint_start` | At the start of the target text |
 | `hint_end` | At the end of the target text |
+| `hint_before` | Inserted before the target text |
 
 ### Actions
 
@@ -253,11 +254,11 @@ Actions determine *what happens* when you pick a target.
 |------|-------------|
 | `jump` | Moves cursor to the target |
 | `jump_centered` | Moves cursor to the target and centers the screen |
-| `delete` | Deletes from cursor to the target |
-| `yank` | Yanks from cursor to the target |
+| `delete` | Deletes the target (with a search extractor: from the cursor to it) |
+| `yank` | Yanks the target (with a search extractor: from the cursor to it) |
 | `remote_delete` | Deletes the target word/line without moving cursor |
 | `yank_jump` | Yanks the target word/line without moving cursor |
-| `merge({ "jump", "yank" })` | Runs multiple actions in sequence (e.g., jump then yank) |
+| A merged action | Runs several actions in order, see [Combining Actions](Building-Custom-Motions.md#combining-actions) |
 
 ### Collectors
 
@@ -268,6 +269,9 @@ Collectors determine *where targets come from*.
 | `lines` | Visible buffer lines (default for most motions) |
 | `treesitter` | Treesitter AST nodes |
 | `patterns` | Vim regex matches against buffer lines |
+| `indents` | Blocks of indented lines |
+| `key_values` | Keys or values of assignments, settings and table fields (treesitter + line fallback) |
+| `buffer` | The whole buffer as one target |
 | `diagnostics` | LSP diagnostics |
 | `git_hunks` | Git changed regions |
 | `quickfix` | Quickfix or location list entries |
@@ -279,7 +283,7 @@ Collectors determine *where targets come from*.
 
 ### Make f single-char
 
-By default, `f` requires 2 characters (like vim-sneak). To make it behave like native `f` with just 1 character:
+By default, `f` reads 2 characters (like vim-sneak), or 1 if you pause. To make it behave like native `f` with just 1 character:
 
 ```lua
 presets = {
@@ -358,21 +362,17 @@ presets = {
     search = {
         f = {
             filter = "filter_words_after_cursor",
-            metadata = {
-                motion_state = { multi_window = true },
-            },
+            options = { multi_window = true },
         },
         F = {
             filter = "filter_words_before_cursor",
-            metadata = {
-                motion_state = { multi_window = true },
-            },
+            options = { multi_window = true },
         },
     },
 }
 ```
 
-**What changed:** The filter was expanded beyond the current line, and `multi_window = true` was added to metadata so the collector gathers targets from every visible window.
+**What changed:** The filter was expanded beyond the current line, and `multi_window = true` was added to `options` so the collector gathers targets from every visible window.
 
 ### Make t inclusive
 
@@ -401,24 +401,20 @@ Override the word pattern to match camelCase segments, individual number groups,
 presets = {
     words = {
         w = {
-            metadata = {
-                motion_state = {
-                    word_pattern = [[\v(\u\l+|\l+|\u+|\d+)]],
-                },
+            options = {
+                word_pattern = require("smart-motion.consts").SUBWORD_PATTERN,
             },
         },
         b = {
-            metadata = {
-                motion_state = {
-                    word_pattern = [[\v(\u\l+|\l+|\u+|\d+)]],
-                },
+            options = {
+                word_pattern = require("smart-motion.consts").SUBWORD_PATTERN,
             },
         },
     },
 }
 ```
 
-**What changed:** The `motion_state.word_pattern` metadata tells the `words` extractor to use a custom regex instead of the default (`\k\+\|\%(\k\@!\S\)\+` — keyword sequences or punctuation sequences). This pattern splits `camelCaseWord` into `camel`, `Case`, and `Word` as separate targets.
+**What changed:** The `word_pattern` option tells the `words` extractor to use a custom regex instead of the default (`\k\+\|\%(\k\@!\S\)\+`: keyword sequences or punctuation sequences). This pattern splits `camelCaseWord` into `camel`, `Case`, and `Word` as separate targets.
 
 ### Bidirectional words
 
@@ -443,9 +439,7 @@ presets = {
     words = {
         w = {
             filter = "filter_visible",
-            metadata = {
-                motion_state = { multi_window = true },
-            },
+            options = { multi_window = true },
         },
     },
 }
@@ -455,7 +449,7 @@ presets = {
 
 ### Jump to word ends
 
-Show labels at the end of each word instead of the start (like `e` but for any direction):
+Show labels at the end of each word instead of the start (like `e`):
 
 ```lua
 presets = {
@@ -479,15 +473,13 @@ By default, `s` searches across all visible windows. To restrict it to the curre
 presets = {
     search = {
         s = {
-            metadata = {
-                motion_state = { multi_window = false },
-            },
+            options = { multi_window = false },
         },
     },
 }
 ```
 
-**What changed:** Setting `multi_window = false` in metadata overrides the default `true`, limiting the search to the current window.
+**What changed:** Setting `multi_window = false` in `options` overrides the default `true`, limiting the search to the current window.
 
 ### Make s line-constrained
 
@@ -498,9 +490,7 @@ presets = {
     search = {
         s = {
             filter = "filter_words_on_cursor_line_after_cursor",
-            metadata = {
-                motion_state = { multi_window = false },
-            },
+            options = { multi_window = false },
         },
     },
 }
@@ -583,7 +573,7 @@ Swap the action from `jump` to `jump_centered`:
 
 ```lua
 -- Example: a custom motion that centers after jumping
-require("smart-motion").register_motion("gw", {
+require("smart-motion").motions.register("gw", {
     collector = "lines",
     extractor = "words",
     filter = "filter_words_after_cursor",
@@ -599,18 +589,18 @@ require("smart-motion").register_motion("gw", {
 
 ### Make any motion auto-jump to the closest target
 
-Use the `first_target` filter to skip label selection entirely and jump to the nearest match:
+Use the `select_first` selection to skip labels entirely and jump to the nearest target:
 
 ```lua
 -- Example: auto-jump to the next word
 presets = {
     words = {
-        w = { filter = "first_target" },
+        w = { selection = "select_first" },
     },
 }
 ```
 
-**What changed:** The `first_target` filter keeps only the single closest target, so the action executes immediately without showing labels. This turns a labeled motion into an instant one.
+**What changed:** `selection` decides which target is picked. `select_first` takes the nearest one in the motion's direction, so the action runs immediately without showing labels. This turns a labeled motion into an instant one.
 
 ### Customize label keys for a motion
 

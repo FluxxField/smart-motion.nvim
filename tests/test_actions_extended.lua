@@ -347,6 +347,7 @@ T["change"]["deletes text from buffer"] = function()
 	}
 
 	require("smart-motion.actions.change").run(ctx, cfg, ms)
+	vim.api.nvim_feedkeys("", "x", false) -- let Vim process the `c`
 
 	local lines = helpers.get_buf_lines()
 	-- "world" should be deleted

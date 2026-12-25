@@ -22,6 +22,7 @@ local filter_entries = {
 		metadata = {
 			label = "Visible Only",
 			description = "Filters to targets visible in the current window.",
+			motion_state = { scope = "visible" },
 		},
 	},
 	filter_cursor_line_only = {
@@ -29,6 +30,7 @@ local filter_entries = {
 		metadata = {
 			label = "Cursor Line Only",
 			description = "Filters targets to the ones only on the cursor line",
+			motion_state = { scope = "cursor_line" },
 		},
 	},
 	filter_lines_after_cursor = {
@@ -42,6 +44,7 @@ local filter_entries = {
 			merged = true,
 			module_names = { "filter_visible", "filter_lines_after_cursor" },
 			motion_state = {
+				scope = "visible",
 				direction = DIRECTION.AFTER_CURSOR,
 			},
 		},
@@ -57,6 +60,7 @@ local filter_entries = {
 			merged = true,
 			module_names = { "filter_visible", "filter_lines_before_cursor" },
 			motion_state = {
+				scope = "visible",
 				direction = DIRECTION.BEFORE_CURSOR,
 			},
 		},
@@ -72,6 +76,7 @@ local filter_entries = {
 			merged = true,
 			module_names = { "filter_visible", "filter_words_after_cursor" },
 			motion_state = {
+				scope = "visible",
 				direction = DIRECTION.AFTER_CURSOR,
 			},
 		},
@@ -87,6 +92,7 @@ local filter_entries = {
 			merged = true,
 			module_names = { "filter_visible", "filter_words_before_cursor" },
 			motion_state = {
+				scope = "visible",
 				direction = DIRECTION.BEFORE_CURSOR,
 			},
 		},
@@ -102,6 +108,7 @@ local filter_entries = {
 			merged = true,
 			module_names = { "filter_visible", "filter_words_around_cursor" },
 			motion_state = {
+				scope = "visible",
 				direction = DIRECTION.BOTH,
 			},
 		},
@@ -117,6 +124,7 @@ local filter_entries = {
 			merged = true,
 			module_names = { "filter_visible", "filter_lines_around_cursor" },
 			motion_state = {
+				scope = "visible",
 				direction = DIRECTION.BOTH,
 			},
 		},
@@ -132,6 +140,7 @@ local filter_entries = {
 			merged = true,
 			module_names = { "filter_words", "cursor_line_only", "after_cursor" },
 			motion_state = {
+				scope = "cursor_line",
 				direction = DIRECTION.AFTER_CURSOR,
 			},
 		},
@@ -147,6 +156,7 @@ local filter_entries = {
 			merged = true,
 			module_names = { "filter_words", "cursor_line_only", "before_cursor" },
 			motion_state = {
+				scope = "cursor_line",
 				direction = DIRECTION.BEFORE_CURSOR,
 			},
 		},

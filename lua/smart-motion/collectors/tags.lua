@@ -137,7 +137,7 @@ function M.run()
 				local root = trees[1]:root()
 				if not root:has_error() then
 					ts_results = {}
-					M._collect_ts_tags(root, bufnr, start_line, end_line, ts_results)
+					M._collect_ts_tags(root, bufnr, start_line, end_line, ts_results, ctx.cursor_line)
 				end
 			end
 		end
@@ -157,7 +157,8 @@ end
 --- @param start_line integer
 --- @param end_line integer
 --- @param results table[]
-function M._collect_ts_tags(node, bufnr, start_line, end_line, results)
+--- @param cursor_line? integer Tags around this line count when they are partly outside the range
+function M._collect_ts_tags(node, bufnr, start_line, end_line, results, cursor_line)
 	local node_type = node:type()
 
 	-- HTML element, JSX element, etc.
@@ -182,7 +183,8 @@ function M._collect_ts_tags(node, bufnr, start_line, end_line, results)
 			local osr, osc, oer, oec = open_tag:range()
 			local csr, csc, cer, cec = close_tag:range()
 
-			if osr >= start_line and cer <= end_line then
+			local is_around_cursor = cursor_line and osr <= cursor_line and cer >= cursor_line
+			if is_around_cursor or (osr >= start_line and cer <= end_line) then
 				-- Extract tag name from the opening tag
 				local tag_name = nil
 				for child in open_tag:iter_children() do
@@ -220,7 +222,10 @@ function M._collect_ts_tags(node, bufnr, start_line, end_line, results)
 
 	-- Recurse into children
 	for child in node:iter_children() do
-		M._collect_ts_tags(child, bufnr, start_line, end_line, results)
+		local first_row, _, last_row = child:range()
+		if last_row >= start_line and first_row <= end_line then
+			M._collect_ts_tags(child, bufnr, start_line, end_line, results, cursor_line)
+		end
 	end
 end
 

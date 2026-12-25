@@ -2,6 +2,7 @@
 --- Labels update incrementally as the user types, then wait for selection after Enter.
 local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
+local matches = require("smart-motion.utils.matches")
 
 local M = {}
 
@@ -165,10 +166,8 @@ function M._render_preview(pattern)
 		return
 	end
 
-	local motion_state = state.create_motion_state()
-	motion_state.multi_window = true
+	local motion_state = state.create_motion_state({ multi_window = true })
 	motion_state.jump_targets = targets
-	motion_state.jump_target_count = #targets
 	motion_state.is_searching_mode = true
 	motion_state.search_text = pattern
 	state.finalize_motion_state(ctx, M._cfg, motion_state)
@@ -203,19 +202,8 @@ function M._find_matches(pattern, ctx)
 
 		for i, line_text in ipairs(lines) do
 			local line_number = top_line + i - 1
-			local col = 0
 
-			while true do
-				local ok, match_data = pcall(vim.fn.matchstrpos, line_text, pattern, col)
-				if not ok then
-					break
-				end
-
-				local match, start_col, end_col = match_data[1], match_data[2], match_data[3]
-				if start_col == -1 then
-					break
-				end
-
+			for match, start_col, end_col in matches(line_text, pattern) do
 				table.insert(targets, {
 					text = match,
 					start_pos = { row = line_number, col = start_col },
@@ -223,8 +211,6 @@ function M._find_matches(pattern, ctx)
 					type = "search",
 					metadata = { bufnr = bufnr, winid = winid },
 				})
-
-				col = end_col + 1
 			end
 		end
 
@@ -252,8 +238,7 @@ function M._show_labels(pattern)
 	if not ctx or not motion_state or M._pattern ~= pattern then
 		-- Recreate if state is stale or pattern changed
 		ctx = context.get()
-		motion_state = state.create_motion_state()
-		motion_state.multi_window = true
+		motion_state = state.create_motion_state({ multi_window = true })
 
 		local targets = M._find_matches(pattern, ctx)
 		if #targets == 0 then
@@ -263,7 +248,6 @@ function M._show_labels(pattern)
 		end
 
 		motion_state.jump_targets = targets
-		motion_state.jump_target_count = #targets
 		state.finalize_motion_state(ctx, cfg, motion_state)
 
 		-- Render labels (only if we recreated state)

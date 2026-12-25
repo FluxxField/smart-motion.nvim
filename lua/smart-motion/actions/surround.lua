@@ -4,6 +4,9 @@ local consts = require("smart-motion.consts")
 local highlight_mod = require("smart-motion.core.highlight")
 local log = require("smart-motion.core.log")
 
+-- Not the namespace of the labels, because those are cleared when the motion ends
+local TAG_NS = vim.api.nvim_create_namespace("smart_motion_tag_sync")
+
 ---@type SmartMotionActionModuleEntry
 local M = {}
 
@@ -42,9 +45,6 @@ local function _delete_delimiters(ctx, motion_state)
 		end
 	end
 
-	-- Join both edits into one undo step (pcall: may fail after undo)
-	pcall(vim.cmd, "undojoin")
-
 	-- Delete close delimiter first (preserves open positions)
 	vim.api.nvim_buf_set_text(
 		bufnr,
@@ -55,8 +55,6 @@ local function _delete_delimiters(ctx, motion_state)
 		{ "" }
 	)
 
-	vim.cmd("undojoin")
-
 	-- Delete open delimiter
 	vim.api.nvim_buf_set_text(
 		bufnr,
@@ -66,6 +64,9 @@ local function _delete_delimiters(ctx, motion_state)
 		open_end_col,
 		{ "" }
 	)
+
+	-- For gzp
+	pair_defs.last_removed = { open = meta.pair_open, close = meta.pair_close, pad = false }
 
 	log.debug(string.format(
 		"surround delete: removed '%s' at %d:%d and '%s' at %d:%d",
@@ -99,8 +100,8 @@ local function _yank_delimiters(ctx, motion_state)
 		"y"
 	)
 
-	-- Store pair for paste surround
-	vim.g.smart_motion_surround_pair = text
+	-- For gzp
+	pair_defs.last_removed = { open = meta.pair_open, close = meta.pair_close, pad = false }
 
 	log.debug(string.format("surround yank: yanked '%s'", text))
 end
@@ -152,32 +153,13 @@ local function _change_delimiters(ctx, cfg, motion_state)
 	local hl_ids = _highlight_delimiters(bufnr, meta.open_pos, meta.close_pos)
 
 	-- Prompt for replacement character
-	local ok, raw = pcall(vim.fn.getchar)
+	local new_pair = pair_defs.ask(motion_state)
 
 	-- Clean up highlights regardless of outcome
 	_clear_delimiter_highlights(bufnr, hl_ids)
 
-	if not ok then
-		return
-	end
-	local char = type(raw) == "number" and vim.fn.nr2char(raw) or raw
-	if char == "\027" then
-		return
-	end -- ESC cancels
-
-	local new_pair = pair_defs.get_pair(char)
 	if not new_pair then
-		log.debug("surround change: invalid pair character '" .. char .. "'")
 		return
-	end
-
-	-- Special pairs (tag, function) need a name prompt
-	if new_pair.special then
-		local name = vim.fn.input(new_pair.prompt)
-		new_pair = pair_defs.build_special_pair(new_pair.special, name)
-		if not new_pair then
-			return
-		end
 	end
 
 	local open_pos = meta.open_pos
@@ -188,8 +170,7 @@ local function _change_delimiters(ctx, cfg, motion_state)
 	local strip_padding = source_info and not source_info.special and source_info.pad
 
 	-- New replacement text (opening char of replacement adds padding)
-	local open_text = new_pair.pad and (new_pair.open .. " ") or new_pair.open
-	local close_text = new_pair.pad and (" " .. new_pair.close) or new_pair.close
+	local open_text, close_text = pair_defs.texts(new_pair)
 
 	-- Compute close replace range (optionally strip leading space from old delimiter)
 	local close_start_row, close_start_col = close_pos.start.row, close_pos.start.col
@@ -209,9 +190,6 @@ local function _change_delimiters(ctx, cfg, motion_state)
 		end
 	end
 
-	-- Join both edits into one undo step (pcall: may fail after undo)
-	pcall(vim.cmd, "undojoin")
-
 	-- Replace close delimiter first (preserves open positions)
 	vim.api.nvim_buf_set_text(
 		bufnr,
@@ -221,8 +199,6 @@ local function _change_delimiters(ctx, cfg, motion_state)
 		close_pos["end"].col,
 		{ close_text }
 	)
-
-	vim.cmd("undojoin")
 
 	-- Replace open delimiter
 	vim.api.nvim_buf_set_text(
@@ -243,6 +219,30 @@ local function _change_delimiters(ctx, cfg, motion_state)
 	))
 end
 
+--- Go on in insert mode, where one undo takes back what was deleted and what is typed.
+--- @param bufnr number
+local function start_insert(bufnr)
+	local augroup = vim.api.nvim_create_augroup("SmartMotionInsertUndo", { clear = true })
+	-- Vim starts a new undo step for the first character, so join it from there
+	vim.api.nvim_create_autocmd("InsertCharPre", {
+		group = augroup,
+		buffer = bufnr,
+		once = true,
+		callback = function()
+			pcall(vim.cmd, "undojoin")
+		end,
+	})
+	vim.api.nvim_create_autocmd("InsertLeave", {
+		group = augroup,
+		buffer = bufnr,
+		once = true,
+		callback = function()
+			vim.api.nvim_del_augroup_by_id(augroup)
+		end,
+	})
+	vim.cmd("startinsert")
+end
+
 --- Changes a function call name: deletes the name, keeps parens, enters insert mode.
 --- @param ctx SmartMotionContext
 --- @param cfg SmartMotionConfig
@@ -260,8 +260,6 @@ local function _change_function_name(ctx, cfg, motion_state)
 	-- Clear hint labels
 	highlight_mod.clear(ctx, cfg, motion_state)
 
-	pcall(vim.cmd, "undojoin")
-
 	-- Delete the function name (keep the paren)
 	vim.api.nvim_buf_set_text(
 		bufnr,
@@ -274,7 +272,7 @@ local function _change_function_name(ctx, cfg, motion_state)
 
 	-- Position cursor at where the name was and enter insert mode
 	vim.api.nvim_win_set_cursor(winid, { open_pos.start.row + 1, open_pos.start.col })
-	vim.cmd("startinsert")
+	start_insert(bufnr)
 
 	log.debug("surround change function: removed name, entering insert mode")
 end
@@ -297,8 +295,6 @@ local function _change_tag_name(ctx, cfg, motion_state)
 	-- Clear hint labels
 	highlight_mod.clear(ctx, cfg, motion_state)
 
-	pcall(vim.cmd, "undojoin")
-
 	local open_row = open_pos.start.row
 	local open_name_start = open_pos.start.col + 1 -- after "<"
 	local open_name_end = open_name_start + #old_name
@@ -309,104 +305,152 @@ local function _change_tag_name(ctx, cfg, motion_state)
 	local close_name_end = close_name_start + #old_name
 	vim.api.nvim_buf_set_text(bufnr, close_row, close_name_start, close_row, close_name_end, { "" })
 
-	vim.cmd("undojoin")
-
 	-- Delete open tag name
 	vim.api.nvim_buf_set_text(bufnr, open_row, open_name_start, open_row, open_name_end, { "" })
 
-	-- Track what we've synced so far
-	local last_synced_name = ""
-
-	--- Find the close tag "</>" name insertion point by scanning the actual line.
-	--- Returns the column right after "</" where the name should go.
-	local function find_close_name_col()
-		local close_line = vim.api.nvim_buf_get_lines(bufnr, close_row, close_row + 1, false)[1]
-		if not close_line then
-			return nil
-		end
-		-- Find "</" followed by the current synced name (or empty)
-		local pattern = "</" .. vim.pesc(last_synced_name)
-		local s = close_line:find(pattern, 1, true)
-		if s then
-			return s - 1 + 2 -- 0-indexed, after "</"
-		end
-		return nil
+	-- Marks keep both names, also when they are on the same line
+	local function mark_name(row, col)
+		local from = vim.api.nvim_buf_set_extmark(bufnr, TAG_NS, row, col, { right_gravity = false })
+		local to = vim.api.nvim_buf_set_extmark(bufnr, TAG_NS, row, col, {
+			virt_text = row ~= open_row and { { "|", "SmartMotionSelected" } } or nil,
+			virt_text_pos = "inline",
+		})
+		return from, to
 	end
 
-	-- Highlight the close tag
-	local init_col = find_close_name_col()
-	local close_hl_id = nil
-	if init_col then
-		close_hl_id = vim.api.nvim_buf_set_extmark(bufnr, consts.ns_id, close_row, init_col, {
-			virt_text = { { "|", "SmartMotionSelected" } },
-			virt_text_pos = "inline",
+	local function mark_pos(id)
+		return unpack(vim.api.nvim_buf_get_extmark_by_id(bufnr, TAG_NS, id, {}))
+	end
+
+	-- Deleting the open name moved the close tag when it is on the same line
+	close_name_start = close_name_start - (close_row == open_row and #old_name or 0)
+	local open_from = mark_name(open_row, open_name_start)
+	local close_from, close_to = mark_name(close_row, close_name_start)
+	local highlight_id
+	local synced = ""
+
+	--- Copy the name in the open tag to the close tag.
+	local function sync()
+		local row, col = mark_pos(open_from)
+		local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ""
+		local name = line:sub(col + 1):match("^([%w_%-%.%:]*)")
+		if name == synced then
+			return
+		end
+
+		local from_row, from_col = mark_pos(close_from)
+		local to_row, to_col = mark_pos(close_to)
+		pcall(vim.cmd, "undojoin")
+		vim.api.nvim_buf_set_text(bufnr, from_row, from_col, to_row, to_col, { name })
+		synced = name
+
+		highlight_id = vim.api.nvim_buf_set_extmark(bufnr, TAG_NS, from_row, from_col, {
+			id = highlight_id,
+			end_col = from_col + #name,
+			hl_group = "SmartMotionSelected",
 		})
 	end
 
-	-- Set up live sync: mirror every keystroke to the close tag
 	local augroup = vim.api.nvim_create_augroup("SmartMotionTagSync", { clear = true })
-
 	vim.api.nvim_create_autocmd({ "TextChangedI", "TextChangedP" }, {
 		group = augroup,
 		buffer = bufnr,
-		callback = function()
-			-- Read current name from opening tag
-			local line = vim.api.nvim_buf_get_lines(bufnr, open_row, open_row + 1, false)[1]
-			if not line then
-				return
-			end
-
-			local after_bracket = line:sub(open_name_start + 1)
-			local new_name = after_bracket:match("^([%w_%-%.%:]*)") or ""
-
-			if new_name == last_synced_name then
-				return
-			end
-
-			-- Find where the close tag name currently is
-			local col = find_close_name_col()
-			if not col then
-				return
-			end
-
-			local close_current_end = col + #last_synced_name
-
-			pcall(vim.cmd, "undojoin")
-			pcall(vim.api.nvim_buf_set_text,
-				bufnr, close_row, col, close_row, close_current_end, { new_name })
-
-			last_synced_name = new_name
-
-			-- Update highlight on the close tag name
-			if close_hl_id then
-				pcall(vim.api.nvim_buf_del_extmark, bufnr, consts.ns_id, close_hl_id)
-			end
-			local new_col = find_close_name_col()
-			if new_col then
-				close_hl_id = vim.api.nvim_buf_set_extmark(bufnr, consts.ns_id, close_row, new_col, {
-					end_row = close_row,
-					end_col = new_col + #new_name,
-					hl_group = "SmartMotionSelected",
-				})
-			end
-		end,
+		callback = sync,
 	})
-
-	-- Clean up on InsertLeave
 	vim.api.nvim_create_autocmd("InsertLeave", {
 		group = augroup,
 		buffer = bufnr,
 		once = true,
 		callback = function()
+			-- Vim skips TextChangedI for keys that come in fast
+			sync()
 			vim.api.nvim_del_augroup_by_id(augroup)
-			pcall(vim.api.nvim_buf_del_extmark, bufnr, consts.ns_id, close_hl_id)
-			log.debug(string.format("surround change tag: '%s' → '%s'", old_name, last_synced_name))
+			vim.api.nvim_buf_clear_namespace(bufnr, TAG_NS, 0, -1)
+			log.debug(string.format("surround change tag: '%s' → '%s'", old_name, synced))
 		end,
 	})
 
 	-- Position cursor and enter insert mode
 	vim.api.nvim_win_set_cursor(winid, { open_row + 1, open_name_start })
-	vim.cmd("startinsert")
+	start_insert(bufnr)
+end
+
+--- Multi-target delete: iterate targets in reverse, delete each pair.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+---@param targets table[]
+local function _multi_delete_delimiters(ctx, motion_state, targets)
+	for _, target in ipairs(targets) do
+		local saved = motion_state.selected_jump_target
+		motion_state.selected_jump_target = target
+		_delete_delimiters(ctx, motion_state)
+		motion_state.selected_jump_target = saved
+	end
+	log.debug(string.format("surround multi-delete: removed %d pairs", #targets))
+end
+
+--- Multi-target change: prompt once, then change all pairs in reverse.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@param motion_state SmartMotionMotionState
+---@param targets table[]
+local function _multi_change_delimiters(ctx, cfg, motion_state, targets)
+	-- Clear hint labels
+	highlight_mod.clear(ctx, cfg, motion_state)
+
+	-- Prompt for replacement character (once)
+	local new_pair = pair_defs.ask(motion_state)
+	if not new_pair then
+		return
+	end
+
+	local open_text, close_text = pair_defs.texts(new_pair)
+
+	local source_info = motion_state.motion_key and pair_defs.get_pair(motion_state.motion_key)
+	local strip_padding = source_info and not source_info.special and source_info.pad
+
+	for _, target in ipairs(targets) do
+		local meta = target.metadata
+		local bufnr = meta.bufnr
+		local open_pos = meta.open_pos
+		local close_pos = meta.close_pos
+
+		-- Compute close replace range
+		local close_start_row, close_start_col = close_pos.start.row, close_pos.start.col
+		if strip_padding and close_start_col > 0 then
+			local line = vim.api.nvim_buf_get_lines(bufnr, close_start_row, close_start_row + 1, false)[1]
+			if line and line:sub(close_start_col, close_start_col) == " " then
+				close_start_col = close_start_col - 1
+			end
+		end
+
+		-- Compute open replace range
+		local open_end_row, open_end_col = open_pos["end"].row, open_pos["end"].col
+		if strip_padding then
+			local line = vim.api.nvim_buf_get_lines(bufnr, open_end_row, open_end_row + 1, false)[1]
+			if line and line:sub(open_end_col + 1, open_end_col + 1) == " " then
+				open_end_col = open_end_col + 1
+			end
+		end
+
+		-- Replace close first
+		vim.api.nvim_buf_set_text(
+			bufnr,
+			close_start_row, close_start_col,
+			close_pos["end"].row, close_pos["end"].col,
+			{ close_text }
+		)
+		-- Replace open
+		vim.api.nvim_buf_set_text(
+			bufnr,
+			open_pos.start.row, open_pos.start.col,
+			open_end_row, open_end_col,
+			{ open_text }
+		)
+	end
+
+	log.debug(string.format("surround multi-change: changed %d pairs to '%s%s'",
+		#targets, new_pair.open, new_pair.close))
 end
 
 --- Dispatching action for surround operations.
@@ -417,6 +461,20 @@ end
 function M.run(ctx, cfg, motion_state)
 	local action_key = motion_state.motion.action_key
 	local meta = motion_state.selected_jump_target and motion_state.selected_jump_target.metadata
+
+	-- Multi-target surround (from expansion-based multi-select)
+	local targets = motion_state.selected_jump_targets
+	if targets and #targets > 0 then
+		-- Tag/function name changes are single-target only (too interactive)
+		if action_key == "d" then
+			_multi_delete_delimiters(ctx, motion_state, targets)
+		elseif action_key == "c" then
+			_multi_change_delimiters(ctx, cfg, motion_state, targets)
+		else
+			log.debug("surround multi: unsupported action_key '" .. tostring(action_key) .. "'")
+		end
+		return
+	end
 
 	-- Tag special handling
 	if meta and meta.tag_name then

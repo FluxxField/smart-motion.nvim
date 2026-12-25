@@ -1,4 +1,6 @@
-local log = require("smart-motion.core.log")
+--- How a module says what the engine should do next: return one of consts.EXIT_TYPE.
+--- Throwing it with M.throw works too, from anywhere inside a collector, extractor, filter or visualizer.
+local consts = require("smart-motion.consts")
 
 local M = {}
 
@@ -20,10 +22,23 @@ function M.wrap(fn)
 	if not ok and type(result) == "table" and result[EXIT_FLAG] then
 		return result.exit_type
 	elseif not ok then
-		error(result)
+		error(result, 0)
 	end
 
 	return nil
+end
+
+--- What a module said to do next, by returning or by throwing it. Other return values mean nothing.
+---@param fn fun(): any
+---@return string? next_step
+function M.step_from(fn)
+	local returned
+	local thrown = M.wrap(function()
+		returned = fn()
+	end)
+	local next_step = thrown or returned
+
+	return vim.tbl_contains(vim.tbl_values(consts.EXIT_TYPE), next_step) and next_step or nil
 end
 
 --- Wraps a pcall or coroutine.resume-style result
@@ -32,7 +47,7 @@ function M.protect(ok, result, ...)
 	if not ok and type(result) == "table" and result[EXIT_FLAG] then
 		M.throw(result.exit_type)
 	elseif not ok then
-		error(result)
+		error(result, 0)
 	end
 
 	return result, ...

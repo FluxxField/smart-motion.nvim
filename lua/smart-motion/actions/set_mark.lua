@@ -4,6 +4,7 @@
 
 local context = require("smart-motion.core.context")
 local state = require("smart-motion.core.state")
+local highlight = require("smart-motion.core.highlight")
 local hints = require("smart-motion.visualizers.hints")
 local selection = require("smart-motion.core.selection")
 local log = require("smart-motion.core.log")
@@ -12,87 +13,27 @@ local M = {}
 
 --- Run the set mark action
 function M.run()
-	local cfg = state.get_config()
-	local ctx = context.get()
-	local motion_state = state.get_motion_state()
-
-	-- Reset motion state for fresh run
-	state.reset_motion_state()
-	motion_state = state.get_motion_state()
-	motion_state.multi_window = true
-
-	-- Collect word targets across visible windows
-	local targets = {}
-	local pattern = "\\k\\+"
-
-	for _, winid in ipairs(ctx.windows) do
-		local bufnr = vim.api.nvim_win_get_buf(winid)
-		local win_info = vim.fn.getwininfo(winid)[1]
-		local top_line = win_info.topline
-		local bot_line = win_info.botline
-
-		local lines = vim.api.nvim_buf_get_lines(bufnr, top_line - 1, bot_line, false)
-		for i, line in ipairs(lines) do
-			local lnum = top_line + i - 1
-			local col = 0
-			while true do
-				local match_start, match_end = vim.fn.matchstrpos(line, pattern, col)
-				if match_start == "" then
-					break
-				end
-				local start_col = match_end[2]
-				local end_col = match_end[3]
-
-				table.insert(targets, {
-					text = match_start,
-					start_pos = { row = lnum - 1, col = start_col },
-					end_pos = { row = lnum - 1, col = end_col },
-					type = "word",
-					metadata = {
-						bufnr = bufnr,
-						winid = winid,
-					},
-				})
-
-				col = end_col
-			end
-		end
+	local cfg = require("smart-motion.config").validated
+	if not cfg then
+		return
 	end
 
+	local ctx = context.get()
+	local targets = require("smart-motion.actions.visual_select")._collect_word_targets(ctx)
 	if #targets == 0 then
 		log.debug("set_mark: no targets found")
 		return
 	end
 
+	local motion_state = state.create_motion_state({ multi_window = true })
 	motion_state.jump_targets = targets
-	motion_state.jump_target_count = #targets
+	state.finalize_motion_state(ctx, cfg, motion_state)
 
-	-- Track affected buffers for highlight cleanup
-	local affected_buffers = {}
-	for _, target in ipairs(targets) do
-		affected_buffers[target.metadata.bufnr] = true
-	end
-	motion_state.affected_buffers = affected_buffers
+	hints.run(ctx, cfg, motion_state)
+	selection.wait_for_hint_selection(ctx, cfg, motion_state)
 
-	-- Show hints and wait for selection
-	local ok, err = pcall(function()
-		hints.run(ctx, cfg, motion_state)
-		selection.wait_for_hint_selection(ctx, cfg, motion_state)
-	end)
-
-	-- Cleanup hints
-	for bufnr, _ in pairs(affected_buffers) do
-		pcall(vim.api.nvim_buf_clear_namespace, bufnr, vim.api.nvim_create_namespace("smart_motion_hints"), 0, -1)
-		pcall(vim.api.nvim_buf_clear_namespace, bufnr, vim.api.nvim_create_namespace("smart_motion_dim"), 0, -1)
-	end
-
-	if not ok then
-		if type(err) == "table" and err.abort then
-			return
-		end
-		log.error("set_mark error: " .. tostring(err))
-		return
-	end
+	highlight.clear(ctx, cfg, motion_state)
+	vim.cmd("redraw")
 
 	local target = motion_state.selected_jump_target
 	if not target then
@@ -101,7 +42,7 @@ function M.run()
 
 	-- Prompt for mark name
 	vim.api.nvim_echo({ { "Mark name (a-z local, A-Z global): ", "Question" } }, false, {})
-	local char = vim.fn.getcharstr()
+	local char = require("smart-motion.core.input").read() or ""
 
 	-- Validate mark name
 	if not char:match("^[a-zA-Z]$") then

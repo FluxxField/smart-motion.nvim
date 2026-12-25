@@ -30,14 +30,9 @@ T["setup.run"]["returns ctx, cfg, and motion_state for valid motion"] = function
 	helpers.set_cursor(1, 0)
 
 	local setup = require("smart-motion.core.engine.setup")
-	local exit = require("smart-motion.core.events.exit")
 
-	local ctx, cfg, ms
-	local exit_type = exit.wrap(function()
-		ctx, cfg, ms = setup.run("w")
-	end)
+	local ctx, cfg, ms = setup.run("w")
 
-	expect.equality(exit_type, nil)
 	expect.no_equality(ctx, nil)
 	expect.no_equality(cfg, nil)
 	expect.no_equality(ms, nil)
@@ -48,14 +43,9 @@ T["setup.run"]["sets motion_key on motion_state"] = function()
 	helpers.set_cursor(1, 0)
 
 	local setup = require("smart-motion.core.engine.setup")
-	local exit = require("smart-motion.core.events.exit")
 
-	local ms
-	local exit_type = exit.wrap(function()
-		_, _, ms = setup.run("w")
-	end)
+	local _, _, ms = setup.run("w")
 
-	expect.equality(exit_type, nil)
 	expect.equality(ms.motion_key, "w")
 end
 
@@ -67,12 +57,8 @@ T["setup.run"]["creates a shallow copy of motion"] = function()
 	local original_motion = registries.motions.get_by_key("w")
 
 	local setup = require("smart-motion.core.engine.setup")
-	local exit = require("smart-motion.core.events.exit")
 
-	local ms
-	exit.wrap(function()
-		_, _, ms = setup.run("w")
-	end)
+	local _, _, ms = setup.run("w")
 
 	-- motion_state.motion should be a copy, not the same reference
 	expect.no_equality(ms.motion, nil)
@@ -85,14 +71,12 @@ T["setup.run"]["throws EARLY_EXIT for unknown trigger key"] = function()
 	helpers.set_cursor(1, 0)
 
 	local setup = require("smart-motion.core.engine.setup")
-	local exit = require("smart-motion.core.events.exit")
-	local consts = require("smart-motion.consts")
 
-	local exit_type = exit.wrap(function()
-		setup.run("nonexistent_key_xyz")
-	end)
+	local ctx, cfg, motion_state = setup.run("nonexistent_key_xyz")
 
-	expect.no_equality(exit_type, nil)
+	expect.equality(ctx, nil)
+	expect.equality(cfg, nil)
+	expect.equality(motion_state, nil)
 end
 
 T["setup.run"]["merges module metadata into motion_state"] = function()
@@ -100,12 +84,8 @@ T["setup.run"]["merges module metadata into motion_state"] = function()
 	helpers.set_cursor(1, 0)
 
 	local setup = require("smart-motion.core.engine.setup")
-	local exit = require("smart-motion.core.events.exit")
 
-	local ms
-	exit.wrap(function()
-		_, _, ms = setup.run("w")
-	end)
+	local _, _, ms = setup.run("w")
 
 	-- The w motion uses "words" extractor which has metadata.motion_state
 	-- The merge should have applied those values
@@ -126,13 +106,9 @@ T["setup.run"]["applies per-mode motion state overrides"] = function()
 	})
 
 	local setup = require("smart-motion.core.engine.setup")
-	local exit = require("smart-motion.core.events.exit")
 
 	-- In normal mode, exclude_target should not be set
-	local ms
-	exit.wrap(function()
-		_, _, ms = setup.run("per_mode_engine_test")
-	end)
+	local _, _, ms = setup.run("per_mode_engine_test")
 
 	-- Normal mode shouldn't have exclude_target
 	-- (exact behavior depends on ctx.mode)

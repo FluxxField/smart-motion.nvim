@@ -3,7 +3,6 @@ local consts = require("smart-motion.consts")
 local targets = require("smart-motion.core.targets")
 local state = require("smart-motion.core.state")
 local module_loader = require("smart-motion.utils.module_loader")
-local log = require("smart-motion.core.log")
 
 local EXIT_TYPE = consts.EXIT_TYPE
 
@@ -56,11 +55,7 @@ local function create_multi_window_collector(collector, ctx, cfg, motion_state)
 	end)
 end
 
---- Prepares the pipeline by collecting and extracting motion targets.
---- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
---- @param motion_state SmartMotionMotionState
-function M.run(ctx, cfg, motion_state)
+local function run(ctx, cfg, motion_state)
 	local modules =
 		module_loader.get_modules(ctx, cfg, motion_state, { "collector", "extractor", "modifier", "filter" })
 
@@ -71,19 +66,31 @@ function M.run(ctx, cfg, motion_state)
 	else
 		collector_generator = modules.collector.run()
 	end
-	exit.throw_if(not collector_generator, EXIT_TYPE.EARLY_EXIT)
 
-	local extractor_generator = modules.extractor.run(collector_generator)
-	exit.throw_if(not extractor_generator, EXIT_TYPE.EARLY_EXIT)
+	local generator = collector_generator
+	for _, name in ipairs({ "extractor", "modifier", "filter" }) do
+		generator = generator and modules[name].run(generator)
+	end
+	if not generator then
+		return EXIT_TYPE.EARLY_EXIT
+	end
 
-	local modifier_generator = modules.modifier.run(extractor_generator)
-	exit.throw_if(not modifier_generator, EXIT_TYPE.EARLY_EXIT)
+	local next_step = targets.get_targets(ctx, cfg, motion_state, generator)
+	if not next_step then
+		state.finalize_motion_state(ctx, cfg, motion_state)
+	end
+	return next_step
+end
 
-	local filter_generator = modules.filter.run(modifier_generator)
-	exit.throw_if(not filter_generator, EXIT_TYPE.EARLY_EXIT)
-
-	targets.get_targets(ctx, cfg, motion_state, filter_generator)
-	state.finalize_motion_state(ctx, cfg, motion_state)
+--- Runs collector, extractor, modifier and filter, and stores the targets in motion_state.
+--- @param ctx SmartMotionContext
+--- @param cfg SmartMotionConfig
+--- @param motion_state SmartMotionMotionState
+--- @return string? next_step When a module decided it, instead of the engine
+function M.run(ctx, cfg, motion_state)
+	return exit.step_from(function()
+		return run(ctx, cfg, motion_state)
+	end)
 end
 
 return M

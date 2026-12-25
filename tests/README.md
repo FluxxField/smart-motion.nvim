@@ -6,7 +6,7 @@ SmartMotion has two kinds of tests: an **automated test suite** run headlessly v
 
 ## Automated Test Suite
 
-548 tests across 43 files covering pipeline engine, registries, filters, config validation, history persistence, textobjects, pairs, surround, and more.
+More than 750 tests across 60 files, covering pipeline engine, registries, filters, config validation, history persistence, textobjects, pairs, surround, and more.
 
 ### Running Tests
 
@@ -60,6 +60,8 @@ return T
 | `build_ctx(overrides?)` | Builds a minimal `SmartMotionContext` from the current window/buffer |
 | `get_buf_lines()` | Returns all lines from the current buffer |
 | `get_register(reg)` | Returns the contents of a vim register |
+| `press(keys, opts)` | Types real keys in a separate Neovim |
+| `type(steps, opts)` | The same, with a pause after each step |
 | `cleanup()` | Deletes all buffers and clears `package.loaded` for fresh state |
 
 The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`, `native_search = false`, `dim_background = false`, and `presets = {}` to keep tests deterministic.
@@ -77,11 +79,19 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_config.lua` | Config validation, defaults, deprecated field handling |
 | `test_consts.lua` | Constants integrity |
 | `test_context.lua` | Context building and fields |
+| `test_counts.lua` | Counts with operators and motions, real keys in a separate Neovim (`helpers.press`) |
+| `test_counts_match_vim.lua` | Random text: `d3w` and the like cover the same as in plain Vim, also with custom operators and `.` |
+| `test_dot_repeat.lua` | `.` after labels, searches, textobjects and Vim's own changes, real keys in a separate Neovim |
 | `test_diagnostics_collector.lua` | LSP diagnostics collector, severity filtering |
-| `test_engine_setup.lua` | `setup.run()`, motion loading, metadata merge, per-mode overrides |
+| `test_engine_setup.lua` | `setup.run()`, motion loading, metadata merge |
+| `test_when.lua` | `options` and `when`: modes, counts, filetypes, inside and around, older forms, preset changes, mistakes |
 | `test_exit_events.lua` | `throw`, `wrap`, `protect`, `safe` exit event system |
 | `test_extractors.lua` | Words and lines extractors |
-| `test_filetype_dispatch.lua` | Module swapping, motion_state merge, deep-copy safety |
+| `test_expansion.lua` | Growing a picked target, several pieces, `gs` and `gS` |
+| `test_key_list.lua` | `g/` and `:SmartMotionKeys` |
+| `test_key_help.lua` | The list of keys that shows when the user waits |
+| `test_multi_action.lua` | One action on several targets |
+| `test_multi_selection.lua` | Picking several labels |
 | `test_filters.lua` | Primitive filters (cursor line, after/before cursor, visible) |
 | `test_flow_state.lua` | Flow state timeout and chaining |
 | `test_fuzzy.lua` | Fuzzy matching scoring |
@@ -90,8 +100,10 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_hints.lua` | Hint label assignment |
 | `test_history.lua` | History add/last/clear, dedup, frecency, serialization, pins |
 | `test_history_persistence.lua` | Disk save/load, merge-with-disk, global pins, version compat |
+| `test_input.lua` | Typed searches, Ctrl-C, keys that belong to Vim, custom modules that read keys or throw, in a separate Neovim |
 | `test_label_conflict.lua` | Label conflict resolution |
 | `test_marks_collector.lua` | Vim marks collector, local-only filtering |
+| `test_matches.lua` | Finding matches in a line, including ones that touch |
 | `test_merge.lua` | `merge_actions`, `merge_filters` chain execution and metadata |
 | `test_modifiers.lua` | Sort, proximity, reverse modifiers |
 | `test_module_loader.lua` | Module resolution, fallback to default, infer action handling |
@@ -102,14 +114,19 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_plugin_api.lua` | Public API surface for all registries, custom registration |
 | `test_presets.lua` | Preset loading, partial enable/disable |
 | `test_registry.lua` | Registry CRUD operations, dedup |
+| `test_resolve.lua` | Order in which rules are merged, operators with a borrowed motion or textobject, filetype override after an operator |
+| `test_scope.lua` | How many lines are looked at with and without a count |
 | `test_search.lua` | Search pattern building |
 | `test_selection_handlers.lua` | Selection handler dispatch |
+| `test_splits.lua` | Operators on a match in another split, real keys in a separate Neovim |
 | `test_state.lua` | Motion state management |
 | `test_targets.lua` | Target creation and properties |
 | `test_text_search.lua` | Literal match extraction, `\V` pattern, registry variants |
 | `test_utils.lua` | Utility functions |
 | `test_visual_select.lua` | `_collect_word_targets`, textobject visual selection |
 | `test_textobjects.lua` | 44 tests for the textobject registry, key resolver, treesitter/pair textobjects, surround operators, backwards compatibility, infer integration |
+| `test_surround.lua` | `ds` and `cs` typed with real keys in a separate Neovim, `.`, live tag rename |
+| `test_surround_add.lua` | `ys`, `yss`, `gza`, `gzp` and visual `S` typed with real keys in a separate Neovim |
 | `test_pairs.lua` | 34 tests for pair definitions, pair collector, pair extractor, surround presets |
 
 ### Writing New Tests
@@ -118,7 +135,7 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 2. Use `helpers.setup_plugin()` in `pre_case` and `helpers.cleanup` in `post_case`
 3. For testing pipeline modules (collectors, extractors, filters), work with the raw `.run()` functions rather than the wrapped registry versions
 4. Tests that need buffer content should use `helpers.create_buf()` and `helpers.set_cursor()`
-5. For testing exit events, wrap calls with `require("smart-motion.core.events.exit").wrap(fn)` to catch thrown exits
+5. Modules return exit events, so compare the returned value. For one that throws, wrap the call with `require("smart-motion.core.events.exit").wrap(fn)`
 
 The test runner (`tests/run_tests.lua`) automatically discovers all `tests/test_*.lua` files.
 

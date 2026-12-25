@@ -36,7 +36,7 @@ Complete guide to configuring SmartMotion.
   dim_background = true,
 
   -- Maximum motions stored in repeat history
-  history_max_size = 20,
+  history_max_size = 100,
 
   -- Automatically jump when only one target exists
   auto_select_target = false,
@@ -62,6 +62,9 @@ Complete guide to configuring SmartMotion.
   -- Search idle timeout: exit search if no input typed (ms)
   search_idle_timeout_ms = 2000,
 
+  -- List the keys that can come next when you wait this long (ms), false for never
+  key_help_delay_ms = 500,
+
   -- Yank highlight flash duration (ms)
   yank_highlight_duration = 150,
 
@@ -73,14 +76,25 @@ Complete guide to configuring SmartMotion.
 
   -- Key-action map for label selection (press key to trigger action)
   selection_keys = {
-    ["<CR>"] = "select_first",       -- Enter selects the first target
+    ["<CR>"] = "select_first",       -- Enter selects the closest target
+    ["*"] = "multi_select",          -- Pick several targets, Enter confirms
   },
 
-  -- Keys for target expansion during surround (ys, gza)
+  -- Keys for a target you have picked (ys, gza, gs, gS)
   expansion_keys = {
-    ["+"] = "expand_forward",        -- Grow selection forward
-    ["-"] = "expand_backward",       -- Grow selection backward
-    ["<BS>"] = "shrink",             -- Undo last expansion
+    ["+"] = "expand_forward",        -- Add the next target
+    ["-"] = "expand_backward",       -- Add the previous target
+    v = "expand_to_label",           -- Grow to a label
+    [";"] = "expand_to_node",        -- Grow to the syntax around it
+    [","] = "shrink_to_node",        -- And back
+    ["<BS>"] = "shrink",             -- Undo the last step
+    ["*"] = "multi_select",          -- Pick more targets
+  },
+
+  -- Pick several targets with a count
+  multi_select = {
+    enabled = false,
+    unlimited_on_zero = false,
   },
 }
 ```
@@ -117,9 +131,9 @@ keys = "fjdksleirughtynmcvbxzaoqp"
 ```
 
 **How labels are assigned:**
-- With N keys, you get N single-character labels
+- With N keys, up to N targets get one-character labels. With more targets, some keys start two-character labels instead
 - Two-character labels use combinations (N² possible)
-- Closest targets get shortest labels
+- For most motions the closest targets get the shortest labels. `s` and `S` label from the top of the window
 
 ---
 
@@ -136,12 +150,15 @@ presets = {
   yank = true,         -- y, yt, yT, ryw, ryl
   change = true,       -- c, ct, cT
   paste = true,        -- p, P
+  objects = true,      -- ii, ai, id, ad, iu, ik, ak, iv, av, ig, ag
+  subwords = true,     -- ]w, [w, iS, aS
   treesitter = true,   -- ]], [[, ]c, [c, ]b, [b, af, if, ac, ic, aa, ia, fn, saa, gS, R
   diagnostics = true,  -- ]d, [d, ]e, [e
   git = true,          -- ]g, [g
   quickfix = true,     -- ]q, [q, ]l, [l
   marks = true,        -- g', gm
-  misc = true,         -- . g. g0 g1-g9 gp gP gA-gZ gmd gmy (repeat, history, pins, global pins)
+  misc = true,         -- g/ g. g0 g1-g9 gp gP gA-gZ gmd gmy (key list, history, pins, global pins)
+  surround = true,     -- ds, cs, ys, gza, gzp, visual S, pair, quote and tag text objects
 }
 ```
 
@@ -183,7 +200,7 @@ presets = {
 
 Map manually later:
 ```lua
-require("smart-motion").map_motion("w")
+require("smart-motion").motions.map_motion("w")
 ```
 
 ### Per-Motion Label Customization
@@ -229,7 +246,7 @@ highlight = {
 
   -- Use existing highlight groups
   dim = "Comment",
-  selected = "Visual",
+  selected = { bg = "#444444" },  -- a color table only
 }
 ```
 
@@ -277,9 +294,9 @@ flow_state_timeout_ms = 300  -- default
 ```
 
 **How it works:**
-1. Trigger a motion, select a target
-2. Within timeout, press another motion key
-3. Labels appear instantly, you're in flow
+1. Trigger a motion, then press a label or repeat the motion key
+2. Within the timeout, press another motion key
+3. It goes to its first target at once, without labels
 
 **Adjust timing:**
 ```lua
@@ -321,19 +338,19 @@ Automatically jump when only one target exists:
 auto_select_target = true  -- default: false
 ```
 
-When enabled, if your motion finds exactly one target, it jumps immediately without showing labels.
+When enabled, if your motion finds exactly one target, it jumps immediately without showing labels. Searches (`f`, `F`, `t`, `T`, `s`, `S`) still show a label.
 
 ---
 
 ## Count Behavior
 
-Control what happens when a count precedes a motion like `j` or `k`:
+Control what happens when you type a count with a motion, like `5j` or `d2t)`:
 
 ```lua
 count_behavior = "target"  -- default
 ```
 
-**`"target"` (default):** The count selects the Nth target directly: no labels shown, instant jump. `5j` jumps to the 5th line target below the cursor. If the count exceeds available targets, it clamps to the last one.
+**`"target"` (default):** The count selects the Nth target directly: no labels shown, instant jump. `5j` jumps to the 5th line target below the cursor. If there are fewer targets than the count, a jump goes to the last one. An operator with `w`, `b`, `e`, `j` or `k` goes as far as Vim would, and with `f`, `F`, `t` or `T` it does nothing.
 
 **`"native"`:** The count bypasses SmartMotion entirely and feeds the native vim motion. `5j` moves 5 lines down, exactly like vanilla vim.
 
@@ -345,7 +362,22 @@ count_behavior = "target"
 count_behavior = "native"
 ```
 
-**Currently applies to:** `j`, `k`
+**Applies to:** `w`, `b`, `e`, `ge`, `j`, `k`, `f`, `F`, `t`, `T`, and any custom motion with a `count` case in `when`
+
+### Counts with operators
+
+The count can go before the operator, after it, or both (they multiply, like in Vim):
+
+```
+3dw  d3w     delete three words
+d2j  3dd     delete three lines
+d3aw         delete three words, spaces included
+d2t)         delete up to the 2nd ")"
+```
+
+- `d`, `y` and `c` with `w`, `b`, `e`, `j` or `k` cover the same text as in Vim, in both modes. `"target"` does it through the pipeline, so custom operators can take counts too.
+- With `f`, `F`, `t` and `T`, `"target"` acts on the Nth match and `"native"` uses Vim's one-character search.
+- With `multi_select = { enabled = true }`, the count is how many labels you pick instead. See [Multi-Select](#multi-select).
 
 ---
 
@@ -401,7 +433,7 @@ max_pins = 9   -- default (labels 1-9)
 max_pins = 20  -- more pin slots
 ```
 
-Controls how many positions can be pinned via `gp`. Pin labels in the history browser use number keys (1-9 by default), so values above 9 will use letter labels for the extra slots.
+Controls how many positions can be pinned via `gp`. The history browser and `g1`-`g9` only reach the first 9 pins.
 
 ---
 
@@ -414,9 +446,9 @@ search_timeout_ms = 500       -- default: auto-proceed to labels after typing
 search_idle_timeout_ms = 2000 -- default: exit search if nothing typed
 ```
 
-**`search_timeout_ms`**: After you type in a search motion (`s`, `S`, `R`), this is how long SmartMotion waits before automatically proceeding to label selection. Lower values feel snappier; higher values give more time to refine your search.
+**`search_timeout_ms`**: After you type in a search motion (`s`, `S`, `f`, `F`, `t`, `T`, `R`), this is how long SmartMotion waits before automatically proceeding to label selection. Lower values feel snappier; higher values give more time to refine your search. Press `Enter` to go to the labels without waiting.
 
-**`search_idle_timeout_ms`**: If you trigger a search motion but don't type anything, SmartMotion exits after this timeout. Set higher if you need more thinking time.
+**`search_idle_timeout_ms`**: If you trigger a search motion but don't type anything, SmartMotion exits after this timeout. Set higher if you need more thinking time. `R` keeps waiting until you type or press `Esc`.
 
 ```lua
 search_timeout_ms = 300       -- fast typist, proceed quickly
@@ -424,6 +456,20 @@ search_timeout_ms = 800       -- slower, more time to type
 
 search_idle_timeout_ms = 5000 -- very patient idle timeout
 ```
+
+---
+
+## Key Help
+
+When you stop in the middle of a command, SmartMotion lists the keys that can come next:
+
+```lua
+key_help_delay_ms = 500   -- default: half a second
+key_help_delay_ms = 1000  -- only when you are really stuck
+key_help_delay_ms = false -- never
+```
+
+The colors are those of which-key if you have it (`WhichKey`, `WhichKeyNormal`, `WhichKeyTitle`). See **[Advanced Features: Key Help](Advanced-Features.md#key-help)**.
 
 ---
 
@@ -446,12 +492,12 @@ This is the SmartMotion equivalent of Neovim's `vim.hl.on_yank()` duration. Appl
 Configure motion history size:
 
 ```lua
-history_max_size = 20  -- default
-history_max_size = 50  -- keep more history
-history_max_size = 0   -- effectively disables persistence
+history_max_size = 100 -- default
+history_max_size = 200  -- keep more history
+history_max_size = 0   -- keep no history (pins are still saved)
 ```
 
-Controls how many entries are stored for both `.` (repeat) and `g.` (history browser). History persists across Neovim sessions, stored per-project in `~/.local/share/nvim/smart-motion/history/`. Entries pointing to deleted files are automatically pruned.
+Controls how many entries are stored for `g.` (history browser). History persists across Neovim sessions, stored per-project in `~/.local/share/nvim/smart-motion/history/`. Entries pointing to deleted files are automatically pruned.
 
 Configure how long history entries are retained:
 
@@ -469,11 +515,12 @@ See **[Advanced Features: Motion History](Advanced-Features.md#motion-history)**
 
 ## Selection Keys
 
-Configure special keys that trigger actions during label selection. Only `<CR>` → `select_first` is enabled by default:
+Configure special keys that trigger actions during label selection. These two are enabled by default:
 
 ```lua
 selection_keys = {
     ["<CR>"] = "select_first",
+    ["*"] = "multi_select",
 }
 ```
 
@@ -486,14 +533,17 @@ selection_keys = {
 
 | Handler Name | Suggested Key | Return | Description |
 |---|---|---|---|
-| `select_first` | `<CR>` | exits | Selects the first (closest) target |
+| `select_first` | `<CR>` | exits | Selects the target the cursor is in, or else the next one, or else the one before it |
 | `select_last` | `<S-CR>` | exits | Selects the last (furthest) target |
+| `multi_select` | `*` | exits | Pick several targets, see [Multi-Select](#multi-select) |
 | `toggle_hint_position` | `<M-h>` | stays | Toggles hint labels between start/end of targets |
 | `toggle_direction` | `<M-d>` | re-runs | Flips search direction (forward/backward) |
 | `toggle_multi_window` | `<M-w>` | re-runs | Toggles single/multi-window target collection |
 | `expand_search_scope` | `<M-e>` | re-runs | Doubles the search scope (max_lines) |
 
-Enable the ones you want by adding them to your config. Remap to any key you prefer:
+Two more handlers, `select_by_label` and `select_nth`, are what a motion uses as its [`selection`](API-Reference.md#registries). They are not meant for a key.
+
+Enable the ones you want by adding them to your config. Remap to any key you prefer. Your entries are added to the defaults; to turn a default key off, set it to an empty string, like `["*"] = ""`:
 
 ```lua
 selection_keys = {
@@ -509,13 +559,13 @@ selection_keys = {
 ### Examples
 
 ```
-fa<CR>      jump to the first "a" (same as vanilla f)
-sa<CR>      jump to the first "a" match
-dw<CR>      delete to the first word target
+fa<CR><CR>  jump to the first "a": one <CR> ends the typing, one takes the first match
+dw<CR>      delete the first word target
+ds(<CR>     delete the parentheses around the cursor
 w<M-h>      toggle hints to end-of-word, then pick a label
 w<M-d>      flip to backward words, then pick a label
 s<M-w>      toggle multi-window search, then pick a label
-w<M-e>      double the search scope, then pick a label
+dw*         pick several words, then <CR> to delete them all
 ```
 
 ### Handler Return Values
@@ -556,15 +606,47 @@ Keys are normalized via Vim's key notation, so `<CR>`, `<Tab>`, `<M-h>` all work
 
 ---
 
+## Multi-Select
+
+Act on several targets at once. There are two ways.
+
+**Press `*` while labels are showing**, then pick as many labels as you want. This is on by default:
+
+```
+dw*  then labels, then <CR>     delete all the picked words
+cw*  then labels, then <CR>     change them together, typing once
+yw*  then labels, then <CR>     yank them, one per line
+```
+
+- Picking a label again removes it, `<BS>` removes the last one, `<Esc>` cancels
+- Actions that can only have one target, like `jump`, use the first one in the buffer
+
+**Use a count.** This is off by default, because it replaces what a [count](#count-behavior) normally does:
+
+```lua
+multi_select = {
+  enabled = true,             -- d3w: pick 3 labels, runs after the 3rd
+  unlimited_on_zero = false,  -- true: every motion waits for labels until <CR>, without a count too
+}
+```
+
+To set it for one motion, put `multi_select` in that motion's `options`.
+
+---
+
 ## Expansion Keys
 
-Configure the keys used for target expansion during surround operations (`ys`, `gza`). After picking a target, these keys let you grow or shrink the selection before typing the delimiter:
+The keys that change a target after you have picked it, see **[Advanced Features: Target Expansion](Advanced-Features.md#target-expansion)**:
 
 ```lua
 expansion_keys = {
     ["+"] = "expand_forward",
     ["-"] = "expand_backward",
+    v = "expand_to_label",
+    [";"] = "expand_to_node",
+    [","] = "shrink_to_node",
     ["<BS>"] = "shrink",
+    ["*"] = "multi_select",
 }
 ```
 
@@ -572,19 +654,25 @@ expansion_keys = {
 
 | Key | Action | Description |
 |-----|--------|-------------|
-| `+` | `expand_forward` | Grow selection to include the next adjacent target |
-| `-` | `expand_backward` | Grow selection to include the previous adjacent target |
-| `<BS>` | `shrink` | Undo the last expansion step |
+| `+` | `expand_forward` | Add the next target |
+| `-` | `expand_backward` | Add the previous target |
+| `v` | `expand_to_label` | Show the labels again, and grow to the one you pick |
+| `;` | `expand_to_node` | Grow to the syntax around it (needs a treesitter parser) |
+| `,` | `shrink_to_node` | Go back to what it was before `;` |
+| `<BS>` | `shrink` | Undo the last step |
+| `*` | `multi_select` | Pick more targets by label, `<CR>` confirms |
 
-Any key that isn't an expansion key confirms the selection and is treated as the delimiter character.
+Any other key goes on, and is meant for the action. For `ys` it is the delimiter.
 
-**Disable expansion entirely:**
+These keys also work instead of the first label, for the target at the cursor. A key that is also in `keys` is then not used as a label in these motions.
+
+**Disable growing** (`*` still picks several, that is in `selection_keys`):
 
 ```lua
 expansion_keys = false
 ```
 
-**Remap to different keys:**
+**Remap to different keys** (added to the defaults; `["+"] = ""` turns one off):
 
 ```lua
 expansion_keys = {
@@ -594,7 +682,7 @@ expansion_keys = {
 }
 ```
 
-Expansion only activates on motions that have `expansion_enabled = true` in their motion state. Currently this includes `ys` and `gza` from the surround preset.
+Motions with `expansion_enabled = true` wait for these keys after the first target: `ys`, `gza`, `gs` and `gS`. Other motions do after `*`. `ds` and `cs` take `*`, but do not grow.
 
 ---
 
@@ -638,14 +726,12 @@ Tags (`t`) and function calls (`f`) never pad — they use their own formatting 
 }
 ```
 
-The surround preset includes `q` (any-quote alias), `t` (HTML/XML tags), and `f` (function call surround) by default. These can be disabled individually:
+The surround preset includes `q` (any-quote alias), `t` (HTML/XML tags) and `f` (function calls, for `dsf` and `csf`). The treesitter preset has `f` too, for `dif` and `daf`. Each can be turned off:
 
 ```lua
 presets = {
-  surround = {
-    -- disable tag or function call surround if not needed
-    -- (textobject keys are disabled via the treesitter preset for f)
-  },
+  surround = { q = false, t = false },
+  treesitter = { f = false },  -- no dif and daf, but dsf and csf stay
 }
 ```
 
@@ -699,6 +785,7 @@ presets = {
       quickfix = true,
       marks = true,
       misc = true,
+      surround = true,
     },
 
     -- Disable native search labels
@@ -750,14 +837,14 @@ For more control, use a config function:
     })
 
     -- Register custom motions after setup
-    sm.register_motion("<leader>j", {
+    sm.motions.register("<leader>j", {
       collector = "lines",
       extractor = "words",
       filter = "filter_words_after_cursor",
       visualizer = "hint_start",
       action = "jump_centered",
       map = true,
-      modes = { "n", "v" },
+      modes = { "n", "x" },
     })
 
     -- Register custom modules

@@ -208,6 +208,7 @@ local action_entries = {
 	},
 	surround_add = {
 		run = require("smart-motion.actions.surround_add").run,
+		start_operator = require("smart-motion.actions.surround_add").start_operator,
 		metadata = {
 			label = "Surround Add",
 			description = "Wraps a target with a prompted delimiter pair",
