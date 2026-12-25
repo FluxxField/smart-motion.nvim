@@ -152,56 +152,30 @@ T["reset"]["clears all selection and target state"] = function()
 end
 
 -- =============================================================================
--- merge_motion_state
+-- Multi-select state fields
 -- =============================================================================
 
-T["merge"] = MiniTest.new_set()
+T["multi_select_state"] = MiniTest.new_set()
 
-T["merge"]["merges motion metadata into motion_state"] = function()
+T["multi_select_state"]["create includes multi_select fields"] = function()
 	local state = require("smart-motion.core.state")
 	local ms = state.create_motion_state()
 
-	local motion = {
-		metadata = {
-			motion_state = {
-				direction = "after_cursor",
-				word_pattern = "custom",
-			},
-		},
-	}
-
-	local result = state.merge_motion_state(ms, motion, {})
-
-	expect.equality(result.direction, "after_cursor")
-	expect.equality(result.word_pattern, "custom")
+	expect.equality(ms.multi_select_budget, nil)
+	expect.equality(ms.selected_jump_targets, nil)
 end
 
-T["merge"]["merges module metadata on top of motion metadata"] = function()
+T["multi_select_state"]["reset clears multi_select fields"] = function()
 	local state = require("smart-motion.core.state")
 	local ms = state.create_motion_state()
 
-	local motion = {
-		metadata = {
-			motion_state = {
-				direction = "after_cursor",
-			},
-		},
-	}
+	ms.multi_select_budget = 3
+	ms.selected_jump_targets = { { text = "a" }, { text = "b" } }
 
-	local modules = {
-		extractor = {
-			metadata = {
-				motion_state = {
-					target_type = "words",
-				},
-			},
-		},
-	}
+	state.reset(ms)
 
-	local result = state.merge_motion_state(ms, motion, modules)
-
-	expect.equality(result.direction, "after_cursor")
-	expect.equality(result.target_type, "words")
+	expect.equality(ms.multi_select_budget, nil)
+	expect.equality(ms.selected_jump_targets, nil)
 end
 
 return T

@@ -141,7 +141,7 @@ presets = {
   git = true,          -- ]g, [g
   quickfix = true,     -- ]q, [q, ]l, [l
   marks = true,        -- g', gm
-  misc = true,         -- . g. g0 g1-g9 gp gP gA-gZ gmd gmy (repeat, history, pins, global pins)
+  misc = true,         -- g. g0 g1-g9 gp gP gA-gZ gmd gmy (history, pins, global pins)
 }
 ```
 
@@ -327,13 +327,13 @@ When enabled, if your motion finds exactly one target, it jumps immediately with
 
 ## Count Behavior
 
-Control what happens when a count precedes a motion like `j` or `k`:
+Control what happens when you type a count with a motion, like `5j` or `d2t)`:
 
 ```lua
 count_behavior = "target"  -- default
 ```
 
-**`"target"` (default):** The count selects the Nth target directly: no labels shown, instant jump. `5j` jumps to the 5th line target below the cursor. If the count exceeds available targets, it clamps to the last one.
+**`"target"` (default):** The count selects the Nth target directly: no labels shown, instant jump. `5j` jumps to the 5th line target below the cursor. If the count exceeds available targets, a jump goes to the last one and an operator does nothing.
 
 **`"native"`:** The count bypasses SmartMotion entirely and feeds the native vim motion. `5j` moves 5 lines down, exactly like vanilla vim.
 
@@ -345,7 +345,22 @@ count_behavior = "target"
 count_behavior = "native"
 ```
 
-**Currently applies to:** `j`, `k`
+**Applies to:** `w`, `b`, `e`, `ge`, `j`, `k`, `f`, `F`, `t`, `T`, and any custom motion with `count_passthrough = true`
+
+### Counts with operators
+
+The count can go before the operator, after it, or both (they multiply, like in Vim):
+
+```
+3dw  d3w     delete three words
+d2j  3dd     delete three lines
+d3aw         delete three words, spaces included
+d2t)         delete up to the 2nd ")"
+```
+
+- `d`, `y` and `c` with `w`, `b`, `e`, `j` or `k` cover the same text as in Vim, in both modes. `"target"` does it through the pipeline, so custom operators can take counts too.
+- With `f`, `F`, `t` and `T`, `"target"` acts on the Nth match and `"native"` uses Vim's one-character search.
+- With `multi_select = { enabled = true }`, the count is how many labels you pick instead.
 
 ---
 
@@ -451,7 +466,7 @@ history_max_size = 50  -- keep more history
 history_max_size = 0   -- effectively disables persistence
 ```
 
-Controls how many entries are stored for both `.` (repeat) and `g.` (history browser). History persists across Neovim sessions, stored per-project in `~/.local/share/nvim/smart-motion/history/`. Entries pointing to deleted files are automatically pruned.
+Controls how many entries are stored for `g.` (history browser). History persists across Neovim sessions, stored per-project in `~/.local/share/nvim/smart-motion/history/`. Entries pointing to deleted files are automatically pruned.
 
 Configure how long history entries are retained:
 

@@ -132,7 +132,7 @@ local function resolve_composable(first_char, motions_reg)
 	}
 end
 
---- Resolve the key sequence after an operator in infer context.
+--- Resolve the motion after an operator in infer context.
 ---
 --- Resolution priority:
 ---   1. If motion_state.textobject_key is pre-set (ds/cs operators), look up
@@ -143,17 +143,10 @@ end
 ---      with timeoutlen.
 ---
 --- @param motion_state SmartMotionMotionState
+--- @param first_char string
 --- @return table|nil result with fields: type, motion_key, textobject_key?, textobject?, composable?
-function M.resolve(motion_state)
+local function resolve_motion(motion_state, first_char)
 	local motions_reg = require("smart-motion.motions")
-
-	local first_char, ok = read_char()
-	if not ok or not first_char then
-		return nil
-	end
-	if first_char == "\027" then
-		return nil
-	end -- ESC cancels
 
 	-- Priority 1: Operator pre-set textobject_key (ds/cs operators)
 	if motion_state.textobject_key then
@@ -188,6 +181,30 @@ function M.resolve(motion_state)
 
 	-- Priority 3: Composable motion resolution
 	return resolve_composable(first_char, motions_reg)
+end
+
+--- Read the keys after an operator: an optional count, then a motion or textobject.
+--- @param motion_state SmartMotionMotionState
+--- @return table|nil result from resolve_motion, plus count? (e.g. 3 for "d3w")
+function M.resolve(motion_state)
+	local char, ok = read_char()
+
+	-- A leading 0 is a motion (d0), so a count starts with 1-9
+	local digits = ""
+	while ok and char and char:match(digits == "" and "^[1-9]$" or "^%d$") do
+		digits = digits .. char
+		char, ok = read_char()
+	end
+
+	if not ok or not char or char == "\027" then
+		return nil -- ESC cancels
+	end
+
+	local result = resolve_motion(motion_state, char)
+	if result then
+		result.count = tonumber(digits)
+	end
+	return result
 end
 
 return M

@@ -3,6 +3,7 @@ local consts = require("smart-motion.consts")
 local pipeline = require("smart-motion.core.engine.pipeline")
 local module_loader = require("smart-motion.utils.module_loader")
 local log = require("smart-motion.core.log")
+local selection = require("smart-motion.core.selection")
 
 local EXIT_TYPE = consts.EXIT_TYPE
 
@@ -15,13 +16,19 @@ function M.run(ctx, cfg, motion_state)
 	if not motion_state.is_searching_mode then
 		pipeline.run(ctx, cfg, motion_state)
 
+		-- Selections that need no labels, such as the Nth target for a count
+		if not motion_state.multi_select_budget and not selection.uses_labels(motion_state) then
+			selection.run(ctx, cfg, motion_state)
+			exit_event.throw(EXIT_TYPE.AUTO_SELECT)
+		end
+
 		local targets = motion_state.jump_targets or {}
 		exit_event.throw_if(#targets == 0, EXIT_TYPE.EARLY_EXIT)
 
-		if motion_state.count_select and motion_state.count_select > 0 then
-			local idx = math.min(motion_state.count_select, #targets)
-			motion_state.selected_jump_target = targets[idx]
-			exit_event.throw(EXIT_TYPE.AUTO_SELECT)
+		-- Multi-select budget: show hints and route to multi-selection
+		if motion_state.multi_select_budget then
+			visualizer.run(ctx, cfg, motion_state)
+			exit_event.throw(EXIT_TYPE.CONTINUE_TO_MULTI_SELECTION)
 		end
 
 		if #targets == 1 then

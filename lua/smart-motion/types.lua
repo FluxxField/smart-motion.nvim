@@ -52,7 +52,7 @@
 ---@alias SmartMotionPresetKey.Yank "y" | "ryw" | "ryl"
 ---@alias SmartMotionPresetKey.Change "c"
 ---@alias SmartMotionPresetKey.Treesitter "]]" | "[[" | "]c" | "[c" | "]b" | "[b" | "daa" | "caa" | "yaa" | "dfn" | "cfn" | "yfn" | "saa" | "gS" | "R"
----@alias SmartMotionPresetKey.Misc "." | "gmd" | "gmy" | "gQf" | "gQd" | "gQe" | "gQg" | "gTf" | "gTd" | "gTe" | "gTg"
+---@alias SmartMotionPresetKey.Misc "gmd" | "gmy" | "gQf" | "gQd" | "gQe" | "gQg" | "gTf" | "gTd" | "gTe" | "gTg"
 ---@alias SmartMotionPresetKey.Diagnostics "]d" | "[d" | "]e" | "[e"
 ---@alias SmartMotionPresetKey.Git "]g" | "[g"
 ---@alias SmartMotionPresetKey.Quickfix "]q" | "[q" | "]l" | "[l"
@@ -83,6 +83,7 @@
 --- @class SmartMotionMotionState
 --- @field total_keys integer
 --- @field max_lines integer
+--- @field scope? "visible" | "cursor_line" | "max_lines" How far to look. Filters set it to what they can show
 --- @field max_labels integer
 --- @field direction Direction
 --- @field hint_position HintPosition
@@ -113,7 +114,13 @@
 --- @field timeout_after_input? boolean
 --- @field word_pattern? string
 --- @field multi_window? boolean
---- @field count_select? integer
+--- @field count? integer Count typed before and/or after an operator
+--- @field count_select? integer Which target a count asks for
+--- @field request? SmartMotionRequest What the user asked for. `.` resolves it again
+--- @field count_overflow? "last" | "buffer_start" | "buffer_end" What an operator uses when there are fewer targets than the count
+--- @field empty_line_is_word? boolean
+--- @field include_word_under_cursor? boolean
+---@field is_repeating? boolean -- Set while `.` repeats a change: search text is reused, not read
 --- @field paste_mode? 'before' | 'after'
 --- @field keys? fun(motion_state: SmartMotionMotionState): string[]
 --- @field ts_query? string -- Raw treesitter query string
@@ -198,6 +205,17 @@
   state: SmartMotionMotionState
 ): boolean | "rerun">
 
+---@alias SmartMotionRangeModuleEntry SmartMotionModuleEntry<fun(
+  ctx: SmartMotionContext,
+  cfg: SmartMotionConfig,
+  state: SmartMotionMotionState
+): SmartMotionRange>
+
+---@class SmartMotionWithCount What a count changes about a motion. Needs count_passthrough
+---@field selection? string "select_nth" by default
+---@field range? string
+---@field motion_state? table
+
 ---@class SmartMotionMotionEntry
 ---@field trigger_key? string
 ---@field action_key? string
@@ -208,7 +226,10 @@
 ---@field action string
 ---@field state? SmartMotionMotionState
 ---@field map? boolean
----@field count_passthrough? boolean
+---@field count_passthrough? boolean A count picks the Nth target instead of showing labels
+---@field with_count? SmartMotionWithCount | fun(ctx: SmartMotionContext, motion_state: SmartMotionMotionState): SmartMotionWithCount
+---@field selection? string Which target: a selection handler, "select_by_label" by default
+---@field range? string How much an operator covers: a range, "target" by default
 ---@field modes? string[]
 ---@field name? string
 ---@field metadata? { label?: string, description?: string }
@@ -221,6 +242,7 @@
   | "actions"
   | "pipeline_wrappers"
   | "selection_handlers"
+  | "ranges"
   | "motions"
 
 ---@generic T
@@ -243,6 +265,7 @@
 ---@field actions SmartMotionRegistry<SmartMotionActionModuleEntry>
 ---@field pipeline_wrappers SmartMotionRegistry<SmartMotionPipelineWrapperModuleEntry>
 ---@field selection_handlers SmartMotionRegistry<SmartMotionSelectionHandlerEntry>
+---@field ranges SmartMotionRegistry<SmartMotionRangeModuleEntry>
 ---@field motions SmartMotionMotionRegistry
 
 ---@class SmartMotionRegistryManager

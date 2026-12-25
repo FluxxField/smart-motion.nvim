@@ -106,7 +106,7 @@ Search, treesitter, and diagnostic motions show labels across **all visible spli
       quickfix = true,     -- ]q, [q, ]l, [l
       marks = true,        -- g', gm
       surround = true,     -- ds, cs, ys, gza, gzp, S + pair text objects + q/t/f
-      misc = true,         -- . g. g1-g9 gp gP gA-gZ gmd gmy (repeat, history, pins, multi-cursor)
+      misc = true,         -- g. g1-g9 gp gP gA-gZ gmd gmy (history, pins, multi-cursor)
     },
   },
 }

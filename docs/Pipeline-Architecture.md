@@ -19,7 +19,8 @@ This document explains each stage in depth.
 | **Modifier** | Enrich targets with metadata | No |
 | **Filter** | Narrow down which targets to show | No |
 | **Visualizer** | Render hints/labels to user | Yes |
-| **Selection** | User picks a target | Automatic |
+| **Selection** | Pick a target: by label, or the Nth with a count | Automatic |
+| **Range** | How much an operator covers | Automatic |
 | **Action** | Execute on selected target | Yes |
 
 Additionally, **Pipeline Wrappers** can intercept and control the entire flow.
@@ -158,6 +159,23 @@ When `motion_state.multi_window = true`, the pipeline automatically wraps collec
 3. Current window is processed first (for label priority)
 
 This is transparent to collectors. They don't need modification.
+
+### How Far to Look
+
+Collecting lines that the filter throws away again is slow in a long file. So the filter says how far it can see, in `motion_state.scope`, and the collector reads only that:
+
+| `scope` | Lines collected |
+|---------|-----------------|
+| `"visible"` | The lines on screen, at most `max_lines` from the cursor |
+| `"cursor_line"` | The cursor line |
+| `"max_lines"` | `max_lines` above and below the cursor. A count sets this, because `d300w` may end below the screen |
+| not set | The same as `"max_lines"` |
+
+The built-in `lines` and `patterns` collectors follow it. A custom collector over buffer lines can do the same:
+
+```lua
+local first, last = require("smart-motion.utils.line_window")(ctx, motion_state) -- 0-indexed, inclusive
+```
 
 ### Creating a Custom Collector
 
@@ -411,8 +429,15 @@ function M.run(targets, ctx, cfg, motion_state)
   end, targets)
 end
 
+-- Optional: this filter never keeps anything off screen, so do not collect it
+M.metadata = {
+  motion_state = { scope = "visible" },
+}
+
 return M
 ```
+
+Leave `scope` out if the filter can keep targets that are off screen. See [How Far to Look](#how-far-to-look).
 
 Register:
 ```lua
@@ -474,6 +499,19 @@ Register:
 ```lua
 require("smart-motion.core.registries"):get().visualizers.register("my_visualizer", M)
 ```
+
+---
+
+## Selection and Range
+
+Both are named modules, like every other stage, and both have a default.
+
+- **Selection** (`selection = "..."`) decides which target. `select_by_label` shows labels and waits. `select_nth` takes the target a count asks for, without labels.
+- **Range** (`range = "..."`) decides how much an operator covers: only the target, from the cursor up to it, or whole lines. Actions ask for the range, so they do not need to know which motion was used.
+
+A count swaps these two parts and leaves the rest of the pipeline alone. See **[Counts](Building-Custom-Motions.md#counts)**.
+
+A count can go past the visible lines. The pipeline then runs again with more lines until the Nth target is found.
 
 ---
 
@@ -641,6 +679,22 @@ Key fields:
 - `multi_window`: Whether multi-window is enabled
 - `ts_node_types`: For treesitter collector
 - `diagnostic_severity`: For diagnostics collector
+- `scope`: How far the collector looks
+
+### Where the Rules Come From
+
+Several places can set a `motion_state` field. They are merged once, before the pipeline runs, in this order. A later one wins:
+
+| | From | Example |
+|---|------|---------|
+| 1 | Defaults | `hint_position = "start"` |
+| 2 | Modules, in pipeline order | A filter's `scope` |
+| 3 | The motion or operator, with its `filetype_overrides` | `e` sets `hint_position = "end"` |
+| 4 | The mode | `modes = { o = { exclude_target = true } }` |
+| 5 | What follows an operator: the motion (with its `filetype_overrides`) or the textobject, then inside or around | `de` takes `hint_position = "end"` from `e` |
+| 6 | The motion's `with_count`, when there is a count | `d3w` |
+
+All of this happens in `core/engine/resolve.lua`, and nowhere else. It does not read keys and does not change the registered motion, so `.` runs it again for the new cursor position.
 
 ---
 
@@ -658,6 +712,8 @@ registries.filters.register("name", Module)
 registries.visualizers.register("name", Module)
 registries.actions.register("name", Module)
 registries.pipeline_wrappers.register("name", Module)
+registries.selection_handlers.register("name", Module)
+registries.ranges.register("name", Module)
 ```
 
 Lookup:

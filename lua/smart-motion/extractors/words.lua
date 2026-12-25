@@ -1,5 +1,6 @@
 local log = require("smart-motion.core.log")
 local consts = require("smart-motion.consts")
+local matches = require("smart-motion.utils.matches")
 
 local WORD_PATTERN = consts.WORD_PATTERN
 local TARGET_TYPES = consts.TARGET_TYPES
@@ -13,31 +14,58 @@ local EXIT_TYPE = consts.EXIT_TYPE
 ---@type SmartMotionExtractorModuleEntry
 local M = {}
 
---- Extracts words from the given line collector coroutine.
---- @param collector thread
+--- Splits a match where Vim's `w` would stop inside it, such as between Japanese scripts.
+--- The pattern cannot see those borders, and ASCII text has none.
+---@param text string
+---@param start_col integer
+---@return SmartMotionWordMatch[]
+local function split_by_class(text, start_col)
+	local words = {}
+	local last_class
+
+	for char in vim.gsplit(vim.fn.substitute(text, [[.\zs]], "\n", "g"), "\n", { trimempty = true }) do
+		local class = vim.fn.charclass(char)
+		if class == last_class then
+			words[#words].text = words[#words].text .. char
+			words[#words].end_pos = words[#words].end_pos + #char
+		else
+			table.insert(words, { text = char, start_pos = start_col, end_pos = start_col + #char })
+		end
+		start_col = start_col + #char
+		last_class = class
+	end
+
+	return words
+end
+
+--- Extracts words from one line of the collector.
 --- @return thread Coroutine yielding SmartMotionTarget
 function M.run(ctx, cfg, motion_state, data)
 	return coroutine.create(function()
 		local line_text, line_number = data.text, data.line_number
-		local search_start = 0
 
-		while true do
-			local match_data = vim.fn.matchstrpos(line_text, motion_state.word_pattern, search_start)
-			local match_text, start_pos, end_pos = match_data[1], match_data[2], match_data[3]
-
-			if start_pos == -1 then
-				break
-			end
-
+		local function yield_word(text, start_col, end_col)
 			coroutine.yield({
-				text = match_text,
-				start_pos = { row = line_number, col = start_pos },
-				end_pos = { row = line_number, col = end_pos },
+				text = text,
+				start_pos = { row = line_number, col = start_col },
+				end_pos = { row = line_number, col = end_col },
 				type = TARGET_TYPES.WORDS,
 				metadata = data.metadata,
 			})
+		end
 
-			search_start = end_pos + 1
+		if line_text == "" and motion_state.empty_line_is_word then
+			yield_word("", 0, 0)
+		end
+
+		for text, start_col, end_col in matches(line_text, motion_state.word_pattern or WORD_PATTERN) do
+			if motion_state.word_pattern or not text:find("[\128-\255]") then
+				yield_word(text, start_col, end_col)
+			else
+				for _, word in ipairs(split_by_class(text, start_col)) do
+					yield_word(word.text, word.start_pos, word.end_pos)
+				end
+			end
 		end
 	end)
 end
@@ -46,7 +74,6 @@ M.metadata = {
 	label = "Word Extractor",
 	description = "Extracts words to generate targets from collector",
 	motion_state = {
-		word_pattern = WORD_PATTERN,
 		target_type = "words",
 	},
 }

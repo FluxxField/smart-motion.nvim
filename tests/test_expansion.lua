@@ -179,4 +179,37 @@ T["expansion"]["exit.lua loads expansion module"] = function()
 	MiniTest.expect.equality(type(expansion.run), "function")
 end
 
+T["expansion"]["config has multi_select expansion key"] = function()
+	local config = require("smart-motion.config")
+	local cfg = config.validated
+	MiniTest.expect.equality(cfg.expansion_keys["*"], "multi_select")
+end
+
+T["expansion"]["ds does NOT have expansion_enabled"] = function()
+	helpers.setup_plugin({
+		presets = { words = true, surround = true },
+	})
+	local motions = require("smart-motion.motions")
+	local ds = motions.get_by_key("ds")
+	MiniTest.expect.equality(ds.metadata.motion_state.expansion_enabled, nil)
+end
+
+T["expansion"]["cs has expansion_enabled"] = function()
+	helpers.setup_plugin({
+		presets = { words = true, surround = true },
+	})
+	local motions = require("smart-motion.motions")
+	local cs = motions.get_by_key("cs")
+	MiniTest.expect.equality(cs.metadata.motion_state.expansion_enabled, true)
+end
+
+T["expansion"]["gzp does NOT have expansion_enabled"] = function()
+	helpers.setup_plugin({
+		presets = { words = true, surround = true },
+	})
+	local motions = require("smart-motion.motions")
+	local gzp = motions.get_by_key("gzp")
+	MiniTest.expect.equality(gzp.metadata.motion_state.expansion_enabled, nil)
+end
+
 return T

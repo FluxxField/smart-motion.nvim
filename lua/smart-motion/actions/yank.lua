@@ -9,10 +9,10 @@ local M = {}
 function M.run(ctx, cfg, motion_state)
 	local target = motion_state.selected_jump_target
 	local bufnr = target.metadata.bufnr
-	local start_row, start_col, end_row, end_col = utils.resolve_range(ctx, motion_state)
+	local start_row, start_col, end_row, end_col, linewise = utils.resolve_range(ctx, motion_state)
 
 	local text, regtype
-	if target.type == "lines" and not motion_state.exclude_target then
+	if linewise then
 		local lines = vim.api.nvim_buf_get_lines(bufnr, start_row, end_row + 1, false)
 		text = table.concat(lines, "\n")
 		regtype = "l"

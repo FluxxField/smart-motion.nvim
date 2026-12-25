@@ -46,6 +46,7 @@ The `delete`, `yank`, and `change` actions use `resolve_range()` from `actions/u
 
 - Default: operates on the target itself (`start_pos` to `end_pos`)
 - With `exclude_target = true`: operates from cursor to target ("until" mode)
+- With `range = "..."` on the motion: whatever that range covers (see `ranges/init.lua`)
 
 This means `delete` and `delete_until` share the same module — behavior is controlled by `motion_state.exclude_target`.
 

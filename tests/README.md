@@ -77,6 +77,9 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_config.lua` | Config validation, defaults, deprecated field handling |
 | `test_consts.lua` | Constants integrity |
 | `test_context.lua` | Context building and fields |
+| `test_counts.lua` | Counts with operators and motions, real keys in a separate Neovim (`helpers.press`) |
+| `test_counts_match_vim.lua` | Random text: `d3w` and the like cover the same as in plain Vim, also with custom operators and `.` |
+| `test_dot_repeat.lua` | `.` after labels, searches, textobjects and Vim's own changes, real keys in a separate Neovim |
 | `test_diagnostics_collector.lua` | LSP diagnostics collector, severity filtering |
 | `test_engine_setup.lua` | `setup.run()`, motion loading, metadata merge, per-mode overrides |
 | `test_exit_events.lua` | `throw`, `wrap`, `protect`, `safe` exit event system |
@@ -92,6 +95,7 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_history_persistence.lua` | Disk save/load, merge-with-disk, global pins, version compat |
 | `test_label_conflict.lua` | Label conflict resolution |
 | `test_marks_collector.lua` | Vim marks collector, local-only filtering |
+| `test_matches.lua` | Finding matches in a line, including ones that touch |
 | `test_merge.lua` | `merge_actions`, `merge_filters` chain execution and metadata |
 | `test_modifiers.lua` | Sort, proximity, reverse modifiers |
 | `test_module_loader.lua` | Module resolution, fallback to default, infer action handling |
@@ -102,8 +106,11 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_plugin_api.lua` | Public API surface for all registries, custom registration |
 | `test_presets.lua` | Preset loading, partial enable/disable |
 | `test_registry.lua` | Registry CRUD operations, dedup |
+| `test_resolve.lua` | Order in which rules are merged, operators with a borrowed motion or textobject, filetype override after an operator |
+| `test_scope.lua` | How many lines are looked at with and without a count |
 | `test_search.lua` | Search pattern building |
 | `test_selection_handlers.lua` | Selection handler dispatch |
+| `test_splits.lua` | Operators on a match in another split, real keys in a separate Neovim |
 | `test_state.lua` | Motion state management |
 | `test_targets.lua` | Target creation and properties |
 | `test_text_search.lua` | Literal match extraction, `\V` pattern, registry variants |

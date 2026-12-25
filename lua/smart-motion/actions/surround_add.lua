@@ -6,8 +6,29 @@ local log = require("smart-motion.core.log")
 ---@type SmartMotionActionModuleEntry
 local M = {}
 
+--- Wrap a single target with open/close text.
+---@param bufnr integer
+---@param target table
+---@param open_text string
+---@param close_text string
+local function _wrap_target(bufnr, target, open_text, close_text)
+	local sr = target.start_pos.row
+	local sc = target.start_pos.col
+	local er = target.end_pos.row
+	local ec = target.end_pos.col
+
+	-- Insert close delimiter first (preserves start positions)
+	vim.api.nvim_buf_set_text(bufnr, er, ec, er, ec, { close_text })
+
+	vim.cmd("undojoin")
+
+	-- Insert open delimiter
+	vim.api.nvim_buf_set_text(bufnr, sr, sc, sr, sc, { open_text })
+end
+
 --- Surround add: after target is selected, prompt for delimiter and wrap.
 --- Used by both `gza` (standalone) and `ys` (infer operator) flows.
+--- Supports multi-target via motion_state.selected_jump_targets.
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig
 ---@param motion_state SmartMotionMotionState
@@ -67,16 +88,24 @@ function M.run(ctx, cfg, motion_state)
 	local open_text = pair.pad and (pair.open .. " ") or pair.open
 	local close_text = pair.pad and (" " .. pair.close) or pair.close
 
-	-- Join both edits into one undo step (pcall: may fail after undo)
+	-- Multi-target: wrap all targets in reverse order (single undo block)
+	local targets = motion_state.selected_jump_targets
+	if targets and #targets > 0 then
+		pcall(vim.cmd, "undojoin")
+		for i, t in ipairs(targets) do
+			if i > 1 then
+				vim.cmd("undojoin")
+			end
+			local t_bufnr = (t.metadata and t.metadata.bufnr) or bufnr
+			_wrap_target(t_bufnr, t, open_text, close_text)
+		end
+		log.debug(string.format("surround_add: wrapped %d targets with '%s%s'", #targets, open_text, close_text))
+		return
+	end
+
+	-- Single target
 	pcall(vim.cmd, "undojoin")
-
-	-- Insert close delimiter first (preserves start positions)
-	vim.api.nvim_buf_set_text(bufnr, er, ec, er, ec, { close_text })
-
-	vim.cmd("undojoin")
-
-	-- Insert open delimiter
-	vim.api.nvim_buf_set_text(bufnr, sr, sc, sr, sc, { open_text })
+	_wrap_target(bufnr, target, open_text, close_text)
 
 	log.debug(string.format("surround_add: wrapped with '%s%s'", open_text, close_text))
 end

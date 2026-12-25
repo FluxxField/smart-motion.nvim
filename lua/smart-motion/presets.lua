@@ -2,6 +2,46 @@ local consts = require("smart-motion.consts")
 local HINT_POSITION = consts.HINT_POSITION
 local KEYWORD_PATTERN = consts.KEYWORD_PATTERN
 
+-- What a count changes, so that d3w or y2j covers the same text as in Vim.
+-- Without a count these motions work on the target itself.
+
+---@type SmartMotionWithCount
+local WORD_COUNT = {
+	range = "until_word",
+	motion_state = { empty_line_is_word = true, count_overflow = "buffer_end" },
+}
+
+---@type SmartMotionWithCount
+local WORD_BACK_COUNT = {
+	range = "through_target",
+	motion_state = { empty_line_is_word = true, count_overflow = "buffer_start" },
+}
+
+---@type SmartMotionWithCount
+local WORD_END_COUNT = {
+	range = "through_target",
+	motion_state = { hint_position = HINT_POSITION.END, count_overflow = "buffer_end" },
+}
+
+---@type SmartMotionWithCount
+local LINE_COUNT = {
+	range = "lines_to_target",
+	motion_state = { count_overflow = "last" },
+}
+
+--- On a word, Vim's cw goes to the end of a word like e, and the word under the cursor is the first.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+---@return SmartMotionWithCount
+local function word_count(ctx, motion_state)
+	local line = vim.api.nvim_buf_get_lines(ctx.bufnr, ctx.cursor_line, ctx.cursor_line + 1, false)[1]
+	if motion_state.motion.action_key ~= "c" or not line:find("^%S", ctx.cursor_col + 1) then
+		return WORD_COUNT
+	end
+
+	return vim.tbl_deep_extend("force", WORD_END_COUNT, { motion_state = { include_word_under_cursor = true } })
+end
+
 ---@type SmartMotionPresetsModule
 local presets = {}
 
@@ -19,6 +59,8 @@ function presets.words(exclude)
 			-- In op-pending mode, w is an exclusive motion (dw stops before the target word start),
 			-- matching native vim behavior where dw does not eat the first char of the next word.
 			modes = { "n", "v", o = { exclude_target = true } },
+			count_passthrough = true,
+			with_count = word_count,
 			metadata = {
 				label = "Jump to Start of Word after cursor",
 				description = "Jumps to the start of a visible word target using labels after the cursor",
@@ -33,6 +75,8 @@ function presets.words(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "v", "o" },
+			count_passthrough = true,
+			with_count = WORD_BACK_COUNT,
 			metadata = {
 				label = "Jump to Start of Word before cursor",
 				description = "Jumps to the start of a visible word target using labels before the cursor",
@@ -47,6 +91,8 @@ function presets.words(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "v", "o" },
+			count_passthrough = true,
+			with_count = WORD_END_COUNT,
 			metadata = {
 				label = "Jump to End of Word after cursor",
 				description = "Jumps to the end of a visible word target using labels after the cursor",
@@ -60,6 +106,7 @@ function presets.words(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "v", "o" },
+			count_passthrough = true,
 			metadata = {
 				label = "Jump to End of Word before cursor",
 				description = "Jumps to the end of a visible word target using labels before the cursor",
@@ -81,6 +128,7 @@ function presets.lines(exclude)
 			map = true,
 			modes = { "n", "v", "o" },
 			count_passthrough = true,
+			with_count = LINE_COUNT,
 			metadata = {
 				label = "Jump to Line after cursor",
 				description = "Jumps to the start of the line after the cursor",
@@ -99,6 +147,7 @@ function presets.lines(exclude)
 			map = true,
 			modes = { "n", "v", "o" },
 			count_passthrough = true,
+			with_count = LINE_COUNT,
 			metadata = {
 				label = "Jump to Line before cursor",
 				description = "Jumps to the start of the line before the cursor",
@@ -156,6 +205,7 @@ function presets.search(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "o" },
+			count_passthrough = true,
 			metadata = {
 				label = "2 Character Find After Cursor",
 				description = "Labels 2 Character Searches and jump to target (line-constrained)",
@@ -170,6 +220,7 @@ function presets.search(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "o" },
+			count_passthrough = true,
 			metadata = {
 				label = "2 Character Find Before Cursor",
 				description = "Labels 2 Character Searches and jump to target (line-constrained)",
@@ -184,6 +235,7 @@ function presets.search(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "o" },
+			count_passthrough = true,
 			metadata = {
 				label = "Till Character After Cursor",
 				description = "Jump to just before the searched character after cursor (line-constrained)",
@@ -198,6 +250,7 @@ function presets.search(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "o" },
+			count_passthrough = true,
 			metadata = {
 				label = "Till Character Before Cursor",
 				description = "Jump to just after the searched character before cursor (line-constrained)",
@@ -396,20 +449,6 @@ function presets.misc(exclude)
 	}
 
 	presets._register({
-		["."] = {
-			collector = "history",
-			extractor = "pass_through",
-			modifier = "default",
-			filter = "first_target",
-			visualizer = "pass_through",
-			action = "run_motion",
-			map = true,
-			modes = { "n" },
-			metadata = {
-				label = "Repeat Motion",
-				description = "Repeat previous motion",
-			},
-		},
 		-- Quickfix output motions: collect targets and populate quickfix list
 		["gQf"] = {
 			collector = "treesitter",
@@ -756,6 +795,7 @@ function presets.surround(exclude)
 				motion_state = {
 					textobject_key = "surround",
 					allow_quick_action = false,
+					expansion_enabled = true,
 				},
 			},
 		},

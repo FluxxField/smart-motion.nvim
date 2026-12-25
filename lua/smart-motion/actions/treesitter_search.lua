@@ -3,6 +3,7 @@
 --- In visual mode, selects the node. In normal mode, enters visual mode with node selected.
 local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
+local matches = require("smart-motion.utils.matches")
 
 local M = {}
 
@@ -33,36 +34,23 @@ end
 ---@param bottom_line integer 0-indexed
 ---@return table[] matches with {row, col, end_col, text}
 local function find_matches(pattern, bufnr, top_line, bottom_line)
-	local matches = {}
+	local found = {}
 	local lines = vim.api.nvim_buf_get_lines(bufnr, top_line, bottom_line + 1, false)
 
 	for i, line_text in ipairs(lines) do
 		local line_number = top_line + i - 1
-		local col = 0
 
-		while true do
-			local ok, match_data = pcall(vim.fn.matchstrpos, line_text, "\\V" .. vim.fn.escape(pattern, "\\"), col)
-			if not ok then
-				break
-			end
-
-			local match, start_col, end_col = match_data[1], match_data[2], match_data[3]
-			if start_col == -1 then
-				break
-			end
-
-			table.insert(matches, {
+		for match, start_col, end_col in matches(line_text, "\\V" .. vim.fn.escape(pattern, "\\")) do
+			table.insert(found, {
 				row = line_number,
 				col = start_col,
 				end_col = end_col,
 				text = match,
 			})
-
-			col = end_col + 1
 		end
 	end
 
-	return matches
+	return found
 end
 
 --- Root-level node types to exclude (too broad — covers the whole file).

@@ -228,6 +228,69 @@ function M.run(ctx, cfg, motion_state)
 					backward_extent = backward_extent - 1
 				end
 			end
+		elseif action == "multi_select" then
+			-- Enter multi-select mode from expansion
+			vim.api.nvim_buf_del_extmark(bufnr, consts.ns_id, hl_id)
+			clear_expansion_hints(bufnr, hint_ids)
+
+			-- Collect already-selected targets (anchor + expanded range)
+			local pre_selected_targets = {}
+			local start_idx = anchor - backward_extent
+			local end_idx = anchor + forward_extent
+			for i = start_idx, end_idx do
+				if sorted[i] then
+					table.insert(pre_selected_targets, sorted[i])
+				end
+			end
+
+			-- Find labels for pre-selected targets
+			local label_pool = motion_state.hint_labels or {}
+			local targets = motion_state.jump_targets or {}
+			local pre_selected_labels = {}
+			for _, pre_target in ipairs(pre_selected_targets) do
+				for idx, target in ipairs(targets) do
+					if target.start_pos.row == pre_target.start_pos.row
+						and target.start_pos.col == pre_target.start_pos.col then
+						local label = label_pool[idx]
+						if label then
+							table.insert(pre_selected_labels, label)
+						end
+						break
+					end
+				end
+			end
+
+			-- Re-render the visualizer to get labels back (it handles clear + dim internally)
+			local module_loader = require("smart-motion.utils.module_loader")
+			local visualizer = module_loader.get_module(ctx, cfg, motion_state, "visualizer")
+			if visualizer and visualizer.run then
+				visualizer.run(ctx, cfg, motion_state)
+			end
+
+			-- Enter multi-select loop with pre-selected targets
+			local multi_selection = require("smart-motion.core.multi_selection")
+			local selected_targets, implicit_char = multi_selection.wait_for_multi_selection(
+				ctx, cfg, motion_state,
+				{ pre_selected = pre_selected_labels, implicit_confirm_char = true }
+			)
+
+			if not selected_targets then
+				motion_state.selected_jump_target = nil
+				flow_state.resume_flow()
+				return
+			end
+
+			motion_state.selected_jump_targets = selected_targets
+			-- Set first doc-order target for compatibility
+			motion_state.selected_jump_target = selected_targets[#selected_targets]
+
+			-- Feed back implicit confirm char if present (e.g., delimiter for surround_add)
+			if implicit_char then
+				vim.api.nvim_feedkeys(implicit_char, "t", false)
+			end
+
+			flow_state.resume_flow()
+			return
 		else
 			-- ESC cancels
 			if char == "\027" or char == "" then

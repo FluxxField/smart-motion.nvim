@@ -507,6 +507,8 @@ Use it:
 filter = "todo_only"
 ```
 
+If your filter only keeps targets that are on screen, say so with `M.metadata = { motion_state = { scope = "visible" } }`. The collector then skips the other lines. See [How Far to Look](Pipeline-Architecture.md#how-far-to-look).
+
 ### Custom Action
 
 ```lua
@@ -568,6 +570,38 @@ When `infer = true`:
 6. The action executes. For `d`/`y`/`c`/`p`, this is **jump to target + action** (e.g., `delete_jump`)
 
 If the motion key doesn't match any composable motion, it falls through to native vim (`d$`, `d0`, `dG` all work as expected).
+
+### Counts
+
+Two parts of a motion decide what an operator works on: `selection` is **which target**, and `range` is **how much to cover**. Without a count, the selection is a label and the range is the target.
+
+Add `count_passthrough = true` to let a motion take a count. `d2` + your key then acts on the 2nd target, as if you had pressed its label. Use `with_count` when a count should also cover something else:
+
+```lua
+require("smart-motion").motions.register("w", {
+  composable = true,
+  collector = "lines",
+  extractor = "words",
+  filter = "filter_words_after_cursor",
+  visualizer = "hint_start",
+  action = "jump_centered",
+  map = true,
+  modes = { "n", "v", "o" },
+  count_passthrough = true,
+  with_count = { range = "until_word" }, -- d3w: from the cursor up to the 3rd word
+})
+```
+
+No operator needs to know about it: a custom operator gets `3w` for free. See the [built-in ranges](API-Reference.md#ranges), or add your own:
+
+```lua
+require("smart-motion").ranges.register("target_line", {
+  run = function(ctx, cfg, motion_state)
+    local target = motion_state.selected_jump_target
+    return { start_pos = target.start_pos, end_pos = target.end_pos, linewise = true }
+  end,
+})
+```
 
 ### Motion-Based Inference
 
@@ -724,7 +758,7 @@ Use `pass_through` as the extractor since the patterns collector already produce
 
 ### Operator Composition
 
-Filetype dispatch runs before the infer system. If you have a composable operator like `d` and a filetype-overridden motion like `]]`, pressing `d]]` in a gitcommit buffer automatically uses the pattern-based pipeline. No extra configuration needed.
+An operator uses the filetype override of the motion after it. If you have a composable operator like `d` and a filetype-overridden motion like `]]`, pressing `d]]` in a gitcommit buffer automatically uses the pattern-based pipeline. No extra configuration needed.
 
 ---
 

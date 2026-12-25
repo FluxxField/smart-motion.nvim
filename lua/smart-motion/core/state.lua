@@ -66,6 +66,10 @@ function M.create_motion_state()
 		selection_mode = SELECTION_MODE.FIRST,
 		selection_first_char = nil,
 		selected_jump_target = nil,
+
+		-- Multi-select
+		multi_select_budget = nil,
+		selected_jump_targets = nil,
 	}
 end
 
@@ -140,22 +144,9 @@ function M.reset(motion_state)
 	motion_state.selection_mode = SELECTION_MODE.FIRST
 	motion_state.selection_first_char = nil
 	motion_state.selected_jump_target = nil
-end
 
-function M.module_has_motion_state(module)
-	return module.metadata and module.metadata.motion_state
-end
-
-function M.merge_motion_state(motion_state, motion, modules)
-	motion_state = vim.tbl_deep_extend("force", motion_state, motion.metadata.motion_state)
-
-	for _, module in pairs(modules) do
-		if M.module_has_motion_state(module) then
-			motion_state = vim.tbl_deep_extend("force", motion_state, module.metadata.motion_state)
-		end
-	end
-
-	return motion_state
+	motion_state.multi_select_budget = nil
+	motion_state.selected_jump_targets = nil
 end
 
 return M

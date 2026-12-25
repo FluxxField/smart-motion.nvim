@@ -23,7 +23,7 @@ SmartMotion ships with **14 presets** containing **160+ keybindings**. Each pres
 | `quickfix` | `]q` `[q` `]l` `[l` | Quickfix/location list |
 | `marks` | `g'` `gm` | Mark navigation and setting |
 | `surround` | `i(`/`a(` `i{`/`a{` `i[`/`a[` `i<`/`a<` `i"`/`a"` `i'`/`a'` `` i` ``/`` a` `` `iq`/`aq` `it`/`at` `ds` `cs` `ys` `gza` `gzp` `S` | Pair text objects, tags, quotes, function calls, and surround operators |
-| `misc` | `.` `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` | Repeat, history, pins, global pins, and multi-cursor |
+| `misc` | `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` | History, pins, global pins, and multi-cursor |
 
 ---
 
@@ -80,7 +80,7 @@ gqj    format from cursor to labeled line
 3k     jumps to the 3rd line target above
 ```
 
-When a count precedes `j` or `k`, SmartMotion skips the label step and auto-selects the Nth target. This can be changed to native vim behavior via `count_behavior = "native"` in config. See **[Configuration](Configuration.md#count-behavior)**.
+A count skips the label step and selects the Nth target. It also works with `w`, `b`, `e`, `ge`, `f`, `F`, `t`, `T`, and after operators (`3dw`, `d2t)`). This can be changed to native vim behavior via `count_behavior = "native"` in config. See **[Configuration](Configuration.md#count-behavior)**.
 
 ---
 
@@ -165,6 +165,19 @@ Press d → press s → live search → type text → labels appear → select �
 ```
 
 Works with ANY composable SmartMotion motion (`w`, `b`, `e`, `j`, `k`, `s`, `S`, `f`, `F`, `t`, `T`). Unknown keys fall through to native vim (`d$`, `d0`, `dG` work as expected).
+
+### Repeating with `.`
+
+`.` is Vim's own and repeats the last change, including changes made through labels:
+
+| After | `.` does |
+|-------|----------|
+| `dww`, `dw` + label, `dj` + label | The same to the word or line under the cursor. Between words, the next word. |
+| `dt)` + label, `d2t)` | Deletes up to the same numbered match, counted from the cursor. No match, no change. |
+| `di(` + label | The same to the pair around the cursor, or else the next pair. |
+| `cw`, `ct`, `ci(` + label | The same, and types the same text again. |
+
+Changes to several targets at once, and ranges grown by hand, are not repeated. A count before `.` replaces the count of the change, so `2.` after `d3w` deletes two words.
 
 ### Repeat Motion Key (Quick Action)
 
@@ -629,11 +642,10 @@ The **key resolver** buffers input and resolves in priority order:
 
 ## misc
 
-Repeat, history, pins, and multi-cursor operations.
+History, pins, and multi-cursor operations.
 
 | Key | Modes | What it does |
 |-----|-------|--------------|
-| `.` | n | **Repeat** last SmartMotion |
 | `g.` | n | **History browser**: browse pins and past targets with frecency ranking and action mode |
 | `g0` | n | **Jump to most recent**: instant jump to your last location |
 | `g1`-`g9` | n | **Direct pin jump**: jump to pin N without opening browser |

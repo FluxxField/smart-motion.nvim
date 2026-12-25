@@ -33,6 +33,38 @@ end
 
 ---@type table<string, SmartMotionSelectionHandlerEntry>
 local handler_entries = {
+	select_by_label = {
+		run = function(ctx, cfg, motion_state)
+			-- Searches already show labels while typing. Those leave out keys that could continue
+			-- the search, so drawing them again would change what the user is looking at.
+			if vim.tbl_isempty(motion_state.assigned_hint_labels) then
+				local visualizer =
+					require("smart-motion.utils.module_loader").get_module(ctx, cfg, motion_state, "visualizer")
+				if not visualizer or not visualizer.run then
+					return true
+				end
+				visualizer.run(ctx, cfg, motion_state)
+			end
+
+			require("smart-motion.core.selection").wait_for_hint_selection(ctx, cfg, motion_state)
+			return true
+		end,
+		metadata = {
+			label = "Select By Label",
+			description = "Shows labels and waits for one. The default for every motion",
+		},
+	},
+
+	select_nth = {
+		run = function(ctx, cfg, motion_state)
+			return require("smart-motion.core.targets").select_by_count(ctx, motion_state) or true
+		end,
+		metadata = {
+			label = "Select Nth",
+			description = "Selects the target a count asks for, counting away from the cursor",
+		},
+	},
+
 	select_first = {
 		run = function(ctx, cfg, motion_state)
 			-- selected_jump_target is already set to targets[1] by targets.get_targets(),
@@ -132,6 +164,37 @@ local handler_entries = {
 		metadata = {
 			label = "Expand Search Scope",
 			description = "Doubles the search scope (max_lines) and re-runs pipeline",
+		},
+	},
+
+	multi_select = {
+		run = function(ctx, cfg, motion_state)
+			local multi_selection = require("smart-motion.core.multi_selection")
+			local selected_targets, implicit_char = multi_selection.wait_for_multi_selection(
+				ctx, cfg, motion_state,
+				{ implicit_confirm_char = true }
+			)
+
+			if not selected_targets or #selected_targets == 0 then
+				motion_state.selected_jump_target = nil
+				return true
+			end
+
+			motion_state.selected_jump_targets = selected_targets
+			-- Set first doc-order target for compatibility
+			motion_state.selected_jump_target = selected_targets[#selected_targets]
+
+			-- Feed back implicit confirm char if present (e.g., delimiter for surround actions)
+			if implicit_char then
+				vim.api.nvim_feedkeys(implicit_char, "t", false)
+			end
+
+			log.debug(string.format("multi_select handler: selected %d targets", #selected_targets))
+			return true
+		end,
+		metadata = {
+			label = "Multi Select",
+			description = "Enter multi-select mode: pick multiple targets with labels, confirm with Enter",
 		},
 	},
 }

@@ -121,7 +121,8 @@ function M.module_wrapper(run_fn, opts)
 
 	return function(input_gen)
 		return coroutine.create(function(ctx, cfg, motion_state)
-			if opts.before_input_loop then
+			-- `.` searches for the same text again instead of reading it
+			if opts.before_input_loop and not motion_state.is_repeating then
 				local result = opts.before_input_loop(ctx, cfg, motion_state)
 			end
 

@@ -8,6 +8,7 @@ local highlight = require("smart-motion.core.highlight")
 local loop = require("smart-motion.core.engine.loop")
 local log = require("smart-motion.core.log")
 local infer = require("smart-motion.core.engine.infer")
+local selection = require("smart-motion.core.selection")
 local utils = require("smart-motion.utils")
 
 local EXIT_TYPE = consts.EXIT_TYPE
@@ -15,25 +16,27 @@ local EXIT_TYPE = consts.EXIT_TYPE
 local M = {}
 
 --- @param trigger_key string
---- @param opts? { count_select?: integer }
+--- @param opts? { count?: integer, multi_select_budget?: number }
 function M.run(trigger_key, opts)
 	local ctx, cfg, motion_state
 
 	local exit_type = exit_event.wrap(function()
-		ctx, cfg, motion_state = setup.run(trigger_key)
-
-		if opts and opts.count_select then
-			motion_state.count_select = opts.count_select
+		ctx, cfg, motion_state = setup.run(trigger_key, opts)
+		if motion_state.motion.infer then
+			motion_state = infer.run(ctx, cfg, motion_state)
 		end
 
-		infer.run(ctx, cfg, motion_state)
-
-		if flow_state.evaluate_flow_at_motion_start() then
+		-- Flow picks the first target. A count asks for a specific one, so it wins.
+		local in_flow = flow_state.evaluate_flow_at_motion_start()
+		if in_flow and not motion_state.count_select and not motion_state.multi_select_budget then
 			pipeline.run(ctx, cfg, motion_state)
 			exit_event.throw_if(motion_state.selected_jump_target, EXIT_TYPE.AUTO_SELECT)
 		end
 
-		highlight.dim_background(ctx, cfg, motion_state)
+		-- Dimming makes labels stand out. Without labels there is only something to see while searching.
+		if selection.uses_labels(motion_state) or motion_state.is_searching_mode then
+			highlight.dim_background(ctx, cfg, motion_state)
+		end
 
 		loop.run(ctx, cfg, motion_state)
 	end)

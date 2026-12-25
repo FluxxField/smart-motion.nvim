@@ -121,4 +121,19 @@ T["extractor registry"]["text_search metadata sets num_of_char"] = function()
 	expect.equality(two_char.metadata.motion_state.exclude_target, true)
 end
 
+T["extractor registry"]["f/t searches move on to label selection after a pause"] = function()
+	local registries = require("smart-motion.core.registries"):get()
+	local extractors = registries.extractors
+
+	-- Without this, a label pressed after one typed character is read as the second search character
+	for _, name in ipairs({
+		"text_search_1_char",
+		"text_search_1_char_until",
+		"text_search_2_char",
+		"text_search_2_char_until",
+	}) do
+		expect.equality(extractors.get_by_name(name).metadata.motion_state.timeout_after_input, true)
+	end
+end
+
 return T

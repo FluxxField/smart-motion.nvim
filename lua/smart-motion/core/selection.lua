@@ -9,6 +9,40 @@ local module_loader = require("smart-motion.utils.module_loader")
 
 local M = {}
 
+local DEFAULT_SELECTION = "select_by_label"
+
+---@param motion_state SmartMotionMotionState
+---@return string
+local function selection_name(motion_state)
+	return motion_state.motion.selection or (motion_state.count_select and "select_nth") or DEFAULT_SELECTION
+end
+
+---@param motion_state SmartMotionMotionState
+---@return boolean
+function M.uses_labels(motion_state)
+	return selection_name(motion_state) == DEFAULT_SELECTION
+end
+
+--- Selects a target the way the motion's `selection` says, by label unless it names another one.
+--- These are the same modules that `selection_keys` binds to keys while labels are shown.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@param motion_state SmartMotionMotionState
+function M.run(ctx, cfg, motion_state)
+	local name = selection_name(motion_state)
+	local handler = require("smart-motion.core.registries"):get().selection_handlers.get_by_name(name)
+	if not handler then
+		log.error("Unknown selection '" .. name .. "'")
+		motion_state.selected_jump_target = nil
+		return
+	end
+
+	while handler.run(ctx, cfg, motion_state) == "rerun" do
+		require("smart-motion.core.state").reset(motion_state)
+		pipeline.run(ctx, cfg, motion_state)
+	end
+end
+
 --- Re-runs the full pipeline after a selection handler modified motion_state.
 --- Resets state, clears highlights, runs pipeline + visualizer, then recurses to selection.
 --- Mirrors the search-mode re-run pattern in loop.lua.

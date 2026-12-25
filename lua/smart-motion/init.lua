@@ -22,6 +22,7 @@ function M.setup(user_config)
 		visualizers = require("smart-motion.visualizers"),
 		actions = require("smart-motion.actions"),
 		selection_handlers = require("smart-motion.selection_handlers"),
+		ranges = require("smart-motion.ranges"),
 		motions = require("smart-motion.motions"),
 	})
 
@@ -134,6 +135,13 @@ function M.setup(user_config)
 		register_many = registries.selection_handlers.register_many,
 		get_by_key = registries.selection_handlers.get_by_key,
 		get_by_name = registries.selection_handlers.get_by_name,
+	}
+
+	M.ranges = {
+		register = registries.ranges.register,
+		register_many = registries.ranges.register_many,
+		get_by_key = registries.ranges.get_by_key,
+		get_by_name = registries.ranges.get_by_name,
 	}
 end
 

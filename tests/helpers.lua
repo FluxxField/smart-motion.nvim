@@ -81,6 +81,65 @@ function M.build_ctx(overrides)
 	return ctx
 end
 
+-- Runs inside the child Neovim started by M.press
+local PRESS_SCRIPT = [[
+local opts = vim.json.decode(vim.env.SMART_MOTION_PRESS)
+vim.opt.runtimepath:prepend(opts.root)
+vim.o.swapfile = false
+require("smart-motion").setup(opts.config)
+vim.api.nvim_buf_set_lines(0, 0, -1, false, opts.lines)
+vim.api.nvim_win_set_cursor(0, opts.cursor)
+if opts.before then
+	assert(loadstring(opts.before))()
+end
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(opts.keys, true, false, true), "tx", false)
+io.stdout:write("RESULT" .. vim.json.encode({
+	lines = vim.api.nvim_buf_get_lines(0, 0, -1, false),
+	cursor = vim.api.nvim_win_get_cursor(0),
+	register = vim.fn.getreg('"'),
+}))
+]]
+
+--- Run a Lua script in a separate Neovim and return the JSON it writes after "RESULT".
+--- The script finds its input in vim.env.SMART_MOTION_PRESS.
+---@param code string
+---@param input table
+---@return any
+function M.run_child(code, input)
+	local script = vim.fn.tempname() .. ".lua"
+	vim.fn.writefile(vim.split(code, "\n"), script)
+	input.root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
+	vim.env.SMART_MOTION_PRESS = vim.json.encode(input)
+	local output = vim.fn.system({ vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "-l", script })
+	vim.env.SMART_MOTION_PRESS = nil
+	vim.fn.delete(script)
+
+	local result = output:match("RESULT(.*)$")
+	assert(result, "child Neovim did not finish: " .. output)
+	return vim.json.decode(result)
+end
+
+--- Press keys in a separate Neovim and return what happened.
+--- Use this for motions that wait for input. Waiting lets mini.test start the next case
+--- in the middle of the current one, and the interrupted case is then reported as passed.
+---@param keys string
+---@param opts { lines: string[], cursor: integer[], config?: table, before?: string }
+---@return { lines: string[], cursor: integer[], register: string }
+function M.press(keys, opts)
+	local config = vim.tbl_deep_extend("force", vim.deepcopy(M.test_config), { search_timeout_ms = 20 }, opts.config or {})
+	if vim.tbl_isempty(config.presets) then
+		config.presets = nil
+	end
+
+	return M.run_child(PRESS_SCRIPT, {
+		keys = keys,
+		lines = opts.lines,
+		cursor = opts.cursor,
+		config = config,
+		before = opts.before,
+	})
+end
+
 --- Clean up all scratch buffers and reset plugin state
 function M.cleanup()
 	-- Delete all scratch buffers

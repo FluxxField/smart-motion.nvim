@@ -39,6 +39,10 @@ require("smart-motion").register_motion(name, config)
 | `trigger_key` | string | No | Override keybinding (defaults to `name`) |
 | `action_key` | string | No | Override action registry lookup key (defaults to `trigger_key`). Allows custom trigger keys without breaking operator inference. |
 | `composable` | boolean | No | If true, this motion can be used as a target for composable operators (`d`, `y`, `c`, `p`) |
+| `count_passthrough` | boolean | No | If true, a count picks the Nth target instead of showing labels (`3w`, `d2t)`) |
+| `selection` | string | No | Which target: a [selection handler](#registries) name. Default `select_by_label` |
+| `range` | string | No | How much an operator covers: a [range](#ranges) name. Default `target` |
+| `with_count` | table/function | No | What a count changes: `{ selection?, range?, motion_state? }`, or `function(ctx, motion_state)` returning that. Needs `count_passthrough` |
 | `collector` | string | Yes | Collector module name |
 | `extractor` | string | Yes | Extractor module name |
 | `modifier` | string | No | Modifier module name |
@@ -328,6 +332,18 @@ require("smart-motion").textobjects.register("(", {
 
 > **Note:** Actions with a `key` (shown in parentheses) are resolved by the infer system when composable operators look up their action. For example, pressing `d` + `w` resolves to `delete_jump` because it has `key: "d"`. The non-jump variants (`delete`, `yank`, etc.) are used by explicit presets like `dt` that handle positioning differently. The `textobject_select` action is used by treesitter text objects (`af`, `if`, `ac`, `ic`, `aa`, `ia`, `fn`). It sets a visual selection that the pending operator applies to.
 
+### Ranges
+
+How much an operator covers once a target is selected. `d`, `y`, `c` and custom operators all use them.
+
+| Name | Covers |
+|------|--------|
+| `target` | The target itself (default) |
+| `until_target` | From the cursor up to the target. Same as `exclude_target = true` |
+| `through_target` | From the cursor to the far side of the target. Same as `cursor_to_target = true` |
+| `until_word` | From the cursor up to a later word, stopping at the end of a line like Vim's `w` |
+| `lines_to_target` | Whole lines, from the cursor line to the target line |
+
 ### Pipeline Wrappers
 
 | Name | Description |
@@ -354,6 +370,7 @@ The `motion_state` table is mutable state passed through all pipeline stages.
 | `hint_position` | string | `"start"`, `"end"`, `"middle"` |
 | `target_type` | string | `"word"`, `"line"`, `"char"`, etc. |
 | `max_lines` | integer | Max lines to consider |
+| `scope` | string | How far to look: `"visible"`, `"cursor_line"` or `"max_lines"`. Filters set it, see [How Far to Look](Pipeline-Architecture.md#how-far-to-look) |
 | `max_labels` | integer | Max hint labels |
 | `total_keys` | integer | Available hint keys count |
 
@@ -515,6 +532,8 @@ local registries = require("smart-motion.core.registries"):get()
 | Visualizers | `registries.visualizers` |
 | Actions | `registries.actions` |
 | Pipeline Wrappers | `registries.pipeline_wrappers` |
+| Selection Handlers | `registries.selection_handlers` |
+| Ranges | `registries.ranges` |
 | Motions | `registries.motions` |
 
 ### Registry Methods

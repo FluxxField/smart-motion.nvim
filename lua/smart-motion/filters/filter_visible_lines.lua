@@ -4,6 +4,11 @@ local log = require("smart-motion.core.log")
 local M = {}
 
 function M.run(ctx, cfg, motion_state, target)
+	-- A label has to be seen to be picked, a count does not
+	if motion_state and motion_state.scope == "max_lines" then
+		return target
+	end
+
 	local winid = (target.metadata and target.metadata.winid) or ctx.winid
 	local top_line = vim.fn.line("w0", winid) - 1
 	local bottom_line = vim.fn.line("w$", winid) - 1

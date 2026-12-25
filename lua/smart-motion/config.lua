@@ -39,13 +39,19 @@ M.defaults = {
 	history_max_age_days = 30,
 	selection_keys = {
 		["<CR>"] = "select_first",
+		["*"] = "multi_select",
 	},
 	expansion_keys = {
 		["+"] = "expand_forward",
 		["-"] = "expand_backward",
 		["<BS>"] = "shrink",
+		["*"] = "multi_select",
 	},
 	surround_pad = "opening",
+	multi_select = {
+		enabled = false,
+		unlimited_on_zero = false,
+	},
 }
 
 ---@type SmartMotionConfig
@@ -243,6 +249,23 @@ function M.validate(user_config)
 	local valid_pad = { opening = true, closing = true }
 	if config.surround_pad ~= false and not valid_pad[config.surround_pad] then
 		config.surround_pad = "opening"
+	end
+
+	--
+	-- Validate multi_select
+	--
+	if config.multi_select == nil then
+		config.multi_select = vim.deepcopy(M.defaults.multi_select)
+	elseif type(config.multi_select) ~= "table" then
+		log.warn("`multi_select` must be a table, got: " .. type(config.multi_select) .. ". Using defaults.")
+		config.multi_select = vim.deepcopy(M.defaults.multi_select)
+	else
+		if config.multi_select.enabled == nil or type(config.multi_select.enabled) ~= "boolean" then
+			config.multi_select.enabled = false
+		end
+		if config.multi_select.unlimited_on_zero == nil or type(config.multi_select.unlimited_on_zero) ~= "boolean" then
+			config.multi_select.unlimited_on_zero = false
+		end
 	end
 
 	--

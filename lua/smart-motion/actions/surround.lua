@@ -67,6 +67,9 @@ local function _delete_delimiters(ctx, motion_state)
 		{ "" }
 	)
 
+	-- Store pair for paste surround (gzp)
+	vim.g.smart_motion_surround_pair = meta.pair_open .. meta.pair_close
+
 	log.debug(string.format(
 		"surround delete: removed '%s' at %d:%d and '%s' at %d:%d",
 		meta.pair_open,
@@ -409,6 +412,112 @@ local function _change_tag_name(ctx, cfg, motion_state)
 	vim.cmd("startinsert")
 end
 
+--- Multi-target delete: iterate targets in reverse, delete each pair.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+---@param targets table[]
+local function _multi_delete_delimiters(ctx, motion_state, targets)
+	pcall(vim.cmd, "undojoin")
+	for i, target in ipairs(targets) do
+		if i > 1 then
+			vim.cmd("undojoin")
+		end
+		local saved = motion_state.selected_jump_target
+		motion_state.selected_jump_target = target
+		_delete_delimiters(ctx, motion_state)
+		motion_state.selected_jump_target = saved
+	end
+	log.debug(string.format("surround multi-delete: removed %d pairs", #targets))
+end
+
+--- Multi-target change: prompt once, then change all pairs in reverse.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@param motion_state SmartMotionMotionState
+---@param targets table[]
+local function _multi_change_delimiters(ctx, cfg, motion_state, targets)
+	-- Clear hint labels
+	highlight_mod.clear(ctx, cfg, motion_state)
+
+	-- Prompt for replacement character (once)
+	local ok, raw = pcall(vim.fn.getchar)
+	if not ok then
+		return
+	end
+	local char = type(raw) == "number" and vim.fn.nr2char(raw) or raw
+	if char == "\027" then
+		return
+	end
+
+	local new_pair = pair_defs.get_pair(char)
+	if not new_pair then
+		log.debug("surround multi-change: invalid pair character '" .. char .. "'")
+		return
+	end
+
+	if new_pair.special then
+		local name = vim.fn.input(new_pair.prompt)
+		new_pair = pair_defs.build_special_pair(new_pair.special, name)
+		if not new_pair then
+			return
+		end
+	end
+
+	local open_text = new_pair.pad and (new_pair.open .. " ") or new_pair.open
+	local close_text = new_pair.pad and (" " .. new_pair.close) or new_pair.close
+
+	local source_info = motion_state.motion_key and pair_defs.get_pair(motion_state.motion_key)
+	local strip_padding = source_info and not source_info.special and source_info.pad
+
+	pcall(vim.cmd, "undojoin")
+	for i, target in ipairs(targets) do
+		if i > 1 then
+			vim.cmd("undojoin")
+		end
+		local meta = target.metadata
+		local bufnr = meta.bufnr
+		local open_pos = meta.open_pos
+		local close_pos = meta.close_pos
+
+		-- Compute close replace range
+		local close_start_row, close_start_col = close_pos.start.row, close_pos.start.col
+		if strip_padding and close_start_col > 0 then
+			local line = vim.api.nvim_buf_get_lines(bufnr, close_start_row, close_start_row + 1, false)[1]
+			if line and line:sub(close_start_col, close_start_col) == " " then
+				close_start_col = close_start_col - 1
+			end
+		end
+
+		-- Compute open replace range
+		local open_end_row, open_end_col = open_pos["end"].row, open_pos["end"].col
+		if strip_padding then
+			local line = vim.api.nvim_buf_get_lines(bufnr, open_end_row, open_end_row + 1, false)[1]
+			if line and line:sub(open_end_col + 1, open_end_col + 1) == " " then
+				open_end_col = open_end_col + 1
+			end
+		end
+
+		-- Replace close first
+		vim.api.nvim_buf_set_text(
+			bufnr,
+			close_start_row, close_start_col,
+			close_pos["end"].row, close_pos["end"].col,
+			{ close_text }
+		)
+		vim.cmd("undojoin")
+		-- Replace open
+		vim.api.nvim_buf_set_text(
+			bufnr,
+			open_pos.start.row, open_pos.start.col,
+			open_end_row, open_end_col,
+			{ open_text }
+		)
+	end
+
+	log.debug(string.format("surround multi-change: changed %d pairs to '%s%s'",
+		#targets, new_pair.open, new_pair.close))
+end
+
 --- Dispatching action for surround operations.
 --- Checks motion_state.motion.action_key to determine operation.
 ---@param ctx SmartMotionContext
@@ -417,6 +526,20 @@ end
 function M.run(ctx, cfg, motion_state)
 	local action_key = motion_state.motion.action_key
 	local meta = motion_state.selected_jump_target and motion_state.selected_jump_target.metadata
+
+	-- Multi-target surround (from expansion-based multi-select)
+	local targets = motion_state.selected_jump_targets
+	if targets and #targets > 0 then
+		-- Tag/function name changes are single-target only (too interactive)
+		if action_key == "d" then
+			_multi_delete_delimiters(ctx, motion_state, targets)
+		elseif action_key == "c" then
+			_multi_change_delimiters(ctx, cfg, motion_state, targets)
+		else
+			log.debug("surround multi: unsupported action_key '" .. tostring(action_key) .. "'")
+		end
+		return
+	end
 
 	-- Tag special handling
 	if meta and meta.tag_name then

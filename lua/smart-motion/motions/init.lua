@@ -86,27 +86,34 @@ function motions.register_motion(name, motion, opts)
 	end
 
 	if motion.map then
-		local infer = motion.infer or false
 		local desc = motion.metadata.label
 
 		for _, mode in ipairs(flat_modes) do
 			local handler = function()
-				if motion.count_passthrough and vim.v.count > 0 then
-					local count = vim.v.count
-					local cfg = require("smart-motion.config").validated
-					if cfg and cfg.count_behavior == "native" then
-						local keys = count .. motion.trigger_key
-						vim.api.nvim_feedkeys(
-							vim.api.nvim_replace_termcodes(keys, true, false, true),
-							"n",
-							false
-						)
-						return
-					end
-					engine.run(motion.trigger_key, { count_select = count })
+				local count = vim.v.count
+				local cfg = require("smart-motion.config").validated
+
+				-- Resolve multi_select config: per-motion override > global
+				local ms_cfg = (motion.metadata and motion.metadata.motion_state
+					and motion.metadata.motion_state.multi_select)
+					or (cfg and cfg.multi_select)
+				local ms_enabled = ms_cfg and ms_cfg.enabled
+
+				if ms_enabled and count > 0 then
+					engine.run(motion.trigger_key, { multi_select_budget = count, count = count })
+					return
+				elseif ms_enabled and count == 0 and ms_cfg.unlimited_on_zero then
+					engine.run(motion.trigger_key, { multi_select_budget = math.huge })
 					return
 				end
-				engine.run(motion.trigger_key)
+
+				if count > 0 and motion.count_passthrough and cfg and cfg.count_behavior == "native" then
+					local keys = count .. motion.trigger_key
+					vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "n", false)
+					return
+				end
+
+				engine.run(motion.trigger_key, { count = count > 0 and count or nil })
 			end
 
 			if package.loaded["which-key"] then

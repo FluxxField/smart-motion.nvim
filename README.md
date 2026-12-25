@@ -30,7 +30,7 @@ A motion framework for Neovim. Enable a motion, enable an operator. They compose
       treesitter = true,   -- ]], [[, af, if, ac, ic, aa, ia, fn, saa, gS, R
       surround = true,     -- ds, cs, ys, gza, gzp, visual S + i(/a(/di"/dsq/dst/dsf/etc.
       diagnostics = true,  -- ]d, [d, ]e, [e
-      misc = true,         -- . g. g1-g9 gp gP gA-gZ gmd gmy (repeat, history, pins, multi-cursor)
+      misc = true,         -- g. g1-g9 gp gP gA-gZ gmd gmy (history, pins, multi-cursor)
     },
   },
 }
@@ -375,11 +375,10 @@ Unlike native text objects, SmartMotion pair text objects label ALL matching pai
 </details>
 
 <details>
-<summary><b>Misc</b>: repeat, history, pins, global pins, multi-cursor</summary>
+<summary><b>Misc</b>: history, pins, global pins, multi-cursor</summary>
 
 | Key          | Mode | Description                                          |
 |--------------|------|------------------------------------------------------|
-| `.`          | n    | Repeat last SmartMotion                              |
 | `g.`         | n    | History browser with pins, frecency, preview, search, remote actions |
 | `g0`         | n    | Jump to most recent location                         |
 | `g1`-`g9`   | n    | Jump to pin 1-9                                      |
@@ -520,7 +519,7 @@ SmartMotion wouldn't exist without these plugins. See [Why SmartMotion](https://
   dim_background = true,              -- dim non-target text
   auto_select_target = false,        -- auto-jump on single target
   native_search = true,              -- labels during / search
-  count_behavior = "target",         -- "target" or "native" for j/k counts
+  count_behavior = "target",         -- "target" or "native", see Count Behavior
   history_max_size = 20,             -- persistent history entries
   open_folds_on_jump = true,         -- open folds at target position
   save_to_jumplist = true,           -- save position to jumplist before jumping (j/k excluded to match native vim)

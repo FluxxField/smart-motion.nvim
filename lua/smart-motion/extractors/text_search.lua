@@ -1,6 +1,7 @@
 local exit = require("smart-motion.core.events.exit")
 local log = require("smart-motion.core.log")
 local consts = require("smart-motion.consts")
+local matches = require("smart-motion.utils.matches")
 
 local EXIT_TYPE = consts.EXIT_TYPE
 local TARGET_TYPES = consts.TARGET_TYPES
@@ -34,16 +35,8 @@ end
 function M.run(ctx, cfg, motion_state, data)
 	return coroutine.create(function()
 		local text, line_number = data.text, data.line_number
-		local col = 0
 
-		while true do
-			local match_data = vim.fn.matchstrpos(text, "\\V" .. motion_state.search_text, col)
-			local match, start_col, end_col = match_data[1], match_data[2], match_data[3]
-
-			if start_col == -1 then
-				break
-			end
-
+		for match, start_col, end_col in matches(text, "\\V" .. motion_state.search_text) do
 			coroutine.yield({
 				text = match,
 				start_pos = { row = line_number, col = start_col },
@@ -51,8 +44,6 @@ function M.run(ctx, cfg, motion_state, data)
 				type = TARGET_TYPES.SEARCH,
 				metadata = data.metadata,
 			})
-
-			col = end_col + 1
 		end
 	end)
 end
@@ -65,7 +56,7 @@ M.metadata = {
 		search_text = "",
 		is_searching_mode = true,
 		should_show_prefix = true,
-		timeout_after_input = false,
+		timeout_after_input = true,
 		target_type = "words",
 	},
 }

@@ -60,6 +60,7 @@ M.EXIT_TYPE = {
 	DIRECT_HINT = "direct_hint",
 	AUTO_SELECT = "auto_select",
 	CONTINUE_TO_SELECTION = "continue_to_selection",
+	CONTINUE_TO_MULTI_SELECTION = "continue_to_multi_selection",
 	PIPELINE_EXIT = "pipeline_exit",
 }
 
@@ -78,5 +79,8 @@ M.FLOW_STATE_TIMEOUT_MS = 300
 
 M.HISTORY_MAX_SIZE = 100
 M.PINS_MAX_SIZE = 9
+
+-- Operators that Vim has too, so an operator + count + motion can be handed to it
+M.VIM_OPERATORS = { d = true, y = true, c = true }
 
 return M
