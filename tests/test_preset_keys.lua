@@ -46,6 +46,51 @@ for _, case in ipairs({
 end
 
 -- =============================================================================
+-- Select mode, where a typed letter replaces what is selected (snippet fields)
+-- =============================================================================
+
+T["select mode"] = MiniTest.new_set()
+
+local ALL = {}
+for _, preset in ipairs(vim.tbl_keys(require("smart-motion.presets"))) do
+	if type(require("smart-motion.presets")[preset]) == "function" and not preset:match("^_") then
+		ALL[preset] = true
+	end
+end
+
+for _, key in ipairs({ "b", "e", "w", "j", "k", "s", "g", "]", ";", "," }) do
+	T["select mode"]["typing " .. key .. " replaces the selection"] = function()
+		local result = helpers.press("vl<C-g>" .. key .. "<Esc>", {
+			lines = { "one two", "three" },
+			cursor = { 1, 0 },
+			config = { presets = ALL },
+		})
+		expect.equality(result.lines, { key .. "e two", "three" })
+	end
+end
+
+T["select mode"]["no preset maps a key there, and visual mode keeps its keys"] = function()
+	local result = helpers.press("<Esc>", {
+		lines = { "" },
+		cursor = { 1, 0 },
+		config = { presets = ALL },
+		before = [[
+			local typed = {}
+			for _, map in ipairs(vim.api.nvim_get_keymap("s")) do
+				if map.lhs:sub(1, 1) ~= "<" then typed[#typed + 1] = map.lhs end
+			end
+			for _, key in ipairs({ "b", "e", "w", "ge", "j", "k", "]w", "[w", ";", "," }) do
+				if vim.fn.maparg(key, "x") == "" and vim.fn.maparg(key, "x", false, true).callback == nil then
+					typed[#typed + 1] = "no " .. key .. " in visual mode"
+				end
+			end
+			vim.fn.setreg('"', table.concat(typed, " "))
+		]],
+	})
+	expect.equality(result.register, "")
+end
+
+-- =============================================================================
 -- Global pins and the native commands on the same keys
 -- =============================================================================
 

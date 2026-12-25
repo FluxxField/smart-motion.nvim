@@ -164,7 +164,7 @@ require("smart-motion").motions.register("<leader>j", {
   visualizer = "hint_start",
   action = "jump_centered",
   map = true,
-  modes = { "n", "v" },
+  modes = { "n", "x" },
 })
 ```
 

@@ -844,7 +844,7 @@ For more control, use a config function:
       visualizer = "hint_start",
       action = "jump_centered",
       map = true,
-      modes = { "n", "v" },
+      modes = { "n", "x" },
     })
 
     -- Register custom modules

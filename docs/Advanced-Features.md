@@ -279,7 +279,7 @@ In operator-pending mode:
 A motion can work differently in some modes. The built-in `w` stops before the target in operator-pending mode, and is not affected in normal or visual mode:
 
 ```lua
-modes = { "n", "v", "o" },
+modes = { "n", "x", "o" },
 when = {
   operator_pending = { options = { exclude_target = true } },
 }

@@ -99,7 +99,7 @@ function presets.words(exclude)
 			map = true,
 			-- In op-pending mode, w is an exclusive motion (dw stops before the target word start),
 			-- matching native vim behavior where dw does not eat the first char of the next word.
-			modes = { "n", "v", "o" },
+			modes = { "n", "x", "o" },
 			when = {
 				operator_pending = { options = { exclude_target = true } },
 				count = word_count,
@@ -117,7 +117,7 @@ function presets.words(exclude)
 			visualizer = "hint_start",
 			action = "jump_centered",
 			map = true,
-			modes = { "n", "v", "o" },
+			modes = { "n", "x", "o" },
 			when = { count = WORD_BACK_COUNT },
 			metadata = {
 				label = "Jump to Start of Word before cursor",
@@ -132,7 +132,7 @@ function presets.words(exclude)
 			visualizer = "hint_end",
 			action = "jump_centered",
 			map = true,
-			modes = { "n", "v", "o" },
+			modes = { "n", "x", "o" },
 			when = { count = WORD_END_COUNT },
 			metadata = {
 				label = "Jump to End of Word after cursor",
@@ -146,7 +146,7 @@ function presets.words(exclude)
 			visualizer = "hint_end",
 			action = "jump_centered",
 			map = true,
-			modes = { "n", "v", "o" },
+			modes = { "n", "x", "o" },
 			when = { count = {} },
 			metadata = {
 				label = "Jump to End of Word before cursor",
@@ -167,7 +167,7 @@ function presets.lines(exclude)
 			visualizer = "hint_start",
 			action = "jump_centered",
 			map = true,
-			modes = { "n", "v", "o" },
+			modes = { "n", "x", "o" },
 			when = { count = LINE_COUNT },
 			metadata = {
 				label = "Jump to Line after cursor",
@@ -185,7 +185,7 @@ function presets.lines(exclude)
 			visualizer = "hint_start",
 			action = "jump_centered",
 			map = true,
-			modes = { "n", "v", "o" },
+			modes = { "n", "x", "o" },
 			when = { count = LINE_COUNT },
 			metadata = {
 				label = "Jump to Line before cursor",
@@ -301,13 +301,13 @@ function presets.search(exclude)
 	local char_repeat = require("smart-motion.search.char_repeat")
 
 	if not is_off(exclude, ";") then
-		vim.keymap.set({ "n", "v" }, ";", function()
+		vim.keymap.set({ "n", "x" }, ";", function()
 			char_repeat.run(false)
 		end, { desc = "Repeat last char motion", noremap = true, silent = true })
 	end
 
 	if not is_off(exclude, ",") then
-		vim.keymap.set({ "n", "v" }, ",", function()
+		vim.keymap.set({ "n", "x" }, ",", function()
 			char_repeat.run(true)
 		end, { desc = "Repeat last char motion (reversed)", noremap = true, silent = true })
 	end
@@ -1003,7 +1003,7 @@ function presets.subwords(exclude)
 			visualizer = "hint_start",
 			action = "jump_centered",
 			map = true,
-			modes = { "n", "v", "o" },
+			modes = { "n", "x", "o" },
 			options = SUBWORDS,
 			when = {
 				operator_pending = { options = { exclude_target = true } },
@@ -1022,7 +1022,7 @@ function presets.subwords(exclude)
 			visualizer = "hint_start",
 			action = "jump_centered",
 			map = true,
-			modes = { "n", "v", "o" },
+			modes = { "n", "x", "o" },
 			options = SUBWORDS,
 			when = { count = WORD_BACK_COUNT },
 			metadata = {

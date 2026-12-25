@@ -20,7 +20,7 @@ require("smart-motion").motions.register("gw", {
   visualizer = "hint_start",
   action = "jump_centered",
   map = true,
-  modes = { "n", "v" },
+  modes = { "n", "x" },
 })
 ```
 
@@ -36,7 +36,7 @@ Let's break it down:
 | `visualizer` | How to display: `"hint_start"` puts labels at word start |
 | `action` | What to do: `"jump_centered"` moves cursor and centers screen |
 | `map` | Whether to create a keymap |
-| `modes` | Which vim modes this works in |
+| `modes` | Which vim modes this works in. Use `"x"` for visual mode, not `"v"`: that one also takes the key in select mode, where you type over a snippet field |
 
 ---
 
@@ -395,7 +395,7 @@ require("smart-motion").motions.register("w", {
   visualizer = "hint_start",
   action     = "jump_centered",
   map        = true,
-  modes      = { "n", "v", "o" },
+  modes      = { "n", "x", "o" },
 
   when = {
     operator_pending = { options = { exclude_target = true } },
@@ -472,7 +472,7 @@ With lazy.nvim:
       visualizer = "hint_start",
       action = "jump_centered",
       map = true,
-      modes = { "n", "v" },
+      modes = { "n", "x" },
     })
   end,
 }
@@ -604,7 +604,7 @@ require("smart-motion").motions.register("w", {
   visualizer = "hint_start",
   action = "jump_centered",
   map = true,
-  modes = { "n", "v", "o" },
+  modes = { "n", "x", "o" },
   when = {
     count = { range = "until_word" }, -- d3w: from the cursor up to the 3rd word
   },
@@ -645,7 +645,7 @@ require("smart-motion").motions.register("w", {
   visualizer = "hint_start",
   action = "jump_centered",
   map = true,
-  modes = { "n", "v", "o" },
+  modes = { "n", "x", "o" },
 })
 ```
 

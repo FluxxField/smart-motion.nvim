@@ -94,7 +94,7 @@ Key fields to check:
    - Use a different trigger key
 
 3. Is the mode correct?
-   - Check `modes = { "n", "v", "o" }` in config
+   - Check `modes = { "n", "x", "o" }` in config
 
 ### Wrong Targets Collected
 

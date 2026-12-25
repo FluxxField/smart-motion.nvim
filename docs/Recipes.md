@@ -22,7 +22,7 @@ require("smart-motion").motions.register("gw", {
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Jump to Word after cursor",
     },
@@ -41,7 +41,7 @@ require("smart-motion").motions.register("gb", {
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Jump to Word before cursor",
     },
@@ -60,7 +60,7 @@ require("smart-motion").motions.register("gw", {
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Jump to Word in either direction",
     },
@@ -79,7 +79,7 @@ require("smart-motion").motions.register("gj", {
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Jump to Line after cursor",
     },
@@ -190,7 +190,7 @@ require("smart-motion").motions.register("gw", {
     visualizer = "hint_start",
     action = "jump_centered",
     map = true,
-    modes = { "n", "v", "o" },
+    modes = { "n", "x", "o" },
     metadata = {
         label = "Bidirectional Word Jump",
     },

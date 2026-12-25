@@ -48,7 +48,7 @@ require("smart-motion").motions.register(name, config)
 | `visualizer` | string | Yes | Visualizer module name |
 | `action` | string | Yes | Action module name |
 | `map` | boolean | No | Whether to create a keymap (default: false) |
-| `modes` | string[] | No | Vim modes (default: {"n"}) |
+| `modes` | string[] | No | Vim modes (default: {"n"}). Use `"x"` for visual mode: `"v"` also takes the key in select mode, where a typed letter should replace the selection |
 | `options` | table | No | The rules of the motion: any [motion state](#motion-state) field that is not a result |
 | `when` | table | No | What differs in some cases (see below) |
 | `infer` | boolean | No | Enable operator inference (reads a second key and infers pipeline from composable motion) |
@@ -76,7 +76,7 @@ require("smart-motion").motions.register("gw", {
   visualizer = "hint_start",
   action = "jump_centered",
   map = true,
-  modes = { "n", "v", "o" },
+  modes = { "n", "x", "o" },
   metadata = {
     label = "Jump to word",
     description = "Jump to a word after cursor",

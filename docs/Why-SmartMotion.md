@@ -144,7 +144,7 @@ require("smart-motion").motions.register("w", {
   action = "jump_centered",
   composable = true,
   map = true,
-  modes = { "n", "v", "o" },
+  modes = { "n", "x", "o" },
 })
 ```
 
