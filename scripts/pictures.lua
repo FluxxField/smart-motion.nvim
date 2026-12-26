@@ -66,7 +66,7 @@ local CALL = {
 ---@class Step
 ---@field keys? string Keys to press, one by one. "<wait>" waits until SmartMotion lists the next keys
 ---@field pick? string Press the label of the target that starts with this text
----@field show? string What to say below the picture. A step without it is not drawn
+---@field show? string What to say below the picture. A step without it goes by quickly
 
 ---@class Picture
 ---@field name string
@@ -102,6 +102,7 @@ local PICTURES = {
 		name = "flow",
 		code = TOTAL,
 		steps = {
+			{ keys = "", show = "You want to go to item, and then a bit further." },
 			{ keys = "w", show = "labels the words." },
 			{ pick = "item in", show = "Pick one..." },
 			{ keys = "w", show = "...and w right after it just moves, like in Vim." },
@@ -113,10 +114,11 @@ local PICTURES = {
 		name = "search",
 		code = SHAPES,
 		steps = {
-			{ keys = "s", show = "Type what you look at." },
+			{ keys = "", show = "You want to go to height, on the second line." },
+			{ keys = "s", show = "Now type what you look at." },
 			{ keys = "h", show = "Matches get a label while you type." },
 			{ keys = "e", show = "More letters, fewer matches. A label is never a letter that could come next." },
-			{ pick = "height\n", show = "Press the label." },
+			{ pick = "height\n", show = "Its label, and you are there." },
 		},
 	},
 	{
@@ -128,7 +130,7 @@ local PICTURES = {
 			{ keys = "d" },
 			{ keys = "a" },
 			{ keys = "f", show = "labels every function. No need to be in it." },
-			{ pick = "local function old_area", show = "Press the label." },
+			{ pick = "local function old_area", show = "Its label, and it is gone." },
 		},
 	},
 	{
@@ -138,8 +140,8 @@ local PICTURES = {
 			{ keys = "", show = "Change the ( ) around 1 + tax, from the top of the file." },
 			{ keys = "cs" },
 			{ keys = "(", show = "labels every pair of parentheses." },
-			{ pick = "(1 + tax)", show = "Press the label of the pair." },
-			{ keys = "]", show = "Press the new pair." },
+			{ pick = "(1 + tax)", show = "Its label. The pair is picked, now the new one." },
+			{ keys = "]", show = "And it is changed." },
 		},
 	},
 	{
@@ -152,7 +154,7 @@ local PICTURES = {
 			{ keys = "i" },
 			{ keys = "w", show = "labels the words. The one you are on needs no label." },
 			{ keys = ";", show = "; grows to the syntax around it." },
-			{ keys = ")", show = "Then the pair." },
+			{ keys = ")", show = "Then the pair, and it is around all of it." },
 		},
 	},
 	{
@@ -197,6 +199,7 @@ local PICTURES = {
 			vim.cmd("wincmd p")
 		end,
 		steps = {
+			{ keys = "", show = "You want to go to width, in the other window." },
 			{ keys = "s" },
 			{ keys = "w" },
 			{ keys = "i", show = "Labels in every window you can see." },
@@ -208,6 +211,7 @@ local PICTURES = {
 		code = TOTAL,
 		rows = 11,
 		steps = {
+			{ keys = "", show = "You want to delete what is inside of something." },
 			{ keys = "d" },
 			{ keys = "i" },
 			{ keys = "<wait>", show = "Not sure what comes next? Wait half a second." },
@@ -223,6 +227,11 @@ local input = require("smart-motion.core.input")
 ---@field bg? string
 ---@field bold? boolean
 ---@field italic? boolean
+
+---@class Frame
+---@field screen Cell[][]
+---@field keys string[] The keys that are pressed so far
+---@field show? string
 
 ---@param color? integer
 ---@return string?
@@ -329,7 +338,7 @@ local function label_of(text)
 end
 
 ---@param picture Picture
----@return { screen: Cell[][], show: string, keys: string }[]
+---@return Frame[]
 local function run(picture)
 	vim.cmd("silent! only | silent! %bwipeout!")
 	require("smart-motion.core.flow_state").reset()
@@ -342,10 +351,15 @@ local function run(picture)
 		picture.before()
 	end
 
-	---@type { screen: Cell[][], show: string, keys: string }[], string, string[]
-	local frames, typed, queue = {}, "", {}
+	---@type Frame[], string[], string[]
+	local frames, typed, queue = {}, {}, {}
 	local step, is_done = 1, false
 	local rest_of_label = ""
+
+	---@param show? string
+	local function add_frame(show)
+		table.insert(frames, { screen = read_screen(), keys = vim.list_slice(typed), show = show })
+	end
 
 	--- Draws the step before, now that the next key is wanted
 	---@return string?
@@ -355,15 +369,15 @@ local function run(picture)
 		end
 		if rest_of_label ~= "" then
 			-- Half of a label of two letters is pressed
-			local show = ("Only the labels that start with %s are left. Next: %s"):format(typed:sub(-1), rest_of_label)
-			table.insert(frames, { screen = read_screen(), show = show, keys = typed })
+			add_frame(("Only the labels that start with %s are left. Next: %s"):format(typed[#typed], rest_of_label))
 			local key = rest_of_label
-			typed, rest_of_label = typed .. key, ""
+			table.insert(typed, key)
+			rest_of_label = ""
 			return key
 		end
 		local previous, current = picture.steps[step - 1], picture.steps[step]
-		if previous and previous.show and not is_done then
-			table.insert(frames, { screen = read_screen(), show = previous.show, keys = typed })
+		if previous and not is_done then
+			add_frame(previous.show)
 		end
 		is_done = is_done or not current
 		if is_done then
@@ -380,8 +394,13 @@ local function run(picture)
 			keys, rest_of_label = label:sub(1, 1), label:sub(2)
 		end
 		---@cast keys string
-		typed = typed .. (keys == "\r" and "⏎" or keys)
 		queue = vim.split(keys, "")
+		for i, key in ipairs(queue) do
+			table.insert(typed, key == "\r" and "⏎" or key)
+			if i < #queue then
+				add_frame()
+			end
+		end
 		return next_key()
 	end
 
@@ -464,15 +483,25 @@ local function draw_screen(screen)
 	return table.concat(out, "\n")
 end
 
----@param frames { screen: Cell[][], show: string, keys: string }[]
+--- How long a frame stays.
+---@param frame Frame
+---@param is_last boolean
+---@return number
+local function seconds(frame, is_last)
+	return is_last and 3.5 or frame.show and 2.6 or 0.7
+end
+
+---@param frames Frame[]
 ---@return string
 local function draw(frames)
 	local width = MARGIN * 2 + COLUMNS * CELL_WIDTH
 	local rows = #frames[1].screen
 	local caption_y = MARGIN * 2 + rows * LINE_HEIGHT
 	local height = caption_y + 44
-	local each = 2.6
-	local total = each * #frames
+	local total = 0
+	for i, frame in ipairs(frames) do
+		total = total + seconds(frame, i == #frames)
+	end
 
 	local out = {
 		('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">'):format(
@@ -487,20 +516,24 @@ local function draw(frames)
 		) .. " white-space: pre }",
 		'.say { font: 15px system-ui, -apple-system, "Segoe UI", sans-serif }',
 	}
-	if #frames > 1 then
-		table.insert(out, (".frame { opacity: 0; animation: show %.1fs step-end infinite }"):format(total))
-		table.insert(out, ("@keyframes show { 0%% { opacity: 1 } %.3f%% { opacity: 0 } }"):format(100 / #frames))
+	table.insert(out, (".frame { opacity: 0; animation: %.1fs step-end infinite }"):format(total))
+	for i, frame in ipairs(frames) do
+		local share = 100 * seconds(frame, i == #frames) / total
+		table.insert(out, ("@keyframes show%d { 0%% { opacity: 1 } %.3f%%, 100%% { opacity: 0 } }"):format(i, share))
 	end
 	table.insert(out, "</style>")
 	table.insert(out, ('<rect width="100%%" height="100%%" rx="10" fill="%s"/>'):format(BACKGROUND))
 	table.insert(out, ('<path d="M0 %d H%d" stroke="%s"/>'):format(caption_y - 8, width, PANEL))
 
+	local start = 0
 	for i, frame in ipairs(frames) do
-		table.insert(out, ('<g class="frame" style="animation-delay:%.1fs">'):format((i - 1) * each))
+		table.insert(out, ('<g class="frame" style="animation-name:show%d;animation-delay:%.1fs">'):format(i, start))
+		start = start + seconds(frame, i == #frames)
 		table.insert(out, draw_screen(frame.screen))
+
 		local x = MARGIN
-		if frame.keys ~= "" then
-			local key_width = vim.api.nvim_strwidth(frame.keys) * CELL_WIDTH + 16
+		if #frame.keys > 0 then
+			local key_width = #frame.keys * CELL_WIDTH + 16
 			table.insert(
 				out,
 				('<rect x="%d" y="%d" width="%.1f" height="26" rx="5" fill="%s"/>'):format(
@@ -510,25 +543,23 @@ local function draw(frames)
 					PANEL
 				)
 			)
-			table.insert(
-				out,
-				('<text x="%d" y="%d" fill="#ff2fd0" font-weight="bold">%s</text>'):format(
-					x + 8,
-					caption_y + 21,
-					escape(frame.keys)
+			for index, key in ipairs(frame.keys) do
+				table.insert(
+					out,
+					('<text x="%.1f" y="%d" fill="%s" font-weight="bold">%s</text>'):format(
+						x + 8 + (index - 1) * CELL_WIDTH,
+						caption_y + 21,
+						index == #frame.keys and "#ff2fd0" or TEXT,
+						escape(key)
+					)
 				)
-			)
+			end
 			x = x + key_width + 12
 		end
-		table.insert(
-			out,
-			('<text class="say" x="%.1f" y="%d" fill="%s">%s</text>'):format(
-				x,
-				caption_y + 21,
-				TEXT,
-				escape(frame.show)
-			)
-		)
+		if frame.show then
+			local say = '<text class="say" x="%.1f" y="%d" fill="%s">%s</text>'
+			table.insert(out, say:format(x, caption_y + 21, TEXT, escape(frame.show)))
+		end
 		table.insert(out, "</g>")
 	end
 	table.insert(out, "</svg>")
