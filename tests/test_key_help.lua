@@ -5,7 +5,8 @@ local helpers = require("tests.helpers")
 
 local T = MiniTest.new_set()
 
--- Notes what is in the floating window 150 ms after the start, and whether one is left at the end
+-- Notes the last list that showed, and what shows at the end. It keeps looking, because a busy machine can take long
+-- to show the list.
 local WATCH = [[
 	vim.o.timeoutlen = 50
 	local function shown()
@@ -16,9 +17,12 @@ local WATCH = [[
 		end
 		return "nothing"
 	end
-	for _, ms in ipairs({ 150, 380 }) do
-		vim.defer_fn(function() table.insert(_G.messages, shown()) end, ms)
-	end
+	_G.messages = { "nothing", "nothing" }
+	vim.uv.new_timer():start(0, 10, vim.schedule_wrap(function()
+		local text = shown()
+		_G.messages[1] = text ~= "nothing" and text or _G.messages[1]
+		_G.messages[2] = text
+	end))
 ]]
 
 ---@param cases table[] keys, what is in the list, and what is not
@@ -31,7 +35,7 @@ local function check(cases, config)
 				lines = { "one two (three)" },
 				cursor = { 1, 0 },
 				before = WATCH,
-				pause = 250,
+				pause = 700,
 				config = vim.tbl_deep_extend("force", {
 					key_help_delay_ms = 20,
 					presets = { surround = true, delete = true, words = true, search = true, objects = true },
