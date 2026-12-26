@@ -147,7 +147,7 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 4. Tests that need buffer content should use `helpers.create_buf()` and `helpers.set_cursor()`
 5. Modules return exit events, so compare the returned value. For one that throws, wrap the call with `require("smart-motion.core.events.exit").wrap(fn)`
 
-The pictures in the README and the wiki are drawn by `scripts/pictures.lua`, which presses the keys in a real Neovim. After a change in how something looks, draw them again: `nvim --clean --headless -l scripts/pictures.lua`.
+The pictures in the README and the wiki are drawn by `scripts/pictures.lua`, which presses the keys in a real Neovim. After a change in how something looks, draw them again, with a copy of [github-nvim-theme](https://github.com/projekt0n/github-nvim-theme) for the colors: `nvim --clean --headless -l scripts/pictures.lua <folder of the theme> github_dark`.
 
 The test runner (`tests/run_tests.lua`) automatically discovers all `tests/test_*.lua` files.
 

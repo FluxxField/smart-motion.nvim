@@ -1,10 +1,34 @@
---- Draws the pictures in the README: nvim --clean -l scripts/pictures.lua
+--- Draws the pictures in the README and the docs, in the colors of a theme:
+---   nvim --clean --headless -l scripts/pictures.lua <folder of the theme> <colorscheme>
+--- The ones in this repo use projekt0n/github-nvim-theme with github_dark.
 --- It runs the real plugin and copies the screen each time SmartMotion waits for a key.
 vim.opt.rtp:prepend(vim.uv.cwd())
 
 local COLUMNS = 64
 local CELL_WIDTH, LINE_HEIGHT, FONT_SIZE, MARGIN = 9.6, 22, 16, 18
-local BACKGROUND, TEXT = "#14161b", "#e0e2ea"
+
+vim.o.termguicolors = true
+if arg[1] then
+	vim.opt.rtp:prepend(arg[1])
+end
+vim.cmd.colorscheme(arg[2] or "default")
+
+--- The color of the first of these highlight groups that has one.
+---@param part "fg"|"bg"
+---@param ... string
+---@return string
+local function theme_color(part, ...)
+	for _, name in ipairs({ ... }) do
+		local color = vim.api.nvim_get_hl(0, { name = name, link = false })[part]
+		if color then
+			return ("#%06x"):format(color)
+		end
+	end
+	error("The theme has no color for " .. table.concat({ ... }, ", "))
+end
+
+local BACKGROUND, TEXT = theme_color("bg", "Normal"), theme_color("fg", "Normal")
+local SOFT, PANEL = theme_color("fg", "Comment"), theme_color("bg", "CursorLine", "NormalFloat")
 
 local TOTAL = {
 	"local function total(items, tax)",
@@ -61,7 +85,7 @@ local PICTURES = {
 			{ keys = "", show = 'The cursor is at the top. One "never" too many, further down.' },
 			{ keys = "d" },
 			{ keys = "w", show = "labels every word ahead. You are looking at the one you want." },
-			{ pick = "never round", show = "Press its label, and that word is deleted." },
+			{ pick = "never round", show = "And that word is deleted." },
 		},
 	},
 	{
@@ -71,7 +95,7 @@ local PICTURES = {
 		steps = {
 			{ keys = "", show = "You want to go to floor." },
 			{ keys = "w", show = "labels the words after the cursor." },
-			{ pick = "floor", show = "Press the label, and you are there." },
+			{ pick = "floor", show = "And you are there." },
 		},
 	},
 	{
@@ -139,10 +163,10 @@ local PICTURES = {
 			{ keys = "ys" },
 			{ keys = "i" },
 			{ keys = "w", show = "labels the words." },
-			{ pick = "red", show = "Pick one, then * to pick more." },
-			{ keys = "*" },
-			{ pick = "green" },
-			{ pick = "blue", show = "All three are picked." },
+			{ pick = "red", show = "Pick one." },
+			{ keys = "*", show = "* to pick more. The labels are back." },
+			{ pick = "green", show = "Another one..." },
+			{ pick = "blue", show = "...and all three are picked." },
 			{ keys = "\r" },
 			{ keys = '"', show = 'Enter, and " goes around each of them.' },
 		},
@@ -198,6 +222,7 @@ local input = require("smart-motion.core.input")
 ---@field fg string
 ---@field bg? string
 ---@field bold? boolean
+---@field italic? boolean
 
 ---@param color? integer
 ---@return string?
@@ -219,7 +244,7 @@ local function read_cell(grid, row, col)
 	if attrs.reverse then
 		fg, bg = bg or BACKGROUND, fg or TEXT
 	end
-	return { text = cell[1], fg = fg or TEXT, bg = bg, bold = attrs.bold }
+	return { text = cell[1], fg = fg or TEXT, bg = bg, bold = attrs.bold, italic = attrs.italic }
 end
 
 --- What is on the screen, with the floating window on top.
@@ -240,7 +265,7 @@ local function read_screen()
 			local title = config.title and config.title[1][1] or ""
 			for col = 1, COLUMNS do
 				local char = title:sub(col, col)
-				screen[config.row + 1][col] = { text = char == "" and "─" or char, fg = "#9b9ea4" }
+				screen[config.row + 1][col] = { text = char == "" and "─" or char, fg = SOFT }
 			end
 			local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
 			local marks = vim.api.nvim_buf_get_extmarks(vim.api.nvim_win_get_buf(win), -1, 0, -1, { details = true })
@@ -252,7 +277,7 @@ local function read_screen()
 				for _, mark in ipairs(marks) do
 					if mark[2] == row - 1 then
 						for col = mark[3] + 1, mark[4].end_col do
-							screen[config.row + 1 + row][col].fg = "#8cf8f7"
+							screen[config.row + 1 + row][col].fg = theme_color("fg", mark[4].hl_group)
 						end
 					end
 				end
@@ -320,12 +345,21 @@ local function run(picture)
 	---@type { screen: Cell[][], show: string, keys: string }[], string, string[]
 	local frames, typed, queue = {}, "", {}
 	local step, is_done = 1, false
+	local rest_of_label = ""
 
 	--- Draws the step before, now that the next key is wanted
 	---@return string?
 	local function next_key()
 		if #queue > 0 then
 			return table.remove(queue, 1)
+		end
+		if rest_of_label ~= "" then
+			-- Half of a label of two letters is pressed
+			local show = ("Only the labels that start with %s are left. Next: %s"):format(typed:sub(-1), rest_of_label)
+			table.insert(frames, { screen = read_screen(), show = show, keys = typed })
+			local key = rest_of_label
+			typed, rest_of_label = typed .. key, ""
+			return key
 		end
 		local previous, current = picture.steps[step - 1], picture.steps[step]
 		if previous and previous.show and not is_done then
@@ -340,7 +374,12 @@ local function run(picture)
 			return nil
 		end
 
-		local keys = current.pick and label_of(current.pick) or current.keys --[[@as string]]
+		local keys = current.keys
+		if current.pick then
+			local label = label_of(current.pick)
+			keys, rest_of_label = label:sub(1, 1), label:sub(2)
+		end
+		---@cast keys string
 		typed = typed .. (keys == "\r" and "⏎" or keys)
 		queue = vim.split(keys, "")
 		return next_key()
@@ -384,7 +423,8 @@ local function draw_screen(screen)
 			local text, last = first.text, col
 			while last < COLUMNS do
 				local cell = screen[row][last + 1]
-				if cell.fg ~= first.fg or cell.bg ~= first.bg or cell.bold ~= first.bold then
+				local is_same = cell.fg == first.fg and cell.bg == first.bg
+				if not is_same or cell.bold ~= first.bold or cell.italic ~= first.italic then
 					break
 				end
 				text, last = text .. cell.text, last + 1
@@ -407,12 +447,13 @@ local function draw_screen(screen)
 				text = vim.trim(text)
 				table.insert(
 					out,
-					('<text x="%.1f" y="%.1f" textLength="%.1f" fill="%s"%s>%s</text>'):format(
+					('<text x="%.1f" y="%.1f" textLength="%.1f" fill="%s"%s%s>%s</text>'):format(
 						x + spaces * CELL_WIDTH,
 						y + LINE_HEIGHT * 0.73,
 						vim.api.nvim_strwidth(text) * CELL_WIDTH,
 						first.fg,
 						first.bold and ' font-weight="bold"' or "",
+						first.italic and ' font-style="italic"' or "",
 						escape(text)
 					)
 				)
@@ -452,7 +493,7 @@ local function draw(frames)
 	end
 	table.insert(out, "</style>")
 	table.insert(out, ('<rect width="100%%" height="100%%" rx="10" fill="%s"/>'):format(BACKGROUND))
-	table.insert(out, ('<path d="M0 %d H%d" stroke="#2c2e33"/>'):format(caption_y - 8, width))
+	table.insert(out, ('<path d="M0 %d H%d" stroke="%s"/>'):format(caption_y - 8, width, PANEL))
 
 	for i, frame in ipairs(frames) do
 		table.insert(out, ('<g class="frame" style="animation-delay:%.1fs">'):format((i - 1) * each))
@@ -462,10 +503,11 @@ local function draw(frames)
 			local key_width = vim.api.nvim_strwidth(frame.keys) * CELL_WIDTH + 16
 			table.insert(
 				out,
-				('<rect x="%d" y="%d" width="%.1f" height="26" rx="5" fill="#2c2e33"/>'):format(
+				('<rect x="%d" y="%d" width="%.1f" height="26" rx="5" fill="%s"/>'):format(
 					x,
 					caption_y + 3,
-					key_width
+					key_width,
+					PANEL
 				)
 			)
 			table.insert(
@@ -480,7 +522,12 @@ local function draw(frames)
 		end
 		table.insert(
 			out,
-			('<text class="say" x="%.1f" y="%d" fill="#c4c6cd">%s</text>'):format(x, caption_y + 21, escape(frame.show))
+			('<text class="say" x="%.1f" y="%d" fill="%s">%s</text>'):format(
+				x,
+				caption_y + 21,
+				TEXT,
+				escape(frame.show)
+			)
 		)
 		table.insert(out, "</g>")
 	end
@@ -492,7 +539,7 @@ end
 ---@return string
 local function draw_parts()
 	local LINE = "never say never ever again"
-	local DIM, HINT, PICKED, FOUND = "#6b6e76", "#ff2fd0", "#2fd0ff", "#2c4a5a"
+	local DIM, HINT, PICKED, FOUND = SOFT, "#ff2fd0", "#2fd0ff", "#2c4a5a"
 	local parts = {
 		{ "Collector", "where to look", "lines" },
 		{ "Extractor", "what to look for", "words" },
@@ -526,7 +573,7 @@ local function draw_parts()
 		local y = MARGIN + (i - 1) * row_height
 		local say = '<text class="say" x="%d" y="%d" fill="%s"%s>%s</text>'
 		table.insert(out, say:format(MARGIN, y + 16, TEXT, ' font-weight="bold"', part[1]))
-		table.insert(out, say:format(MARGIN + 100, y + 16, "#9b9ea4", "", part[2]))
+		table.insert(out, say:format(MARGIN + 100, y + 16, SOFT, "", part[2]))
 		table.insert(out, say:format(MARGIN + 270, y + 16, HINT, "", part[3]))
 
 		local line = i == #parts and "never say never  again" or LINE
@@ -593,7 +640,7 @@ local function save(name, svg)
 end
 
 vim.o.columns = COLUMNS
-vim.o.laststatus, vim.o.ruler, vim.o.showmode, vim.o.termguicolors = 0, false, false, true
+vim.o.laststatus, vim.o.ruler, vim.o.showmode = 0, false, false
 vim.o.fillchars = "eob: "
 
 vim.o.shadafile = "NONE"
