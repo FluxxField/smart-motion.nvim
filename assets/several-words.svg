@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 212" width="650" height="212">
+<style>
+text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre }
+.say { font: 15px system-ui, -apple-system, "Segoe UI", sans-serif }
+.frame { opacity: 0; animation: show 13.0s step-end infinite }
+@keyframes show { 0% { opacity: 1 } 20.000% { opacity: 0 } }
+</style>
+<rect width="100%" height="100%" rx="10" fill="#14161b"/>
+<path d="M0 160 H650" stroke="#2c2e33"/>
+<g class="frame" style="animation-delay:0.0s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#e0e2ea" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#e0e2ea">colors =</text>
+<text x="162.0" y="34.1" textLength="9.6" fill="#8cf8f7">{</text>
+<text x="181.2" y="34.1" textLength="153.6" fill="#e0e2ea">red, green, blue</text>
+<text x="344.4" y="34.1" textLength="9.6" fill="#8cf8f7">}</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">for</text>
+<text x="56.4" y="78.1" textLength="76.8" fill="#e0e2ea">_, color</text>
+<text x="142.8" y="78.1" textLength="19.2" fill="#e0e2ea" font-weight="bold">in</text>
+<text x="171.6" y="78.1" textLength="57.6" fill="#8cf8f7">ipairs</text>
+<text x="229.2" y="78.1" textLength="76.8" fill="#e0e2ea">(colors)</text>
+<text x="315.6" y="78.1" textLength="19.2" fill="#e0e2ea" font-weight="bold">do</text>
+<text x="37.2" y="100.1" textLength="48.0" fill="#8cf8f7">print</text>
+<text x="85.2" y="100.1" textLength="67.2" fill="#e0e2ea">(color)</text>
+<text x="18.0" y="122.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">end</text>
+<text class="say" x="18.0" y="189" fill="#c4c6cd">Put quotes around three words, with one command.</text>
+</g>
+<g class="frame" style="animation-delay:2.6s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">f</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#555555" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="9.6" fill="#ff2fd0">s</text>
+<text x="85.2" y="34.1" textLength="86.4" fill="#555555">olors = {</text>
+<text x="181.2" y="34.1" textLength="9.6" fill="#ff2fd0">u</text>
+<text x="190.8" y="34.1" textLength="28.8" fill="#555555">ed,</text>
+<text x="229.2" y="34.1" textLength="9.6" fill="#ff2fd0">h</text>
+<text x="238.8" y="34.1" textLength="48.0" fill="#555555">reen,</text>
+<text x="296.4" y="34.1" textLength="9.6" fill="#ff2fd0">y</text>
+<text x="306.0" y="34.1" textLength="48.0" fill="#555555">lue }</text>
+<text x="18.0" y="78.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">j</text>
+<text x="27.6" y="78.1" textLength="19.2" fill="#555555" font-weight="bold">or</text>
+<text x="56.4" y="78.1" textLength="9.6" fill="#ff2fd0">l</text>
+<text x="66.0" y="78.1" textLength="9.6" fill="#555555">,</text>
+<text x="85.2" y="78.1" textLength="9.6" fill="#ff2fd0">e</text>
+<text x="94.8" y="78.1" textLength="38.4" fill="#555555">olor</text>
+<text x="142.8" y="78.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">r</text>
+<text x="152.4" y="78.1" textLength="9.6" fill="#555555" font-weight="bold">n</text>
+<text x="171.6" y="78.1" textLength="9.6" fill="#ff2fd0">g</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#555555">pairs(</text>
+<text x="238.8" y="78.1" textLength="9.6" fill="#ff2fd0">t</text>
+<text x="248.4" y="78.1" textLength="57.6" fill="#555555">olors)</text>
+<text x="315.6" y="78.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">n</text>
+<text x="325.2" y="78.1" textLength="9.6" fill="#555555" font-weight="bold">o</text>
+<text x="37.2" y="100.1" textLength="9.6" fill="#ff2fd0">k</text>
+<text x="46.8" y="100.1" textLength="48.0" fill="#555555">rint(</text>
+<text x="94.8" y="100.1" textLength="9.6" fill="#ff2fd0">i</text>
+<text x="104.4" y="100.1" textLength="48.0" fill="#555555">olor)</text>
+<text x="18.0" y="122.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">d</text>
+<text x="27.6" y="122.1" textLength="19.2" fill="#555555" font-weight="bold">nd</text>
+<rect x="18" y="171" width="54.4" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="189" fill="#ff2fd0" font-weight="bold">ysiw</text>
+<text class="say" x="84.4" y="189" fill="#c4c6cd">labels the words.</text>
+</g>
+<g class="frame" style="animation-delay:5.2s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#e0e2ea" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="9.6" fill="#c05aa0">-</text>
+<text x="85.2" y="34.1" textLength="67.2" fill="#e0e2ea">olors =</text>
+<text x="162.0" y="34.1" textLength="9.6" fill="#8cf8f7">{</text>
+<rect x="181.2" y="18" width="28.8" height="22" fill="#2fd0ff"/>
+<text x="181.2" y="34.1" textLength="28.8" fill="#fafafa" font-weight="bold">red</text>
+<text x="210.0" y="34.1" textLength="9.6" fill="#e0e2ea">,</text>
+<text x="229.2" y="34.1" textLength="9.6" fill="#c05aa0">+</text>
+<text x="238.8" y="34.1" textLength="96.0" fill="#e0e2ea">reen, blue</text>
+<text x="344.4" y="34.1" textLength="9.6" fill="#8cf8f7">}</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">for</text>
+<text x="56.4" y="78.1" textLength="76.8" fill="#e0e2ea">_, color</text>
+<text x="142.8" y="78.1" textLength="19.2" fill="#e0e2ea" font-weight="bold">in</text>
+<text x="171.6" y="78.1" textLength="57.6" fill="#8cf8f7">ipairs</text>
+<text x="229.2" y="78.1" textLength="76.8" fill="#e0e2ea">(colors)</text>
+<text x="315.6" y="78.1" textLength="19.2" fill="#e0e2ea" font-weight="bold">do</text>
+<text x="37.2" y="100.1" textLength="48.0" fill="#8cf8f7">print</text>
+<text x="85.2" y="100.1" textLength="67.2" fill="#e0e2ea">(color)</text>
+<text x="18.0" y="122.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">end</text>
+<rect x="18" y="171" width="64.0" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="189" fill="#ff2fd0" font-weight="bold">ysiwu</text>
+<text class="say" x="94.0" y="189" fill="#c4c6cd">Pick one, then * to pick more.</text>
+</g>
+<g class="frame" style="animation-delay:7.8s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">f</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#555555" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="9.6" fill="#ff2fd0">s</text>
+<text x="85.2" y="34.1" textLength="86.4" fill="#555555">olors = {</text>
+<rect x="181.2" y="18" width="28.8" height="22" fill="#2fd0ff"/>
+<text x="181.2" y="34.1" textLength="28.8" fill="#fafafa" font-weight="bold">ued</text>
+<text x="210.0" y="34.1" textLength="9.6" fill="#555555">,</text>
+<rect x="229.2" y="18" width="48.0" height="22" fill="#2fd0ff"/>
+<text x="229.2" y="34.1" textLength="48.0" fill="#fafafa" font-weight="bold">hreen</text>
+<text x="277.2" y="34.1" textLength="9.6" fill="#555555">,</text>
+<rect x="296.4" y="18" width="38.4" height="22" fill="#2fd0ff"/>
+<text x="296.4" y="34.1" textLength="38.4" fill="#fafafa" font-weight="bold">ylue</text>
+<text x="344.4" y="34.1" textLength="9.6" fill="#555555">}</text>
+<text x="18.0" y="78.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">j</text>
+<text x="27.6" y="78.1" textLength="19.2" fill="#555555" font-weight="bold">or</text>
+<text x="56.4" y="78.1" textLength="9.6" fill="#ff2fd0">l</text>
+<text x="66.0" y="78.1" textLength="9.6" fill="#555555">,</text>
+<text x="85.2" y="78.1" textLength="9.6" fill="#ff2fd0">e</text>
+<text x="94.8" y="78.1" textLength="38.4" fill="#555555">olor</text>
+<text x="142.8" y="78.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">r</text>
+<text x="152.4" y="78.1" textLength="9.6" fill="#555555" font-weight="bold">n</text>
+<text x="171.6" y="78.1" textLength="9.6" fill="#ff2fd0">g</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#555555">pairs(</text>
+<text x="238.8" y="78.1" textLength="9.6" fill="#ff2fd0">t</text>
+<text x="248.4" y="78.1" textLength="57.6" fill="#555555">olors)</text>
+<text x="315.6" y="78.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">n</text>
+<text x="325.2" y="78.1" textLength="9.6" fill="#555555" font-weight="bold">o</text>
+<text x="37.2" y="100.1" textLength="9.6" fill="#ff2fd0">k</text>
+<text x="46.8" y="100.1" textLength="48.0" fill="#555555">rint(</text>
+<text x="94.8" y="100.1" textLength="9.6" fill="#ff2fd0">i</text>
+<text x="104.4" y="100.1" textLength="48.0" fill="#555555">olor)</text>
+<text x="18.0" y="122.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">d</text>
+<text x="27.6" y="122.1" textLength="19.2" fill="#555555" font-weight="bold">nd</text>
+<rect x="18" y="171" width="92.8" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="189" fill="#ff2fd0" font-weight="bold">ysiwu*hy</text>
+<text class="say" x="122.8" y="189" fill="#c4c6cd">All three are picked.</text>
+</g>
+<g class="frame" style="animation-delay:10.4s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#e0e2ea" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#e0e2ea">colors =</text>
+<text x="162.0" y="34.1" textLength="9.6" fill="#8cf8f7">{</text>
+<text x="181.2" y="34.1" textLength="48.0" fill="#b3f6c0">"red"</text>
+<text x="229.2" y="34.1" textLength="9.6" fill="#e0e2ea">,</text>
+<text x="248.4" y="34.1" textLength="67.2" fill="#b3f6c0">"green"</text>
+<text x="315.6" y="34.1" textLength="9.6" fill="#e0e2ea">,</text>
+<text x="334.8" y="34.1" textLength="57.6" fill="#b3f6c0">"blue"</text>
+<text x="402.0" y="34.1" textLength="9.6" fill="#8cf8f7">}</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">for</text>
+<text x="56.4" y="78.1" textLength="76.8" fill="#e0e2ea">_, color</text>
+<text x="142.8" y="78.1" textLength="19.2" fill="#e0e2ea" font-weight="bold">in</text>
+<text x="171.6" y="78.1" textLength="57.6" fill="#8cf8f7">ipairs</text>
+<text x="229.2" y="78.1" textLength="76.8" fill="#e0e2ea">(colors)</text>
+<text x="315.6" y="78.1" textLength="19.2" fill="#e0e2ea" font-weight="bold">do</text>
+<text x="37.2" y="100.1" textLength="48.0" fill="#8cf8f7">print</text>
+<text x="85.2" y="100.1" textLength="67.2" fill="#e0e2ea">(color)</text>
+<text x="18.0" y="122.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">end</text>
+<rect x="18" y="171" width="112.0" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="189" fill="#ff2fd0" font-weight="bold">ysiwu*hy⏎"</text>
+<text class="say" x="142.0" y="189" fill="#c4c6cd">Enter, and " goes around each of them.</text>
+</g>
+</svg>

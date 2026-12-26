@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 300" width="650" height="300">
+<style>
+text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre }
+.say { font: 15px system-ui, -apple-system, "Segoe UI", sans-serif }
+.frame { opacity: 0; animation: show 7.8s step-end infinite }
+@keyframes show { 0% { opacity: 1 } 33.333% { opacity: 0 } }
+</style>
+<rect width="100%" height="100%" rx="10" fill="#14161b"/>
+<path d="M0 248 H650" stroke="#2c2e33"/>
+<g class="frame" style="animation-delay:0.0s">
+<text x="18.0" y="34.1" textLength="48.0" fill="#e0e2ea" font-weight="bold">local</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#e0e2ea" font-weight="bold">function</text>
+<text x="162.0" y="34.1" textLength="38.4" fill="#8cf8f7">area</text>
+<text x="200.4" y="34.1" textLength="144.0" fill="#e0e2ea">(width, height)</text>
+<text x="37.2" y="56.1" textLength="57.6" fill="#e0e2ea" font-weight="bold">return</text>
+<text x="104.4" y="56.1" textLength="134.4" fill="#e0e2ea">width * height</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">end</text>
+<text x="18.0" y="122.1" textLength="48.0" fill="#e0e2ea" font-weight="bold">local</text>
+<text x="75.6" y="122.1" textLength="76.8" fill="#e0e2ea" font-weight="bold">function</text>
+<text x="162.0" y="122.1" textLength="76.8" fill="#8cf8f7">old_area</text>
+<text x="238.8" y="122.1" textLength="57.6" fill="#e0e2ea">(size)</text>
+<text x="37.2" y="144.1" textLength="57.6" fill="#e0e2ea" font-weight="bold">return</text>
+<text x="104.4" y="144.1" textLength="230.4" fill="#e0e2ea">size.width * size.height</text>
+<text x="18.0" y="166.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">end</text>
+<rect x="18.0" y="194" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="210.1" textLength="9.6" fill="#14161b">p</text>
+<text x="27.6" y="210.1" textLength="38.4" fill="#8cf8f7">rint</text>
+<text x="66.0" y="210.1" textLength="9.6" fill="#e0e2ea">(</text>
+<text x="75.6" y="210.1" textLength="38.4" fill="#8cf8f7">area</text>
+<text x="114.0" y="210.1" textLength="67.2" fill="#e0e2ea">(3, 4))</text>
+<text class="say" x="18.0" y="277" fill="#c4c6cd">The old function has to go.</text>
+</g>
+<g class="frame" style="animation-delay:2.6s">
+<text x="18.0" y="34.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">d</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#555555" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#555555" font-weight="bold">function</text>
+<text x="162.0" y="34.1" textLength="182.4" fill="#555555">area(width, height)</text>
+<text x="37.2" y="56.1" textLength="57.6" fill="#555555" font-weight="bold">return</text>
+<text x="104.4" y="56.1" textLength="134.4" fill="#555555">width * height</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#555555" font-weight="bold">end</text>
+<text x="18.0" y="122.1" textLength="9.6" fill="#ff2fd0" font-weight="bold">j</text>
+<text x="27.6" y="122.1" textLength="38.4" fill="#555555" font-weight="bold">ocal</text>
+<text x="75.6" y="122.1" textLength="76.8" fill="#555555" font-weight="bold">function</text>
+<text x="162.0" y="122.1" textLength="134.4" fill="#555555">old_area(size)</text>
+<text x="37.2" y="144.1" textLength="57.6" fill="#555555" font-weight="bold">return</text>
+<text x="104.4" y="144.1" textLength="230.4" fill="#555555">size.width * size.height</text>
+<text x="18.0" y="166.1" textLength="28.8" fill="#555555" font-weight="bold">end</text>
+<rect x="18.0" y="194" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="210.1" textLength="9.6" fill="#14161b">p</text>
+<text x="27.6" y="210.1" textLength="153.6" fill="#555555">rint(area(3, 4))</text>
+<rect x="18" y="259" width="44.8" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="277" fill="#ff2fd0" font-weight="bold">daf</text>
+<text class="say" x="74.8" y="277" fill="#c4c6cd">labels every function. No need to be in it.</text>
+</g>
+<g class="frame" style="animation-delay:5.2s">
+<text x="18.0" y="34.1" textLength="48.0" fill="#e0e2ea" font-weight="bold">local</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#e0e2ea" font-weight="bold">function</text>
+<text x="162.0" y="34.1" textLength="38.4" fill="#8cf8f7">area</text>
+<text x="200.4" y="34.1" textLength="144.0" fill="#e0e2ea">(width, height)</text>
+<text x="37.2" y="56.1" textLength="57.6" fill="#e0e2ea" font-weight="bold">return</text>
+<text x="104.4" y="56.1" textLength="134.4" fill="#e0e2ea">width * height</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">end</text>
+<rect x="18.0" y="106" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="166.1" textLength="48.0" fill="#8cf8f7">print</text>
+<text x="66.0" y="166.1" textLength="9.6" fill="#e0e2ea">(</text>
+<text x="75.6" y="166.1" textLength="38.4" fill="#8cf8f7">area</text>
+<text x="114.0" y="166.1" textLength="67.2" fill="#e0e2ea">(3, 4))</text>
+<rect x="18" y="259" width="54.4" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="277" fill="#ff2fd0" font-weight="bold">dafj</text>
+<text class="say" x="84.4" y="277" fill="#c4c6cd">Press the label.</text>
+</g>
+</svg>

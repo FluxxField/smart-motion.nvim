@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 322" width="650" height="322">
+<style>
+text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre }
+.say { font: 15px system-ui, -apple-system, "Segoe UI", sans-serif }
+</style>
+<rect width="100%" height="100%" rx="10" fill="#14161b"/>
+<path d="M0 270 H650" stroke="#2c2e33"/>
+<g class="frame" style="animation-delay:0.0s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#e0e2ea" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#e0e2ea" font-weight="bold">function</text>
+<text x="162.0" y="34.1" textLength="48.0" fill="#8cf8f7">total</text>
+<text x="210.0" y="34.1" textLength="115.2" fill="#e0e2ea">(items, tax)</text>
+<text x="37.2" y="56.1" textLength="48.0" fill="#e0e2ea" font-weight="bold">local</text>
+<text x="94.8" y="56.1" textLength="67.2" fill="#e0e2ea">sum = 0</text>
+<text x="37.2" y="78.1" textLength="28.8" fill="#e0e2ea" font-weight="bold">for</text>
+<text x="75.6" y="78.1" textLength="67.2" fill="#e0e2ea">_, item</text>
+<text x="152.4" y="78.1" textLength="19.2" fill="#e0e2ea" font-weight="bold">in</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#8cf8f7">ipairs</text>
+<text x="238.8" y="78.1" textLength="67.2" fill="#e0e2ea">(items)</text>
+<text x="315.6" y="78.1" textLength="19.2" fill="#e0e2ea" font-weight="bold">do</text>
+<text x="27.6" y="100.1" textLength="604.8" fill="#9b9ea4">inside ────────────────────────────────────────────────────────</text>
+<text x="27.6" y="122.1" textLength="9.6" fill="#8cf8f7">"</text>
+<text x="46.8" y="122.1" textLength="124.8" fill="#e0e2ea">Double quotes</text>
+<text x="229.2" y="122.1" textLength="9.6" fill="#8cf8f7">a</text>
+<text x="248.4" y="122.1" textLength="76.8" fill="#e0e2ea">Argument</text>
+<text x="430.8" y="122.1" textLength="9.6" fill="#8cf8f7">i</text>
+<text x="450.0" y="122.1" textLength="105.6" fill="#e0e2ea">Indentation</text>
+<text x="27.6" y="144.1" textLength="9.6" fill="#8cf8f7">'</text>
+<text x="46.8" y="144.1" textLength="124.8" fill="#e0e2ea">Single quotes</text>
+<text x="229.2" y="144.1" textLength="48.0" fill="#8cf8f7">B { }</text>
+<text x="286.8" y="144.1" textLength="57.6" fill="#e0e2ea">Braces</text>
+<text x="430.8" y="144.1" textLength="9.6" fill="#8cf8f7">k</text>
+<text x="450.0" y="144.1" textLength="28.8" fill="#e0e2ea">Key</text>
+<text x="27.6" y="166.1" textLength="48.0" fill="#8cf8f7">( ) b</text>
+<text x="85.2" y="166.1" textLength="105.6" fill="#e0e2ea">Parentheses</text>
+<text x="229.2" y="166.1" textLength="9.6" fill="#8cf8f7">c</text>
+<text x="248.4" y="166.1" textLength="48.0" fill="#e0e2ea">Class</text>
+<text x="430.8" y="166.1" textLength="9.6" fill="#8cf8f7">q</text>
+<text x="450.0" y="166.1" textLength="86.4" fill="#e0e2ea">Any quote</text>
+<text x="27.6" y="188.1" textLength="28.8" fill="#8cf8f7">&lt; &gt;</text>
+<text x="66.0" y="188.1" textLength="134.4" fill="#e0e2ea">Angle brackets</text>
+<text x="229.2" y="188.1" textLength="9.6" fill="#8cf8f7">d</text>
+<text x="248.4" y="188.1" textLength="57.6" fill="#e0e2ea">Number</text>
+<text x="430.8" y="188.1" textLength="9.6" fill="#8cf8f7">t</text>
+<text x="450.0" y="188.1" textLength="28.8" fill="#e0e2ea">Tag</text>
+<text x="27.6" y="210.1" textLength="28.8" fill="#8cf8f7">[ ]</text>
+<text x="66.0" y="210.1" textLength="76.8" fill="#e0e2ea">Brackets</text>
+<text x="229.2" y="210.1" textLength="9.6" fill="#8cf8f7">f</text>
+<text x="248.4" y="210.1" textLength="76.8" fill="#e0e2ea">Function</text>
+<text x="430.8" y="210.1" textLength="9.6" fill="#8cf8f7">u</text>
+<text x="450.0" y="210.1" textLength="28.8" fill="#e0e2ea">URL</text>
+<text x="27.6" y="232.1" textLength="9.6" fill="#8cf8f7">`</text>
+<text x="46.8" y="232.1" textLength="86.4" fill="#e0e2ea">Backticks</text>
+<text x="229.2" y="232.1" textLength="9.6" fill="#8cf8f7">g</text>
+<text x="248.4" y="232.1" textLength="38.4" fill="#e0e2ea">File</text>
+<text x="430.8" y="232.1" textLength="9.6" fill="#8cf8f7">v</text>
+<text x="450.0" y="232.1" textLength="48.0" fill="#e0e2ea">Value</text>
+<rect x="18" y="281" width="35.2" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="299" fill="#ff2fd0" font-weight="bold">di</text>
+<text class="say" x="65.2" y="299" fill="#c4c6cd">Not sure what comes next? Wait half a second.</text>
+</g>
+</svg>

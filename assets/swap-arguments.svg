@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 146" width="650" height="146">
+<style>
+text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre }
+.say { font: 15px system-ui, -apple-system, "Segoe UI", sans-serif }
+.frame { opacity: 0; animation: show 10.4s step-end infinite }
+@keyframes show { 0% { opacity: 1 } 25.000% { opacity: 0 } }
+</style>
+<rect width="100%" height="100%" rx="10" fill="#14161b"/>
+<path d="M0 94 H650" stroke="#2c2e33"/>
+<g class="frame" style="animation-delay:0.0s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#e0e2ea" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="67.2" fill="#e0e2ea">label =</text>
+<text x="152.4" y="34.1" textLength="38.4" fill="#8cf8f7">join</text>
+<text x="190.8" y="34.1" textLength="124.8" fill="#e0e2ea">(first, last,</text>
+<text x="325.2" y="34.1" textLength="28.8" fill="#b3f6c0">" "</text>
+<text x="354.0" y="34.1" textLength="9.6" fill="#e0e2ea">)</text>
+<text x="18.0" y="56.1" textLength="48.0" fill="#8cf8f7">print</text>
+<text x="66.0" y="56.1" textLength="172.8" fill="#e0e2ea">(label, width + 2)</text>
+<text class="say" x="18.0" y="123" fill="#c4c6cd">first and last are the wrong way around.</text>
+</g>
+<g class="frame" style="animation-delay:2.6s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#555555" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="124.8" fill="#555555">label = join(</text>
+<text x="200.4" y="34.1" textLength="9.6" fill="#ff2fd0">f</text>
+<text x="210.0" y="34.1" textLength="48.0" fill="#555555">irst,</text>
+<text x="267.6" y="34.1" textLength="9.6" fill="#ff2fd0">j</text>
+<text x="277.2" y="34.1" textLength="38.4" fill="#555555">ast,</text>
+<text x="325.2" y="34.1" textLength="9.6" fill="#ff2fd0">d</text>
+<text x="344.4" y="34.1" textLength="19.2" fill="#555555">")</text>
+<text x="18.0" y="56.1" textLength="57.6" fill="#555555">print(</text>
+<text x="75.6" y="56.1" textLength="9.6" fill="#ff2fd0">k</text>
+<text x="85.2" y="56.1" textLength="48.0" fill="#555555">abel,</text>
+<text x="142.8" y="56.1" textLength="9.6" fill="#ff2fd0">s</text>
+<text x="152.4" y="56.1" textLength="86.4" fill="#555555">idth + 2)</text>
+<rect x="18" y="105" width="44.8" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="123" fill="#ff2fd0" font-weight="bold">saa</text>
+<text class="say" x="74.8" y="123" fill="#c4c6cd">labels every argument.</text>
+</g>
+<g class="frame" style="animation-delay:5.2s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#555555" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="182.4" fill="#555555">label = join(first,</text>
+<text x="267.6" y="34.1" textLength="9.6" fill="#ff2fd0">f</text>
+<text x="277.2" y="34.1" textLength="38.4" fill="#555555">ast,</text>
+<text x="325.2" y="34.1" textLength="9.6" fill="#ff2fd0">j</text>
+<text x="344.4" y="34.1" textLength="19.2" fill="#555555">")</text>
+<text x="18.0" y="56.1" textLength="57.6" fill="#555555">print(</text>
+<text x="75.6" y="56.1" textLength="9.6" fill="#ff2fd0">d</text>
+<text x="85.2" y="56.1" textLength="48.0" fill="#555555">abel,</text>
+<text x="142.8" y="56.1" textLength="9.6" fill="#ff2fd0">k</text>
+<text x="152.4" y="56.1" textLength="86.4" fill="#555555">idth + 2)</text>
+<rect x="18" y="105" width="54.4" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="123" fill="#ff2fd0" font-weight="bold">saaf</text>
+<text class="say" x="84.4" y="123" fill="#c4c6cd">Pick one...</text>
+</g>
+<g class="frame" style="animation-delay:7.8s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e0e2ea"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#14161b" font-weight="bold">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#e0e2ea" font-weight="bold">ocal</text>
+<text x="75.6" y="34.1" textLength="67.2" fill="#e0e2ea">label =</text>
+<text x="152.4" y="34.1" textLength="38.4" fill="#8cf8f7">join</text>
+<text x="190.8" y="34.1" textLength="124.8" fill="#e0e2ea">(last, first,</text>
+<text x="325.2" y="34.1" textLength="28.8" fill="#b3f6c0">" "</text>
+<text x="354.0" y="34.1" textLength="9.6" fill="#e0e2ea">)</text>
+<text x="18.0" y="56.1" textLength="48.0" fill="#8cf8f7">print</text>
+<text x="66.0" y="56.1" textLength="172.8" fill="#e0e2ea">(label, width + 2)</text>
+<rect x="18" y="105" width="64.0" height="26" rx="5" fill="#2c2e33"/>
+<text x="26" y="123" fill="#ff2fd0" font-weight="bold">saaff</text>
+<text class="say" x="94.0" y="123" fill="#c4c6cd">...and the other. They swap places.</text>
+</g>
+</svg>

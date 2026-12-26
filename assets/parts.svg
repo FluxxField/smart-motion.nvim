@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 726 268" width="726" height="268">
+<style>
+text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre }
+.say { font: 15px system-ui, -apple-system, "Segoe UI", sans-serif }
+</style>
+<rect width="100%" height="100%" rx="10" fill="#14161b"/>
+<text class="say" x="18" y="34" fill="#e0e2ea" font-weight="bold">Collector</text>
+<text class="say" x="118" y="34" fill="#9b9ea4">where to look</text>
+<text class="say" x="288" y="34" fill="#ff2fd0">lines</text>
+<rect x="438.0" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="438.0" y="34" fill="#e0e2ea">n</text>
+<rect x="447.6" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="447.6" y="34" fill="#e0e2ea">e</text>
+<rect x="457.2" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="457.2" y="34" fill="#e0e2ea">v</text>
+<rect x="466.8" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="466.8" y="34" fill="#e0e2ea">e</text>
+<rect x="476.4" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="476.4" y="34" fill="#e0e2ea">r</text>
+<rect x="486.0" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<rect x="495.6" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="495.6" y="34" fill="#e0e2ea">s</text>
+<rect x="505.2" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="505.2" y="34" fill="#e0e2ea">a</text>
+<rect x="514.8" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="514.8" y="34" fill="#e0e2ea">y</text>
+<rect x="524.4" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<rect x="534.0" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="534.0" y="34" fill="#e0e2ea">n</text>
+<rect x="543.6" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="543.6" y="34" fill="#e0e2ea">e</text>
+<rect x="553.2" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="553.2" y="34" fill="#e0e2ea">v</text>
+<rect x="562.8" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="562.8" y="34" fill="#e0e2ea">e</text>
+<rect x="572.4" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="572.4" y="34" fill="#e0e2ea">r</text>
+<rect x="582.0" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<rect x="591.6" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="591.6" y="34" fill="#e0e2ea">e</text>
+<rect x="601.2" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="601.2" y="34" fill="#e0e2ea">v</text>
+<rect x="610.8" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="610.8" y="34" fill="#e0e2ea">e</text>
+<rect x="620.4" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="620.4" y="34" fill="#e0e2ea">r</text>
+<rect x="630.0" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<rect x="639.6" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="639.6" y="34" fill="#e0e2ea">a</text>
+<rect x="649.2" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="649.2" y="34" fill="#e0e2ea">g</text>
+<rect x="658.8" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="658.8" y="34" fill="#e0e2ea">a</text>
+<rect x="668.4" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="668.4" y="34" fill="#e0e2ea">i</text>
+<rect x="678.0" y="18" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="678.0" y="34" fill="#e0e2ea">n</text>
+<text class="say" x="18" y="74" fill="#e0e2ea" font-weight="bold">Extractor</text>
+<text class="say" x="118" y="74" fill="#9b9ea4">what to look for</text>
+<text class="say" x="288" y="74" fill="#ff2fd0">words</text>
+<rect x="438.0" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="438.0" y="74" fill="#e0e2ea">n</text>
+<rect x="447.6" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="447.6" y="74" fill="#e0e2ea">e</text>
+<rect x="457.2" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="457.2" y="74" fill="#e0e2ea">v</text>
+<rect x="466.8" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="466.8" y="74" fill="#e0e2ea">e</text>
+<rect x="476.4" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="476.4" y="74" fill="#e0e2ea">r</text>
+<rect x="495.6" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="495.6" y="74" fill="#e0e2ea">s</text>
+<rect x="505.2" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="505.2" y="74" fill="#e0e2ea">a</text>
+<rect x="514.8" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="514.8" y="74" fill="#e0e2ea">y</text>
+<rect x="534.0" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="534.0" y="74" fill="#e0e2ea">n</text>
+<rect x="543.6" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="543.6" y="74" fill="#e0e2ea">e</text>
+<rect x="553.2" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="553.2" y="74" fill="#e0e2ea">v</text>
+<rect x="562.8" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="562.8" y="74" fill="#e0e2ea">e</text>
+<rect x="572.4" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="572.4" y="74" fill="#e0e2ea">r</text>
+<rect x="591.6" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="591.6" y="74" fill="#e0e2ea">e</text>
+<rect x="601.2" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="601.2" y="74" fill="#e0e2ea">v</text>
+<rect x="610.8" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="610.8" y="74" fill="#e0e2ea">e</text>
+<rect x="620.4" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="620.4" y="74" fill="#e0e2ea">r</text>
+<rect x="639.6" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="639.6" y="74" fill="#e0e2ea">a</text>
+<rect x="649.2" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="649.2" y="74" fill="#e0e2ea">g</text>
+<rect x="658.8" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="658.8" y="74" fill="#e0e2ea">a</text>
+<rect x="668.4" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="668.4" y="74" fill="#e0e2ea">i</text>
+<rect x="678.0" y="58" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="678.0" y="74" fill="#e0e2ea">n</text>
+<text class="say" x="18" y="114" fill="#e0e2ea" font-weight="bold">Filter</text>
+<text class="say" x="118" y="114" fill="#9b9ea4">which ones count</text>
+<text class="say" x="288" y="114" fill="#ff2fd0">after the cursor</text>
+<text x="438.0" y="114" fill="#6b6e76">n</text>
+<text x="447.6" y="114" fill="#6b6e76">e</text>
+<text x="457.2" y="114" fill="#6b6e76">v</text>
+<text x="466.8" y="114" fill="#6b6e76">e</text>
+<text x="476.4" y="114" fill="#6b6e76">r</text>
+<rect x="495.6" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="495.6" y="114" fill="#e0e2ea">s</text>
+<rect x="505.2" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="505.2" y="114" fill="#e0e2ea">a</text>
+<rect x="514.8" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="514.8" y="114" fill="#e0e2ea">y</text>
+<rect x="534.0" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="534.0" y="114" fill="#e0e2ea">n</text>
+<rect x="543.6" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="543.6" y="114" fill="#e0e2ea">e</text>
+<rect x="553.2" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="553.2" y="114" fill="#e0e2ea">v</text>
+<rect x="562.8" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="562.8" y="114" fill="#e0e2ea">e</text>
+<rect x="572.4" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="572.4" y="114" fill="#e0e2ea">r</text>
+<rect x="591.6" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="591.6" y="114" fill="#e0e2ea">e</text>
+<rect x="601.2" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="601.2" y="114" fill="#e0e2ea">v</text>
+<rect x="610.8" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="610.8" y="114" fill="#e0e2ea">e</text>
+<rect x="620.4" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="620.4" y="114" fill="#e0e2ea">r</text>
+<rect x="639.6" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="639.6" y="114" fill="#e0e2ea">a</text>
+<rect x="649.2" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="649.2" y="114" fill="#e0e2ea">g</text>
+<rect x="658.8" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="658.8" y="114" fill="#e0e2ea">a</text>
+<rect x="668.4" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="668.4" y="114" fill="#e0e2ea">i</text>
+<rect x="678.0" y="98" width="9.8" height="22" fill="#2c4a5a"/>
+<text x="678.0" y="114" fill="#e0e2ea">n</text>
+<text class="say" x="18" y="154" fill="#e0e2ea" font-weight="bold">Visualizer</text>
+<text class="say" x="118" y="154" fill="#9b9ea4">how to show them</text>
+<text class="say" x="288" y="154" fill="#ff2fd0">labels</text>
+<text x="438.0" y="154" fill="#6b6e76">n</text>
+<text x="447.6" y="154" fill="#6b6e76">e</text>
+<text x="457.2" y="154" fill="#6b6e76">v</text>
+<text x="466.8" y="154" fill="#6b6e76">e</text>
+<text x="476.4" y="154" fill="#6b6e76">r</text>
+<text x="495.6" y="154" fill="#ff2fd0" font-weight="bold">f</text>
+<text x="505.2" y="154" fill="#6b6e76">a</text>
+<text x="514.8" y="154" fill="#6b6e76">y</text>
+<text x="534.0" y="154" fill="#ff2fd0" font-weight="bold">j</text>
+<text x="543.6" y="154" fill="#6b6e76">e</text>
+<text x="553.2" y="154" fill="#6b6e76">v</text>
+<text x="562.8" y="154" fill="#6b6e76">e</text>
+<text x="572.4" y="154" fill="#6b6e76">r</text>
+<text x="591.6" y="154" fill="#ff2fd0" font-weight="bold">k</text>
+<text x="601.2" y="154" fill="#6b6e76">v</text>
+<text x="610.8" y="154" fill="#6b6e76">e</text>
+<text x="620.4" y="154" fill="#6b6e76">r</text>
+<text x="639.6" y="154" fill="#ff2fd0" font-weight="bold">d</text>
+<text x="649.2" y="154" fill="#6b6e76">g</text>
+<text x="658.8" y="154" fill="#6b6e76">a</text>
+<text x="668.4" y="154" fill="#6b6e76">i</text>
+<text x="678.0" y="154" fill="#6b6e76">n</text>
+<text class="say" x="18" y="194" fill="#e0e2ea" font-weight="bold">Selection</text>
+<text class="say" x="118" y="194" fill="#9b9ea4">which one you want</text>
+<text class="say" x="288" y="194" fill="#ff2fd0">you press k</text>
+<text x="438.0" y="194" fill="#6b6e76">n</text>
+<text x="447.6" y="194" fill="#6b6e76">e</text>
+<text x="457.2" y="194" fill="#6b6e76">v</text>
+<text x="466.8" y="194" fill="#6b6e76">e</text>
+<text x="476.4" y="194" fill="#6b6e76">r</text>
+<text x="495.6" y="194" fill="#6b6e76">s</text>
+<text x="505.2" y="194" fill="#6b6e76">a</text>
+<text x="514.8" y="194" fill="#6b6e76">y</text>
+<text x="534.0" y="194" fill="#6b6e76">n</text>
+<text x="543.6" y="194" fill="#6b6e76">e</text>
+<text x="553.2" y="194" fill="#6b6e76">v</text>
+<text x="562.8" y="194" fill="#6b6e76">e</text>
+<text x="572.4" y="194" fill="#6b6e76">r</text>
+<rect x="591.6" y="178" width="9.8" height="22" fill="#2fd0ff"/>
+<text x="591.6" y="194" fill="#14161b">e</text>
+<rect x="601.2" y="178" width="9.8" height="22" fill="#2fd0ff"/>
+<text x="601.2" y="194" fill="#14161b">v</text>
+<rect x="610.8" y="178" width="9.8" height="22" fill="#2fd0ff"/>
+<text x="610.8" y="194" fill="#14161b">e</text>
+<rect x="620.4" y="178" width="9.8" height="22" fill="#2fd0ff"/>
+<text x="620.4" y="194" fill="#14161b">r</text>
+<text x="639.6" y="194" fill="#6b6e76">a</text>
+<text x="649.2" y="194" fill="#6b6e76">g</text>
+<text x="658.8" y="194" fill="#6b6e76">a</text>
+<text x="668.4" y="194" fill="#6b6e76">i</text>
+<text x="678.0" y="194" fill="#6b6e76">n</text>
+<text class="say" x="18" y="234" fill="#e0e2ea" font-weight="bold">Action</text>
+<text class="say" x="118" y="234" fill="#9b9ea4">what to do with it</text>
+<text class="say" x="288" y="234" fill="#ff2fd0">delete</text>
+<text x="438.0" y="234" fill="#e0e2ea">n</text>
+<text x="447.6" y="234" fill="#e0e2ea">e</text>
+<text x="457.2" y="234" fill="#e0e2ea">v</text>
+<text x="466.8" y="234" fill="#e0e2ea">e</text>
+<text x="476.4" y="234" fill="#e0e2ea">r</text>
+<text x="495.6" y="234" fill="#e0e2ea">s</text>
+<text x="505.2" y="234" fill="#e0e2ea">a</text>
+<text x="514.8" y="234" fill="#e0e2ea">y</text>
+<text x="534.0" y="234" fill="#e0e2ea">n</text>
+<text x="543.6" y="234" fill="#e0e2ea">e</text>
+<text x="553.2" y="234" fill="#e0e2ea">v</text>
+<text x="562.8" y="234" fill="#e0e2ea">e</text>
+<text x="572.4" y="234" fill="#e0e2ea">r</text>
+<text x="601.2" y="234" fill="#e0e2ea">a</text>
+<text x="610.8" y="234" fill="#e0e2ea">g</text>
+<text x="620.4" y="234" fill="#e0e2ea">a</text>
+<text x="630.0" y="234" fill="#e0e2ea">i</text>
+<text x="639.6" y="234" fill="#e0e2ea">n</text>
+</svg>
