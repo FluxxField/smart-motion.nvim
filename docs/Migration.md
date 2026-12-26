@@ -89,6 +89,8 @@ This gives you everything flash offered plus composable operators, text objects,
 
 **Search model.** Leap waits for exactly 2 characters, then shows labels. SmartMotion's `s` shows labels incrementally as you type. You can type 1, 2, 3, or more characters. Labels narrow down with each keystroke. Both approaches work. Leap is more predictable (always 2 chars). SmartMotion is more flexible.
 
+![Labels while you type a search](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/search.svg)
+
 **2-char search is still available.** SmartMotion's `f`/`F` work as 2-character find (forward/backward), similar to leap's `s`/`S` but line-constrained by default. To make them multi-line:
 
 ```lua
@@ -137,6 +139,8 @@ presets = {
 ### What's Different
 
 **Direction.** Hop shows labels in all directions for word/line jumping. SmartMotion uses separate keys: `w`/`e` forward, `b`/`ge` backward, `j` down, `k` up. This matches native vim semantics and means fewer labels to scan.
+
+![w labels every word, and a label takes you there](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/jump-word.svg)
 
 **Everything is opt-in.** Hop overrides specific keys. SmartMotion uses a preset system. Enable `words = true` and you get `w`, `b`, `e`, `ge`. Don't want `e` overridden? `words = { e = false }`.
 
@@ -216,6 +220,8 @@ presets = {
 
 **Hint labels on everything.** nvim-surround acts on the nearest pair. SmartMotion shows hint labels on ALL matching pairs in the viewport and lets you pick which one. No more counting or navigating to get the right pair.
 
+![cs( labels every pair of parentheses](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/change-pair.svg)
+
 **The pair you are in needs no label.** `cs)]` and `ysiw)` work like in nvim-surround: a delimiter typed instead of a label means the pair or word at the cursor. Only `ds` needs one more key, because nothing follows it: `ds))` or `ds)` and Enter. For another pair on screen, type its label in between: `cs)` + label + `]`.
 
 **Add surround uses motions.** nvim-surround's `ys{motion}{char}` uses native vim motions. SmartMotion's `ys` shows hint labels for the motions and text objects it has, and leaves the others to Vim. For example, `ysaw` shows word targets, and `)` then wraps the one you pick in parentheses.
@@ -279,11 +285,15 @@ presets = {
 
 The biggest mental shift: you don't map `dw` explicitly. You enable `delete = true` and `words = true`, and `dw` works. The same goes for every other combination: the operator's preset plus the motion's preset. The inference system handles it.
 
+![dw labels every word, and the label of a word deletes it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-word.svg)
+
 Unknown keys fall through to native vim. `d$`, `d0`, `dG`, `daw` all still work.
 
 ### Flow State
 
 After any motion, press another motion key within 300ms for instant movement without labels (searches and counts still ask). This is the killer feature for navigating code quickly. It replaces repeated `w w w w` with a smooth flow.
+
+![After a label, w and j just move](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/flow.svg)
 
 ---
 

@@ -315,6 +315,8 @@ Flow state enables rapid motion chaining:
 flow_state_timeout_ms = 300  -- default
 ```
 
+![After a label, w and j just move](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/flow.svg)
+
 **How it works:**
 1. Trigger a motion, then press a label or repeat the motion key
 2. Within the timeout, press another motion key
@@ -493,6 +495,8 @@ key_help_delay_ms = 1000  -- only when you are really stuck
 key_help_delay_ms = false -- never
 ```
 
+![di shows the text objects](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/next-keys.svg)
+
 The colors are those of which-key if you have it (`WhichKey`, `WhichKeyNormal`, `WhichKeyTitle`). See **[Advanced Features: Key Help](Advanced-Features.md#key-help)**.
 
 ---
@@ -634,6 +638,8 @@ Keys are normalized via Vim's key notation, so `<CR>`, `<Tab>`, `<M-h>` all work
 
 Act on several targets at once. There are two ways.
 
+![Quotes around three words with one command](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/several-words.svg)
+
 **Press `*` while labels are showing**, then pick as many labels as you want. This is on by default:
 
 ```
@@ -673,6 +679,8 @@ expansion_keys = {
     ["*"] = "multi_select",
 }
 ```
+
+![A picked word grows to the syntax around it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/grow.svg)
 
 **Default keys:**
 
