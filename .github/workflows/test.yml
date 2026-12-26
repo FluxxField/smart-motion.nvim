@@ -17,5 +17,11 @@ jobs:
         with:
           neovim: true
           version: ${{ matrix.nvim-version }}
+      - name: Get the pickers that are tested
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq fzf
+          for repo in folke/snacks.nvim nvim-lua/plenary.nvim nvim-telescope/telescope.nvim ibhagwan/fzf-lua; do
+            git clone -q --depth 1 "https://github.com/$repo" "deps/plugins/${repo#*/}"
+          done
       - name: Run tests
         run: make test

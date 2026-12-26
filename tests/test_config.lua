@@ -397,4 +397,74 @@ T["expansion_keys_multi_select"]["default includes * = multi_select"] = function
 	expect.equality(result.expansion_keys["*"], "multi_select")
 end
 
+-- =============================================================================
+-- Key notation
+-- =============================================================================
+
+T["key notation"] = MiniTest.new_set()
+
+local WRITTEN = { "<C-x>", "<tab>", "<m-l>", "<cr>", " ", "<c-l>", "<" }
+local PRESSED = { "<C-X>", "<Tab>", "<M-l>", "<CR>", "<Space>", "<C-L>", "<lt>" }
+
+for _, name in ipairs({ "selection_keys", "expansion_keys" }) do
+	T["key notation"][name .. " are written like keytrans() writes them"] = function()
+		local keys = {}
+		for _, key in ipairs(WRITTEN) do
+			keys[key] = "shrink"
+		end
+
+		local result = get_config().validate({ [name] = keys })[name]
+
+		for _, key in ipairs(PRESSED) do
+			expect.equality({ key, result[key] }, { key, "shrink" })
+		end
+	end
+end
+
+T["key notation"]["a key of the user replaces the default written otherwise"] = function()
+	local config = get_config()
+	local result = config.validate({
+		selection_keys = { ["<cr>"] = "select_last" },
+		expansion_keys = { ["<bs>"] = "expand_forward" },
+	})
+
+	expect.equality(result.selection_keys, { ["<CR>"] = "select_last", ["*"] = "multi_select" })
+	expect.equality(result.expansion_keys["<BS>"], "expand_forward")
+	expect.equality(result.expansion_keys["<bs>"], nil)
+end
+
+T["key notation"]["false turns off a default written otherwise"] = function()
+	local config = get_config()
+	local result = config.validate({ selection_keys = { ["<cr>"] = false }, expansion_keys = { ["<bs>"] = false } })
+
+	expect.equality(result.selection_keys, { ["*"] = "multi_select" })
+	expect.equality(result.expansion_keys["<BS>"], nil)
+end
+
+T["key notation"]["a selection key works however it is written"] = function()
+	local result = helpers.press("dw<C-x>", {
+		lines = { "one two three" },
+		cursor = { 1, 0 },
+		config = { presets = { words = true, delete = true }, selection_keys = { ["<C-x>"] = "select_first" } },
+	})
+
+	expect.equality(result.lines, { "one  three" })
+end
+
+-- =============================================================================
+-- Keys that are not ASCII
+-- =============================================================================
+
+T["keys"]["splits by character, not by byte"] = function()
+	local result = get_config().validate({ keys = "aöé字" })
+
+	expect.equality(result.keys, { "a", "ö", "é", "字" })
+end
+
+T["keys"]["drops a character that is there twice"] = function()
+	local result = get_config().validate({ keys = "abaöbö" })
+
+	expect.equality(result.keys, { "a", "b", "ö" })
+end
+
 return T

@@ -1,17 +1,6 @@
 local log = require("smart-motion.core.log")
 
---- @class RegistryConstructors
---- @field collectors boolean
---- @field extractors boolean
---- @field filters boolean
---- @field modifiers boolean
---- @field visualizers boolean
---- @field actions boolean
---- @field selection_handlers boolean
---- @field ranges boolean
---- @field motions boolean
-
---- @type RegistryConstructors
+--- @type table<string, boolean>
 local default_registry_constructors = {
 	collectors = true,
 	extractors = true,
@@ -24,7 +13,8 @@ local default_registry_constructors = {
 	motions = true,
 }
 
----@type SmartMotionRegistryManager
+---@class SmartMotionRegistryManager
+---@field registries? SmartMotionRegistryMap
 local M = {}
 
 --- Initialize the registry manager with given registries.
@@ -53,5 +43,4 @@ function M:get()
 	return self.registries
 end
 
----@type SmartMotionRegistryManager
 return M

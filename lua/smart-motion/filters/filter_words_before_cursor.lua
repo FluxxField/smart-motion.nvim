@@ -1,7 +1,7 @@
 local log = require("smart-motion.core.log")
 local HINT_POSITION = require("smart-motion.consts").HINT_POSITION
 
----@type SmartMotionFilterModuleEntry
+---@class SmartMotion.filters.FilterWordsBeforeCursor: SmartMotionStepModule
 local M = {}
 
 function M.run(ctx, cfg, motion_state, target)
@@ -18,7 +18,8 @@ function M.run(ctx, cfg, motion_state, target)
 		end
 	else
 		if hint_position == HINT_POSITION.END then
-			if target.end_pos.col - 1 < cursor_col then
+			-- An empty line at the cursor starts there, so it is not before it
+			if target.end_pos.col - 1 < cursor_col and target.start_pos.col < cursor_col then
 				return target
 			end
 		elseif hint_position == HINT_POSITION.START then

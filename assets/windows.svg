@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 256" width="650" height="256">
+<style>
+text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre }
+.say { font: 15px system-ui, -apple-system, "Segoe UI", sans-serif }
+.frame { opacity: 0; animation: 10.1s step-end infinite }
+@keyframes show1 { 0% { opacity: 1 } 25.743%, 100% { opacity: 0 } }
+@keyframes show2 { 0% { opacity: 1 } 6.931%, 100% { opacity: 0 } }
+@keyframes show3 { 0% { opacity: 1 } 6.931%, 100% { opacity: 0 } }
+@keyframes show4 { 0% { opacity: 1 } 25.743%, 100% { opacity: 0 } }
+@keyframes show5 { 0% { opacity: 1 } 34.653%, 100% { opacity: 0 } }
+</style>
+<rect width="100%" height="100%" rx="10" fill="#30363d"/>
+<path d="M0 204 H650" stroke="#484f58"/>
+<g class="frame" style="animation-name:show1;animation-delay:0.0s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
+<text x="27.6" y="34.1" textLength="67.2" fill="#ff7b72">unction</text>
+<text x="104.4" y="34.1" textLength="38.4" fill="#d2a8ff">area</text>
+<text x="142.8" y="34.1" textLength="57.6" fill="#e6edf3">(size)</text>
+<text x="315.6" y="34.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="18" width="307.2" height="22" fill="#30363d"/>
+<text x="325.2" y="34.1" textLength="76.8" fill="#e6edf3"># Shapes</text>
+<text x="37.2" y="56.1" textLength="48.0" fill="#ff7b72">local</text>
+<text x="94.8" y="56.1" textLength="48.0" fill="#e6edf3">width</text>
+<text x="152.4" y="56.1" textLength="9.6" fill="#ff7b72">=</text>
+<text x="171.6" y="56.1" textLength="48.0" fill="#e6edf3">size.</text>
+<text x="219.6" y="56.1" textLength="9.6" fill="#79c0ff">x</text>
+<text x="315.6" y="56.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="40" width="307.2" height="22" fill="#30363d"/>
+<text x="37.2" y="78.1" textLength="57.6" fill="#ff7b72">return</text>
+<text x="104.4" y="78.1" textLength="48.0" fill="#e6edf3">width</text>
+<text x="162.0" y="78.1" textLength="9.6" fill="#ff7b72">*</text>
+<text x="181.2" y="78.1" textLength="48.0" fill="#e6edf3">size.</text>
+<text x="229.2" y="78.1" textLength="9.6" fill="#79c0ff">y</text>
+<text x="315.6" y="78.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="62" width="307.2" height="22" fill="#30363d"/>
+<text x="325.2" y="78.1" textLength="144.0" fill="#e6edf3">The area is the</text>
+<text x="18.0" y="100.1" textLength="28.8" fill="#ff7b72">end</text>
+<text x="315.6" y="100.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="84" width="307.2" height="22" fill="#30363d"/>
+<text x="325.2" y="100.1" textLength="220.8" fill="#e6edf3">width times the height.</text>
+<text x="315.6" y="122.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="106" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="144.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="128" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="166.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="150" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="188.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="172" width="307.2" height="22" fill="#30363d"/>
+<text class="say" x="18.0" y="233" fill="#e6edf3">You want to go to width, in the other window.</text>
+</g>
+<g class="frame" style="animation-name:show2;animation-delay:2.6s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
+<text x="27.6" y="34.1" textLength="172.8" fill="#555555">unction area(size)</text>
+<text x="315.6" y="34.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="18" width="76.8" height="22" fill="#30363d"/>
+<text x="325.2" y="34.1" textLength="76.8" fill="#555555"># Shapes</text>
+<rect x="402.0" y="18" width="230.4" height="22" fill="#30363d"/>
+<text x="37.2" y="56.1" textLength="192.0" fill="#555555">local width = size.x</text>
+<text x="315.6" y="56.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="40" width="307.2" height="22" fill="#30363d"/>
+<text x="37.2" y="78.1" textLength="201.6" fill="#555555">return width * size.y</text>
+<text x="315.6" y="78.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="62" width="144.0" height="22" fill="#30363d"/>
+<text x="325.2" y="78.1" textLength="144.0" fill="#555555">The area is the</text>
+<rect x="469.2" y="62" width="163.2" height="22" fill="#30363d"/>
+<text x="18.0" y="100.1" textLength="28.8" fill="#555555">end</text>
+<text x="315.6" y="100.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="84" width="220.8" height="22" fill="#30363d"/>
+<text x="325.2" y="100.1" textLength="220.8" fill="#555555">width times the height.</text>
+<rect x="546.0" y="84" width="86.4" height="22" fill="#30363d"/>
+<text x="315.6" y="122.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="106" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="144.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="128" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="166.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="150" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="188.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="172" width="307.2" height="22" fill="#30363d"/>
+<rect x="18" y="215" width="25.6" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="233" fill="#ff2fd0" font-weight="bold">s</text>
+</g>
+<g class="frame" style="animation-name:show3;animation-delay:3.3s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
+<text x="27.6" y="34.1" textLength="172.8" fill="#555555">unction area(size)</text>
+<text x="315.6" y="34.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="18" width="76.8" height="22" fill="#30363d"/>
+<text x="325.2" y="34.1" textLength="76.8" fill="#555555"># Shapes</text>
+<rect x="402.0" y="18" width="230.4" height="22" fill="#30363d"/>
+<text x="37.2" y="56.1" textLength="48.0" fill="#555555">local</text>
+<text x="94.8" y="56.1" textLength="9.6" fill="#888888">w</text>
+<text x="104.4" y="56.1" textLength="9.6" fill="#c05aa0">f</text>
+<text x="114.0" y="56.1" textLength="115.2" fill="#555555">dth = size.x</text>
+<text x="315.6" y="56.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="40" width="307.2" height="22" fill="#30363d"/>
+<text x="37.2" y="78.1" textLength="57.6" fill="#555555">return</text>
+<text x="104.4" y="78.1" textLength="9.6" fill="#888888">w</text>
+<text x="114.0" y="78.1" textLength="9.6" fill="#c05aa0">j</text>
+<text x="123.6" y="78.1" textLength="115.2" fill="#555555">dth * size.y</text>
+<text x="315.6" y="78.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="62" width="144.0" height="22" fill="#30363d"/>
+<text x="325.2" y="78.1" textLength="144.0" fill="#555555">The area is the</text>
+<rect x="469.2" y="62" width="163.2" height="22" fill="#30363d"/>
+<text x="18.0" y="100.1" textLength="28.8" fill="#555555">end</text>
+<text x="315.6" y="100.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="84" width="9.6" height="22" fill="#30363d"/>
+<text x="325.2" y="100.1" textLength="9.6" fill="#888888">w</text>
+<rect x="334.8" y="84" width="9.6" height="22" fill="#30363d"/>
+<text x="334.8" y="100.1" textLength="9.6" fill="#c05aa0">d</text>
+<rect x="344.4" y="84" width="201.6" height="22" fill="#30363d"/>
+<text x="344.4" y="100.1" textLength="201.6" fill="#555555">dth times the height.</text>
+<rect x="546.0" y="84" width="86.4" height="22" fill="#30363d"/>
+<text x="315.6" y="122.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="106" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="144.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="128" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="166.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="150" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="188.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="172" width="307.2" height="22" fill="#30363d"/>
+<rect x="18" y="215" width="35.2" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="233" fill="#e6edf3" font-weight="bold">s</text>
+<text x="35.6" y="233" fill="#ff2fd0" font-weight="bold">w</text>
+</g>
+<g class="frame" style="animation-name:show4;animation-delay:4.0s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
+<text x="27.6" y="34.1" textLength="172.8" fill="#555555">unction area(size)</text>
+<text x="315.6" y="34.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="18" width="76.8" height="22" fill="#30363d"/>
+<text x="325.2" y="34.1" textLength="76.8" fill="#555555"># Shapes</text>
+<rect x="402.0" y="18" width="230.4" height="22" fill="#30363d"/>
+<text x="37.2" y="56.1" textLength="48.0" fill="#555555">local</text>
+<text x="94.8" y="56.1" textLength="19.2" fill="#888888">wi</text>
+<text x="114.0" y="56.1" textLength="9.6" fill="#c05aa0">f</text>
+<text x="123.6" y="56.1" textLength="105.6" fill="#555555">th = size.x</text>
+<text x="315.6" y="56.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="40" width="307.2" height="22" fill="#30363d"/>
+<text x="37.2" y="78.1" textLength="57.6" fill="#555555">return</text>
+<text x="104.4" y="78.1" textLength="19.2" fill="#888888">wi</text>
+<text x="123.6" y="78.1" textLength="9.6" fill="#c05aa0">j</text>
+<text x="133.2" y="78.1" textLength="105.6" fill="#555555">th * size.y</text>
+<text x="315.6" y="78.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="62" width="144.0" height="22" fill="#30363d"/>
+<text x="325.2" y="78.1" textLength="144.0" fill="#555555">The area is the</text>
+<rect x="469.2" y="62" width="163.2" height="22" fill="#30363d"/>
+<text x="18.0" y="100.1" textLength="28.8" fill="#555555">end</text>
+<text x="315.6" y="100.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="84" width="19.2" height="22" fill="#30363d"/>
+<text x="325.2" y="100.1" textLength="19.2" fill="#888888">wi</text>
+<rect x="344.4" y="84" width="9.6" height="22" fill="#30363d"/>
+<text x="344.4" y="100.1" textLength="9.6" fill="#c05aa0">k</text>
+<rect x="354.0" y="84" width="192.0" height="22" fill="#30363d"/>
+<text x="354.0" y="100.1" textLength="192.0" fill="#555555">th times the height.</text>
+<rect x="546.0" y="84" width="86.4" height="22" fill="#30363d"/>
+<text x="315.6" y="122.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="106" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="144.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="128" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="166.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="150" width="307.2" height="22" fill="#30363d"/>
+<text x="315.6" y="188.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="172" width="307.2" height="22" fill="#30363d"/>
+<rect x="18" y="215" width="44.8" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="233" fill="#e6edf3" font-weight="bold">s</text>
+<text x="35.6" y="233" fill="#e6edf3" font-weight="bold">w</text>
+<text x="45.2" y="233" fill="#ff2fd0" font-weight="bold">i</text>
+<text class="say" x="74.8" y="233" fill="#e6edf3">Labels in every window you can see.</text>
+</g>
+<g class="frame" style="animation-name:show5;animation-delay:6.6s">
+<rect x="18.0" y="18" width="76.8" height="22" fill="#30363d"/>
+<text x="18.0" y="34.1" textLength="76.8" fill="#ff7b72">function</text>
+<rect x="94.8" y="18" width="9.6" height="22" fill="#30363d"/>
+<rect x="104.4" y="18" width="38.4" height="22" fill="#30363d"/>
+<text x="104.4" y="34.1" textLength="38.4" fill="#d2a8ff">area</text>
+<rect x="142.8" y="18" width="172.8" height="22" fill="#30363d"/>
+<text x="142.8" y="34.1" textLength="57.6" fill="#e6edf3">(size)</text>
+<text x="315.6" y="34.1" textLength="9.6" fill="#161b22">│</text>
+<text x="325.2" y="34.1" textLength="76.8" fill="#e6edf3"># Shapes</text>
+<rect x="18.0" y="40" width="19.2" height="22" fill="#30363d"/>
+<rect x="37.2" y="40" width="48.0" height="22" fill="#30363d"/>
+<text x="37.2" y="56.1" textLength="48.0" fill="#ff7b72">local</text>
+<rect x="85.2" y="40" width="67.2" height="22" fill="#30363d"/>
+<text x="94.8" y="56.1" textLength="48.0" fill="#e6edf3">width</text>
+<rect x="152.4" y="40" width="9.6" height="22" fill="#30363d"/>
+<text x="152.4" y="56.1" textLength="9.6" fill="#ff7b72">=</text>
+<rect x="162.0" y="40" width="57.6" height="22" fill="#30363d"/>
+<text x="171.6" y="56.1" textLength="48.0" fill="#e6edf3">size.</text>
+<rect x="219.6" y="40" width="9.6" height="22" fill="#30363d"/>
+<text x="219.6" y="56.1" textLength="9.6" fill="#79c0ff">x</text>
+<rect x="229.2" y="40" width="86.4" height="22" fill="#30363d"/>
+<text x="315.6" y="56.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="18.0" y="62" width="19.2" height="22" fill="#30363d"/>
+<rect x="37.2" y="62" width="57.6" height="22" fill="#30363d"/>
+<text x="37.2" y="78.1" textLength="57.6" fill="#ff7b72">return</text>
+<rect x="94.8" y="62" width="67.2" height="22" fill="#30363d"/>
+<text x="104.4" y="78.1" textLength="48.0" fill="#e6edf3">width</text>
+<rect x="162.0" y="62" width="9.6" height="22" fill="#30363d"/>
+<text x="162.0" y="78.1" textLength="9.6" fill="#ff7b72">*</text>
+<rect x="171.6" y="62" width="57.6" height="22" fill="#30363d"/>
+<text x="181.2" y="78.1" textLength="48.0" fill="#e6edf3">size.</text>
+<rect x="229.2" y="62" width="9.6" height="22" fill="#30363d"/>
+<text x="229.2" y="78.1" textLength="9.6" fill="#79c0ff">y</text>
+<rect x="238.8" y="62" width="76.8" height="22" fill="#30363d"/>
+<text x="315.6" y="78.1" textLength="9.6" fill="#161b22">│</text>
+<text x="325.2" y="78.1" textLength="144.0" fill="#e6edf3">The area is the</text>
+<rect x="18.0" y="84" width="28.8" height="22" fill="#30363d"/>
+<text x="18.0" y="100.1" textLength="28.8" fill="#ff7b72">end</text>
+<rect x="46.8" y="84" width="268.8" height="22" fill="#30363d"/>
+<text x="315.6" y="100.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="325.2" y="84" width="9.6" height="22" fill="#e6edf3"/>
+<text x="325.2" y="100.1" textLength="9.6" fill="#30363d">w</text>
+<text x="334.8" y="100.1" textLength="211.2" fill="#e6edf3">idth times the height.</text>
+<rect x="18.0" y="106" width="297.6" height="22" fill="#30363d"/>
+<text x="315.6" y="122.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="18.0" y="128" width="297.6" height="22" fill="#30363d"/>
+<text x="315.6" y="144.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="18.0" y="150" width="297.6" height="22" fill="#30363d"/>
+<text x="315.6" y="166.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="18.0" y="172" width="297.6" height="22" fill="#30363d"/>
+<text x="315.6" y="188.1" textLength="9.6" fill="#161b22">│</text>
+<rect x="18" y="215" width="54.4" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="233" fill="#e6edf3" font-weight="bold">s</text>
+<text x="35.6" y="233" fill="#e6edf3" font-weight="bold">w</text>
+<text x="45.2" y="233" fill="#e6edf3" font-weight="bold">i</text>
+<text x="54.8" y="233" fill="#ff2fd0" font-weight="bold">k</text>
+<text class="say" x="84.4" y="233" fill="#e6edf3">Pick one there, and you are there.</text>
+</g>
+</svg>

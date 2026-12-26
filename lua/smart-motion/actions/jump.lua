@@ -1,12 +1,35 @@
-local HINT_POSITION = require("smart-motion.consts").HINT_POSITION
+local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
+local operator_pending = require("smart-motion.core.operator_pending")
+local visual = require("smart-motion.utils.visual")
 
----@type SmartMotionActionModuleEntry
+local DIRECTION = consts.DIRECTION
+local HINT_POSITION = consts.HINT_POSITION
+
+---@class SmartMotion.actions.Jump: SmartMotionActionModuleEntry
 local M = {}
+
+--- Where the cursor goes: on the target, or next to it for t and T.
+---@param target SmartMotionTarget
+---@param motion_state SmartMotionMotionState
+---@return SmartMotionPosition
+local function landing_pos(target, motion_state)
+	local start_pos, end_pos = target.start_pos, target.end_pos
+	if motion_state.hint_position == HINT_POSITION.END then
+		return { row = end_pos.row, col = math.max(end_pos.col - 1, 0) }
+	end
+	if motion_state.exclude_target and motion_state.direction == DIRECTION.BEFORE_CURSOR then
+		return end_pos
+	end
+	if motion_state.exclude_target and motion_state.direction == DIRECTION.AFTER_CURSOR then
+		return { row = start_pos.row, col = math.max(start_pos.col - 1, 0) }
+	end
+	return start_pos
+end
 
 --- Executes the actual cursor movement to the given target.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	-- d3w works from the cursor, so there is nowhere to go. Going there would scroll and open folds.
@@ -15,91 +38,42 @@ function M.run(ctx, cfg, motion_state)
 	end
 
 	local target = motion_state.selected_jump_target
-	local bufnr = target.metadata.bufnr
-	local winid = target.metadata.winid
-	local col = target.start_pos.col
-	local row = target.start_pos.row
-
-	if motion_state.hint_position == HINT_POSITION.END then
-		col = target.end_pos.col - 1
-		row = target.end_pos.row
-	end
-
-	-- Operator-pending mode: custom mappings are exclusive by default, but
-	-- native vim motions (f/F/t/T) are inclusive. Compensate so behavior matches:
-	-- - f-style (no exclude_target): move 1 past target so exclusive includes it
-	-- - t-style (exclude_target): keep at target pos, let exclusive handle "till"
-	local is_op_pending = ctx.mode and ctx.mode:find("o")
-
-	if is_op_pending then
-		if not motion_state.exclude_target then
-			-- Forward (or unknown direction): nudge cursor 1 right so the
-			-- exclusive operator range still includes the target character.
-			if motion_state.direction ~= "before_cursor" then
-				col = col + 1
-			end
-		end
-		-- exclude_target: no offset needed — exclusive naturally excludes the target
-	else
-		-- Normal/visual mode: apply till offset for t/T motions
-		if motion_state.exclude_target then
-			if motion_state.direction == "after_cursor" then
-				col = col - 1
-			elseif motion_state.direction == "before_cursor" then
-				col = col + 1
-			end
-		end
-	end
-
-	if type(target) ~= "table" or not row or not col then
-		log.error("jump_to_target called with invalid target table: " .. vim.inspect(motion_state.selected_jump_target))
-
+	if type(target) ~= "table" or not target.start_pos or not target.end_pos then
+		log.error("jump called with an invalid target: " .. vim.inspect(target))
 		return
 	end
 
-	-- Save current position to jumplist before moving
-	-- Skip for motions like j/k that shouldn't pollute the jumplist (matching native vim)
+	-- Motions like j and k stay out of the jumplist, as in Vim
 	if cfg.save_to_jumplist and not motion_state.skip_jumplist then
 		vim.cmd("normal! m'")
 	end
 
-	local current_winid = vim.api.nvim_get_current_win()
-	if winid and winid ~= current_winid then
+	if operator_pending.is_waiting(ctx) then
+		operator_pending.cover(ctx, motion_state)
+		return
+	end
+
+	local winid = target.metadata.winid
+	if winid and winid ~= vim.api.nvim_get_current_win() then
 		vim.api.nvim_set_current_win(winid)
 	end
 
-	local pos = { row + 1, math.max(col, 0) }
-
-	-- In op-pending mode with col+1 compensation, the target may be past end of
-	-- line. Temporarily allow cursor past EOL so the operator range is correct.
-	local saved_ve
-	if is_op_pending and not motion_state.exclude_target and motion_state.direction ~= "before_cursor" then
-		local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1]
-		if col >= #(line or "") then
-			saved_ve = vim.o.virtualedit
-			vim.o.virtualedit = "onemore"
-		end
+	local pos = landing_pos(target, motion_state)
+	if motion_state.hint_position == HINT_POSITION.END and visual.excludes_cursor(pos) then
+		pos = target.end_pos
 	end
-
-	local success, err = pcall(vim.api.nvim_win_set_cursor, winid or 0, pos)
-
-	if saved_ve ~= nil then
-		vim.schedule(function()
-			vim.o.virtualedit = saved_ve
-		end)
-	end
-
+	local success, err = pcall(vim.api.nvim_win_set_cursor, winid or 0, { pos.row + 1, pos.col })
 	if not success then
 		log.error("Failed to move cursor: " .. tostring(err))
 		return
 	end
 
 	-- Open any folds at the target position
-	if not is_op_pending and cfg.open_folds_on_jump then
+	if cfg.open_folds_on_jump then
 		vim.cmd("normal! zv")
 	end
 
-	log.debug(string.format("Cursor moved to line %d, col %d", row, col))
+	log.debug(string.format("Cursor moved to line %d, col %d", pos.row, pos.col))
 end
 
 return M

@@ -1,8 +1,8 @@
 --- Ranges of the syntax tree.
 local M = {}
 
----@param a { row: integer, col: integer }
----@param b { row: integer, col: integer }
+---@param a SmartMotionPosition
+---@param b SmartMotionPosition
 ---@return boolean
 local function is_before(a, b)
 	return a.row < b.row or (a.row == b.row and a.col < b.col)
@@ -11,8 +11,8 @@ end
 --- The text of a node, without a line break at its end.
 ---@param bufnr integer
 ---@param node TSNode
----@return { row: integer, col: integer } start_pos
----@return { row: integer, col: integer } end_pos
+---@return SmartMotionPosition start_pos
+---@return SmartMotionPosition end_pos
 local function node_range(bufnr, node)
 	local start_row, start_col, end_row, end_col = node:range()
 	if end_col == 0 and end_row > start_row then
@@ -24,9 +24,9 @@ end
 
 --- The smallest named node that contains a range and is larger than it.
 ---@param bufnr integer
----@param start_pos { row: integer, col: integer }
----@param end_pos { row: integer, col: integer }
----@return { start_pos: { row: integer, col: integer }, end_pos: { row: integer, col: integer } }|nil
+---@param start_pos SmartMotionPosition
+---@param end_pos SmartMotionPosition
+---@return { start_pos: SmartMotionPosition, end_pos: SmartMotionPosition }|nil
 function M.enclosing(bufnr, start_pos, end_pos)
 	local ok, parser = pcall(vim.treesitter.get_parser, bufnr)
 	if not ok or not parser then

@@ -25,6 +25,11 @@ local WORD_END_COUNT = {
 }
 
 ---@type SmartMotionCase
+local WORD_END_BACK_COUNT = {
+	options = { empty_line_is_word = true, count_overflow = "buffer_start" },
+}
+
+---@type SmartMotionCase
 local LINE_COUNT = {
 	range = "lines_to_target",
 	options = { count_overflow = "last" },
@@ -53,6 +58,10 @@ local PAIR_CASES = {
 	around = { options = { pair_scope = "around" } },
 	surround = { options = { pair_scope = "surround", is_surround = true } },
 }
+
+-- A count takes the object that many levels out, as in Vim: d2i(
+local ENCLOSING = { selection = "select_enclosing" }
+local NESTED_PAIR_CASES = vim.tbl_extend("error", { count = ENCLOSING }, PAIR_CASES)
 
 -- Vim patterns for the objects preset
 local NOT_IN_NAME = [[\w\@1<!]]
@@ -83,7 +92,7 @@ local function global_pin_keys(letter)
 	return ("<Cmd>lua require('smart-motion.core.history').jump_to_global_pin('%s')<CR>"):format(letter)
 end
 
----@type SmartMotionPresetsModule
+---@class SmartMotionPresetsModule
 local presets = {}
 
 --- @param exclude? SmartMotionPresetKey.Words[]
@@ -147,7 +156,7 @@ function presets.words(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "x", "o" },
-			when = { count = {} },
+			when = { count = WORD_END_BACK_COUNT },
 			metadata = {
 				label = "Jump to End of Word before cursor",
 				description = "Jumps to the end of a visible word target using labels before the cursor",
@@ -295,22 +304,44 @@ function presets.search(exclude)
 				description = "Jump to just after the searched character before cursor (line-constrained)",
 			},
 		},
+		[";"] = {
+			composable = true,
+			collector = "lines",
+			extractor = "repeat_char",
+			filter = "filter_words_in_direction",
+			visualizer = "hint_start",
+			action = "jump",
+			map = true,
+			modes = { "n", "x", "o" },
+			when = { count = {} },
+			metadata = {
+				label = "Repeat Character Search",
+				description = "Labels what the last f, F, t or T searched for",
+			},
+			options = {
+				multi_window = true,
+			},
+		},
+		[","] = {
+			composable = true,
+			collector = "lines",
+			extractor = "repeat_char",
+			filter = "filter_words_in_direction",
+			visualizer = "hint_start",
+			action = "jump",
+			map = true,
+			modes = { "n", "x", "o" },
+			when = { count = {} },
+			metadata = {
+				label = "Repeat Character Search Reversed",
+				description = "Labels what the last f, F, t or T searched for, on the other side of the cursor",
+			},
+			options = {
+				multi_window = true,
+				reverse_search = true,
+			},
+		},
 	}, exclude)
-
-	-- Register ;/, keymaps for repeating last f/F/t/T
-	local char_repeat = require("smart-motion.search.char_repeat")
-
-	if not is_off(exclude, ";") then
-		vim.keymap.set({ "n", "x" }, ";", function()
-			char_repeat.run(false)
-		end, { desc = "Repeat last char motion", noremap = true, silent = true })
-	end
-
-	if not is_off(exclude, ",") then
-		vim.keymap.set({ "n", "x" }, ",", function()
-			char_repeat.run(true)
-		end, { desc = "Repeat last char motion (reversed)", noremap = true, silent = true })
-	end
 
 	-- Register gs keymap for visual range selection
 	if not is_off(exclude, "gs") then
@@ -343,7 +374,7 @@ function presets.delete(exclude)
 			collector = "lines",
 			extractor = "words",
 			modifier = "weight_distance",
-			filter = "filter_lines_around_cursor",
+			filter = "filter_words_around_cursor",
 			visualizer = "hint_start",
 			action = "remote_delete",
 			map = true,
@@ -393,7 +424,7 @@ function presets.yank(exclude)
 			collector = "lines",
 			extractor = "words",
 			modifier = "weight_distance",
-			filter = "filter_lines_around_cursor",
+			filter = "filter_words_around_cursor",
 			visualizer = "hint_start",
 			action = "yank_jump",
 			map = true,
@@ -484,6 +515,9 @@ function presets.misc(exclude)
 	local function_node_types = {
 		"function_declaration",
 		"function_definition",
+		"function_expression",
+		"generator_function",
+		"generator_function_declaration",
 		"arrow_function",
 		"method_definition",
 		"function_item",
@@ -547,16 +581,16 @@ function presets.misc(exclude)
 				description = "List all git changed regions to quickfix",
 			},
 		},
-		-- Telescope output motions: fuzzy find targets
+		-- Picker output motions: fuzzy find targets
 		["gTf"] = {
 			collector = "treesitter",
 			extractor = "pass_through",
-			visualizer = "telescope",
+			visualizer = "picker",
 			action = "jump_centered",
 			map = true,
 			modes = { "n" },
 			metadata = {
-				label = "Functions in Telescope",
+				label = "Functions in a Picker",
 				description = "Fuzzy find functions in the buffer",
 			},
 			options = {
@@ -566,24 +600,24 @@ function presets.misc(exclude)
 		["gTd"] = {
 			collector = "diagnostics",
 			extractor = "pass_through",
-			visualizer = "telescope",
+			visualizer = "picker",
 			action = "jump_centered",
 			map = true,
 			modes = { "n" },
 			metadata = {
-				label = "Diagnostics in Telescope",
+				label = "Diagnostics in a Picker",
 				description = "Fuzzy find diagnostics in the buffer",
 			},
 		},
 		["gTe"] = {
 			collector = "diagnostics",
 			extractor = "pass_through",
-			visualizer = "telescope",
+			visualizer = "picker",
 			action = "jump_centered",
 			map = true,
 			modes = { "n" },
 			metadata = {
-				label = "Errors in Telescope",
+				label = "Errors in a Picker",
 				description = "Fuzzy find error diagnostics",
 			},
 			options = {
@@ -593,12 +627,12 @@ function presets.misc(exclude)
 		["gTg"] = {
 			collector = "git_hunks",
 			extractor = "pass_through",
-			visualizer = "telescope",
+			visualizer = "picker",
 			action = "jump_centered",
 			map = true,
 			modes = { "n" },
 			metadata = {
-				label = "Git Hunks in Telescope",
+				label = "Git Hunks in a Picker",
 				description = "Fuzzy find git changed regions",
 			},
 		},
@@ -741,7 +775,7 @@ function presets.surround(exclude)
 				pair_chars = { { open, close } },
 				is_textobject = true,
 			},
-			when = PAIR_CASES,
+			when = open == close and PAIR_CASES or NESTED_PAIR_CASES,
 			default = "around",
 		}
 
@@ -765,7 +799,7 @@ function presets.surround(exclude)
 		options = {
 			is_textobject = true,
 		},
-		when = PAIR_CASES,
+		when = NESTED_PAIR_CASES,
 		default = "around",
 	}
 
@@ -1062,6 +1096,9 @@ function presets.treesitter(exclude)
 		-- (function_definition covers Python)
 		-- JavaScript / TypeScript
 		"arrow_function",
+		"function_expression",
+		"generator_function",
+		"generator_function_declaration",
 		"method_definition",
 		-- Rust
 		"function_item",
@@ -1078,9 +1115,13 @@ function presets.treesitter(exclude)
 
 	local class_node_types = {
 		"class_declaration",
+		"abstract_class_declaration",
 		"class_definition",
 		"struct_item",
 		"struct_definition",
+		-- C / C++ and Go, only where they define something (ts_class_definitions)
+		"struct_specifier",
+		"type_spec",
 		"interface_declaration",
 		"impl_item",
 		"type_alias_declaration",
@@ -1174,6 +1215,7 @@ function presets.treesitter(exclude)
 			},
 			options = {
 				ts_node_types = class_node_types,
+				ts_class_definitions = true,
 				multi_window = true,
 			},
 		},
@@ -1192,6 +1234,7 @@ function presets.treesitter(exclude)
 			},
 			options = {
 				ts_node_types = class_node_types,
+				ts_class_definitions = true,
 				multi_window = true,
 			},
 		},
@@ -1262,6 +1305,7 @@ function presets.treesitter(exclude)
 				is_textobject = true,
 			},
 			when = {
+				count = ENCLOSING,
 				inside = { options = { ts_inner_body = true } },
 				surround = {
 					collector = "function_calls",
@@ -1283,9 +1327,10 @@ function presets.treesitter(exclude)
 			},
 			options = {
 				ts_node_types = class_node_types,
+				ts_class_definitions = true,
 				is_textobject = true,
 			},
-			when = { inside = { options = { ts_inner_body = true } } },
+			when = { count = ENCLOSING, inside = { options = { ts_inner_body = true } } },
 			default = "around",
 		},
 		a = {
@@ -1349,12 +1394,7 @@ function presets.treesitter(exclude)
 	-- Register R keymap for treesitter search (search text → select surrounding node)
 	if not is_off(exclude, "R") then
 		vim.keymap.set({ "n", "x", "o" }, "R", function()
-			-- Capture mode/operator now since they change once the callback returns.
-			-- The function runs the interactive search inside the callback; only the
-			-- final operation (d/y/c) is deferred via vim.schedule inside M.run().
-			local current_mode = vim.fn.mode(true)
-			local operator = current_mode:find("o") and vim.v.operator or nil
-			require("smart-motion.actions.treesitter_search").run(current_mode, operator)
+			require("smart-motion.actions.treesitter_search").run()
 		end, { desc = "Treesitter search (select node containing match)", noremap = true })
 	end
 end
@@ -1583,8 +1623,8 @@ function presets.marks(exclude)
 end
 
 --- Internal registration logic with optional filtering.
---- @param motions_list table<string, SmartMotionModule>
---- @param exclude? string[]
+--- @param motions_list table<string, SmartMotionMotionEntry>
+--- @param user_overrides? table What the user set for the preset
 function presets._register(motions_list, user_overrides)
 	local registries = require("smart-motion.core.registries"):get()
 	user_overrides = user_overrides or {}
@@ -1655,9 +1695,6 @@ function presets._register_textobjects(textobjects_list, user_overrides)
 	end
 
 	registries.motions.register_many_textobjects(final)
-
-	-- Register i/a keymaps in x/o modes (idempotent, only registers once)
-	require("smart-motion.core.textobject_keymaps").setup()
 end
 
 return presets

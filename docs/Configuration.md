@@ -74,6 +74,9 @@ Complete guide to configuring SmartMotion.
   -- Controls spacing when adding or changing surrounds
   surround_pad = "opening",
 
+  -- What the picker visualizer opens: "auto", "snacks", "telescope", "fzf-lua" or "select"
+  picker = "auto",
+
   -- Key-action map for label selection (press key to trigger action)
   selection_keys = {
     ["<CR>"] = "select_first",       -- Enter selects the closest target
@@ -98,6 +101,25 @@ Complete guide to configuring SmartMotion.
   },
 }
 ```
+
+---
+
+## Completion and Checks in Your Editor
+
+SmartMotion comes with types for its settings. With [lazydev.nvim](https://github.com/folke/lazydev.nvim) and `lua_ls`, two lines above `opts` turn them on:
+
+```lua
+{
+  "FluxxField/smart-motion.nvim",
+  ---@module "smart-motion"
+  ---@type SmartMotionConfig
+  opts = {
+    presets = { words = true },
+  },
+}
+```
+
+Your editor then completes the settings, the presets and the names of their keys, and marks a mistake like `words = 5`. The same works for `require("smart-motion").motions.register(...)`.
 
 ---
 
@@ -373,6 +395,8 @@ The count can go before the operator, after it, or both (they multiply, like in 
 d2j  3dd     delete three lines
 d3aw         delete three words, spaces included
 d2t)         delete up to the 2nd ")"
+d2i(         empty the pair around the pair you are in
+>3j          indent this line and the three below it
 ```
 
 - `d`, `y` and `c` with `w`, `b`, `e`, `j` or `k` cover the same text as in Vim, in both modes. `"target"` does it through the pipeline, so custom operators can take counts too.
@@ -401,7 +425,7 @@ open_folds_on_jump = true   -- open folds at target (default)
 open_folds_on_jump = false  -- keep folds closed
 ```
 
-When enabled, SmartMotion runs `zv` after every jump to reveal the target line. This applies to all jump actions including pipeline jumps, history navigation, and pin jumps.
+When enabled, SmartMotion runs `zv` after every jump to reveal the target line. This applies to all jump actions including pipeline jumps, history navigation, and pin jumps. An operator leaves folds as they are: a closed fold counts as one line and is taken whole, as in Vim.
 
 Disable this if you prefer folds to stay closed and want to open them manually.
 
@@ -683,6 +707,24 @@ expansion_keys = {
 ```
 
 Motions with `expansion_enabled = true` wait for these keys after the first target: `ys`, `gza`, `gs` and `gS`. Other motions do after `*`. `ds` and `cs` take `*`, but do not grow.
+
+---
+
+## Picker
+
+Motions with `visualizer = "picker"`, like `gTf`, show their targets in a searchable list:
+
+```lua
+picker = "auto"  -- default
+```
+
+**Setting:** `picker`
+
+**Type:** `"auto"` | `"snacks"` | `"telescope"` | `"fzf-lua"` | `"select"`
+
+**Default:** `"auto"`: snacks if its picker is enabled, then Telescope, then fzf-lua, then `vim.ui.select`
+
+`"select"` is Neovim's own list, which plugins such as mini.pick can take over. When the picker you name is not installed, `"auto"` is used. One motion can have its own: `options = { picker = "telescope" }`.
 
 ---
 

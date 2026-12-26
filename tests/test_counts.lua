@@ -194,4 +194,64 @@ T["config"]["multi_select leaves 3dd alone"] = function()
 	expect.equality(press("3dd", WORDS, { 1, 0 }, { multi_select = { enabled = true } }), { "delta", "last" })
 end
 
+-- =============================================================================
+-- map_motion makes the same mapping as registration
+-- =============================================================================
+
+T["map_motion"] = MiniTest.new_set()
+
+local MAP_W = 'require("smart-motion").motions.map_motion("w")'
+
+local function mapped_by_hand(keys, config, before)
+	return helpers.press(keys, {
+		lines = { "one two three four" },
+		cursor = { 1, 0 },
+		config = vim.tbl_deep_extend("force", { presets = { words = { w = { map = false } } } }, config or {}),
+		before = before or MAP_W,
+	})
+end
+
+T["map_motion"]["takes a count"] = function()
+	expect.equality(mapped_by_hand("2w").cursor, { 1, 8 })
+end
+
+T["map_motion"]["leaves a count to Vim with count_behavior native"] = function()
+	local result = mapped_by_hand("2w", { count_behavior = "native" })
+
+	-- Vim has no `w` of ours to run here, so the fed key reaches the mapping without a count
+	expect.equality(result.cursor, mapped_by_hand("2w", { count_behavior = "native", presets = { words = true } }, "").cursor)
+end
+
+T["map_motion"]["picks several with multi_select"] = function()
+	local result = helpers.press("2wfj", {
+		lines = { "one two three four" },
+		cursor = { 1, 0 },
+		config = { multi_select = { enabled = true }, presets = { words = { w = { map = false } } } },
+		before = [[
+			local jumped = require("smart-motion.core.registries"):get().actions.get_by_name("jump_centered")
+			jumped.run = function(_, _, motion_state)
+				vim.api.nvim_buf_set_lines(0, -1, -1, false, { "picked " .. #(motion_state.selected_jump_targets or {}) })
+			end
+			require("smart-motion").motions.map_motion("w")
+		]],
+	})
+
+	expect.equality(result.lines[2], "picked 2")
+end
+
+T["map_motion"]["passes its options to the keymap, without which_key"] = function()
+	helpers.setup_plugin({ presets = { words = { w = { map = false } } } })
+	local shown, notify = {}, vim.notify
+	vim.notify = function(message)
+		table.insert(shown, message)
+	end
+
+	require("smart-motion").motions.map_motion("w", { modes = { "x" } }, { which_key = false, nowait = true })
+	vim.notify = notify
+
+	expect.equality(shown, {})
+	expect.equality(vim.fn.maparg("w", "x", false, true).nowait, 1)
+	vim.keymap.del("x", "w")
+end
+
 return T

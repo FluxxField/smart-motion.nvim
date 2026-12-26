@@ -26,7 +26,7 @@ end
 
 --- Selects what the user means when they go on without a label.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.select_without_label(ctx, cfg, motion_state)
 	local target
@@ -42,7 +42,7 @@ end
 --- Selects a target the way the motion's `selection` says, by label unless it names another one.
 --- These are the same modules that `selection_keys` binds to keys while labels are shown.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local name = selection_name(motion_state)
@@ -63,7 +63,7 @@ end
 --- Resets state, clears highlights, runs pipeline + visualizer, then recurses to selection.
 --- Mirrors the search-mode re-run pattern in loop.lua.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M._rerun_pipeline(ctx, cfg, motion_state)
 	local state = require("smart-motion.core.state")
@@ -94,7 +94,7 @@ end
 
 --- Waits for the user to press a hint key and handles both single and double character hints.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.wait_for_hint_selection(ctx, cfg, motion_state)
 	log.debug("Waiting for user hint selection (mode: " .. tostring(motion_state.selection_mode) .. ")")
@@ -136,6 +136,9 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		log.debug("Selection cancelled by key: " .. char)
 		flow_state.reset()
 		motion_state.selected_jump_target = nil
+		if motion_state.pass_other_keys and vim.list_contains({ ":", "/", "?" }, char) then
+			input.put_back(char, { remap = true })
+		end
 
 		return
 	end
@@ -144,25 +147,20 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 	local is_first = motion_state.selection_mode == consts.SELECTION_MODE.FIRST
 	local is_skip_key = motion_state.skip_label_keys and motion_state.skip_label_keys:find(char, 1, true)
 	if is_first and (is_skip_key or expansion.starts_with(cfg, motion_state, char)) then
-		motion_state.selected_jump_target = targets.get_target_at_cursor(ctx, cfg, motion_state)
+		motion_state.selected_jump_target = targets.get_target_at_cursor(ctx, cfg, motion_state) --[[@as SmartMotionTarget]]
 		input.put_back(char)
 		return
 	end
 
 	-- Repeat motion key = act on target under cursor (e.g., dww deletes cursor word)
 	if motion_state.motion_key and char == motion_state.motion_key then
-		if motion_state.allow_quick_action then
-			local under_cursor
-			if motion_state.is_textobject then
-				under_cursor = targets.get_closest_target(ctx, motion_state)
-			else
-				under_cursor = targets.get_target_under_cursor(ctx, cfg, motion_state)
-			end
-			if under_cursor then
-				motion_state.selected_jump_target = under_cursor
-				return
-			end
-		elseif motion_state.exclude_label_keys
+		local quick_target = targets.get_quick_target(ctx, cfg, motion_state)
+		if quick_target then
+			motion_state.selected_jump_target = quick_target
+			return
+		elseif
+			not motion_state.allow_quick_action
+			and motion_state.exclude_label_keys
 			and motion_state.exclude_label_keys:lower():find(char:lower(), 1, true)
 		then
 			-- The motion key was excluded from the label pool via exclude_label_keys.
@@ -185,13 +183,13 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		local entry = motion_state.assigned_hint_labels[char]
 
 		if entry then
-			if #char == 1 and entry.is_single_prefix then
+			if entry.is_single_prefix then
 				log.debug("User selected single-char hint: " .. char)
 				motion_state.selected_jump_target = entry.target
 				return
 			end
 
-			if #char == 1 and entry.is_double_prefix then
+			if entry.is_double_prefix then
 				-- Enter second character selection phase
 				motion_state.selection_mode = consts.SELECTION_MODE.SECOND
 				motion_state.selection_first_char = char
@@ -212,6 +210,9 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		-- (feeding the key could trigger unintended actions like undo)
 		flow_state.reset()
 		motion_state.selected_jump_target = nil
+		if motion_state.pass_other_keys then
+			input.put_back(char, { remap = true })
+		end
 
 		return
 	elseif motion_state.selection_mode == consts.SELECTION_MODE.SECOND then

@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionExtractorModuleEntry
+---@class SmartMotion.extractors.PassThrough: SmartMotionStepModule
 local M = {}
 
 function M.run(ctx, cfg, motion_state, data)

@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionFilterModuleEntry
+---@class SmartMotion.filters.FilterVisibleLines: SmartMotionStepModule
 local M = {}
 
 function M.run(ctx, cfg, motion_state, target)

@@ -13,7 +13,7 @@ local indents = require("smart-motion.collectors.indents")
 local key_values = require("smart-motion.collectors.key_values")
 local buffer = require("smart-motion.collectors.buffer")
 
----@type SmartMotionRegistry<SmartMotionCollectorModuleEntry>
+---@type SmartMotionCollectorRegistry
 local collectors = require("smart-motion.core.registry")("collectors")
 
 --- @type table<string, SmartMotionCollectorModuleEntry>

@@ -24,11 +24,11 @@ function M.get_conflicting_chars(targets, bufnr)
 			local line = lines[1]
 			-- Get the character at end_col (which is the first char after the match)
 			if end_col < #line then
-				local next_char = line:sub(end_col + 1, end_col + 1)
-				-- Only consider alphanumeric characters as potential conflicts
-				if next_char:match("[%w]") then
+				local next_char = line:sub(end_col + 1, end_col + 1 + vim.str_utf_end(line, end_col + 1))
+				-- Only letters and digits, and characters that are not ASCII, can be a conflict
+				if next_char:match("[%w\128-\255]") then
 					-- Store lowercase version for case-insensitive comparison
-					conflicts[next_char:lower()] = true
+					conflicts[vim.fn.tolower(next_char)] = true
 				end
 			end
 		end
@@ -49,7 +49,7 @@ function M.filter_keys(keys, conflicts)
 	local filtered = {}
 	for _, key in ipairs(keys) do
 		-- Check if this key (or its lowercase version) conflicts
-		if not conflicts[key:lower()] then
+		if not conflicts[vim.fn.tolower(key)] then
 			table.insert(filtered, key)
 		end
 	end

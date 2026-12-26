@@ -1,5 +1,7 @@
 --- Argument swap via dual label picks.
 --- Triggered by `saa`: pick two arguments, swap their text.
+local edit = require("smart-motion.utils.edit")
+
 local M = {}
 
 -- Same container types used by daa/caa/yaa
@@ -70,6 +72,18 @@ function M._collect_ts_targets(ctx)
 	return targets
 end
 
+--- An argument cannot change places with one that is in it, like b with f(b).
+---@param targets SmartMotionTarget[]
+---@param first SmartMotionTarget
+---@return SmartMotionTarget[]
+local function without_overlap(targets, first)
+	return vim.tbl_filter(function(target)
+		return not (
+			edit.is_before(target.start_pos, first.end_pos) and edit.is_before(first.start_pos, target.end_pos)
+		)
+	end, targets)
+end
+
 --- Runs argument swap: pick two arguments, swap their text.
 function M.run()
 	local context = require("smart-motion.core.context")
@@ -79,7 +93,7 @@ function M.run()
 	local cfg_mod = require("smart-motion.config")
 
 	local cfg = cfg_mod.validated
-	if not cfg then
+	if not cfg or not edit.is_allowed(vim.api.nvim_get_current_buf()) then
 		return
 	end
 
@@ -94,7 +108,7 @@ function M.run()
 	motion_state.jump_targets = targets
 	state.finalize_motion_state(ctx, cfg, motion_state)
 
-	local first, second = dual_selection.run(ctx, cfg, motion_state)
+	local first, second = dual_selection.run(ctx, cfg, motion_state, { filter_second = without_overlap })
 
 	if not first or not second then
 		highlight.clear(ctx, cfg, motion_state)

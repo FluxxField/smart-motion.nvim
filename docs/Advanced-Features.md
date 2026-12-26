@@ -15,6 +15,8 @@ Flow state makes rapid motion chaining feel native.
 3. Within 300ms, press another motion key (`w`, `b`, `j`, etc.). It goes to its first target at once, without labels
 4. Keep going: `w w w w`
 
+![After a label, w and j just move](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/flow.svg)
+
 While labels are shown, a label always picks its own target, however fast you press it. Only repeating the motion key takes the first one. Cancelling with `Esc`, or with a key that is not a label, ends flow, so the next motion shows labels again.
 
 ### Why It Matters
@@ -41,7 +43,7 @@ Flow state works between any registered motions. Common flows:
 - `j` → `w` (down to line, then to word)
 - `]]` → `]]` (function to function)
 
-Motions that search for text (`f`, `t`, `s`, `S`, and operators with them such as `dt`) always ask for their text and show labels, also in flow. A count also wins over flow: `3w` goes three words.
+Flow only moves. An operator always shows its labels, so `dw` right after a jump never deletes something you did not pick. Motions that search for text (`f`, `t`, `s`, `S`) always ask for their text and show labels, also in flow. A count also wins over flow: `3w` goes three words.
 
 ---
 
@@ -72,7 +74,7 @@ A naive approach would be to immediately act on the cursor target when you type 
 3. Press `w` again. The target under your cursor is selected, cursor jumps there, and the action runs
 4. Or press any label key. That target is selected instead
 
-There's no timeout. You can take as long as you want to read the labels before deciding.
+There's no timeout. You can take as long as you want to read the labels before deciding. It also works on the last word of the file, where there is nothing ahead to label.
 
 ### Works With All Motions
 
@@ -80,11 +82,12 @@ Any single-character composable motion key works with the repeat pattern:
 
 ```
 dw + w = delete word here       dw + label = delete word there
-dj + j = delete to line here    dj + label = delete to line there
+dj + j = delete line here       dj + label = delete line there
 yw + w = yank word here         yw + label = yank word there
 cw + w = change word here       cw + label = change word there
-ds + ... = delete via search    df + .. = delete via 2-char find
 ```
+
+After a search (`dfab`, `dtab`) there is no such key, because it can be a label there. Use Enter for the closest match.
 
 ---
 
@@ -237,13 +240,30 @@ zf]]   create fold from cursor to labeled function
 6. Cursor moves to target
 7. Operator applies from original cursor to new position
 
+`Esc`, or a key that is not a label, cancels the operator too. Nothing changes.
+
+### What the Operator Covers
+
+The same as in Vim:
+
+| Motion | The operator covers |
+|--------|---------------------|
+| `w`, `b`, `s`, `S`, `]]`, `]d`, `]g` and other jumps | Up to the target, without its first character |
+| `t`, `T` | Up to the match |
+| `f`, `e`, `ge` | The match, or the last character of the word, as well |
+| `j`, `k` | Whole lines |
+| Text objects | The object you pick |
+
+Closed folds are taken whole. A count skips the labels: `>3j`, `gU2w`.
+
 ### Which Motions Support It
 
 All **jump-only** motions register in `"o"` mode:
 
 - `w`, `b`, `e`, `ge` (words)
 - `j`, `k` (lines)
-- `s`, `S`, `f`, `F`, `t`, `T` (search)
+- `s`, `S`, `f`, `F`, `t`, `T`, `;`, `,` (search)
+- `]w`, `[w` (subwords)
 - `]]`, `[[`, `]c`, `[c`, `]b`, `[b` (treesitter navigation)
 - `]d`, `[d`, `]e`, `[e` (diagnostics)
 - `]g`, `[g` (git)
@@ -298,10 +318,12 @@ Search, navigation, and diagnostic motions show labels across **all visible wind
 1. Motion triggers with `multi_window = true`
 2. Collector runs for each visible (non-floating) window
 3. Each target gets `metadata.winid` and `metadata.bufnr`
-4. Current window's targets get label priority (closer = shorter labels)
+4. Current window's targets get label priority (closer = shorter labels). When two windows show the same text, it has one label
 5. Selecting a target in another window:
    - Switches to that window
    - Moves cursor to target position
+
+![Labels in every window](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/windows.svg)
 
 ### Which Motions Use It
 
@@ -363,6 +385,8 @@ After any `f`, `F`, `t`, or `T`:
 - `;` - repeat same direction, show labels
 - `,` - repeat reversed direction, show labels
 
+They work in normal and visual mode and after an operator (`d;`), with a count (`3;`), and `.` repeats them.
+
 Unlike native vim, these show **labels** for selection rather than jumping to the next match. You choose which match to go to.
 
 Works across windows when multi-window is enabled.
@@ -379,7 +403,9 @@ SmartMotion enhances vim's built-in `/` and `?` search.
 2. Matches highlight incrementally
 3. Labels appear on matches as you type
 4. Press Enter. Cmdline closes, labels remain
-5. Press a label to jump
+5. Press a label to jump, or any other key. A key that is no label does what it always does
+
+`n` and `N` are Vim's own and show no labels.
 
 ### Toggle
 
@@ -394,7 +420,8 @@ native_search = false  -- disabled
 
 ### Not Available In
 
-- Operator-pending mode (operators need native search behavior)
+- Operator-pending and visual mode, where the search has to stay Vim's own
+- Searches that are more than plain text, like `/\v(foo|bar)`
 
 ---
 
@@ -460,9 +487,11 @@ Press `*` to pick more pieces, and Enter when you have them. Visual mode can onl
 5. Pick the second argument
 6. Text swaps between them
 
+![saa swaps two arguments](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/swap-arguments.svg)
+
 ### Implementation Detail
 
-The later position is replaced first to avoid offset corruption.
+The later position is replaced first to avoid offset corruption. After the first pick, arguments inside it get no label, because those cannot trade places with it.
 
 ---
 
@@ -485,7 +514,7 @@ Targets are processed bottom-to-top to maintain position stability.
 
 ### For Yank (`gmy`)
 
-Selected text is joined with newlines and placed in the `"` register.
+Selected text is joined with newlines and placed in the register, `"` or the one you typed. `gmd` does the same with what it deletes.
 
 ### Two-Character Labels
 
@@ -505,6 +534,8 @@ Double-char labels work. Press first char, then second to toggle.
 4. Press any other key to go on in visual mode with that key. Enter only selects, ESC cancels
 
 The other keys of [Target Expansion](#target-expansion) work too. `;` is also available after `gs`, `ys` and `gza`, so `ysiw;)` wraps the syntax around the word you are on. It needs a treesitter parser for the language, and works in code inside other code, like a script in HTML.
+
+![A picked word grows to the syntax around it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/grow.svg)
 
 ---
 
@@ -598,6 +629,8 @@ Each textobject registers once, and says in `when` what differs for inside, arou
 ```
 
 When you type `di(`, the system resolves `(` in the textobject registry, and applies its `inside` case. The pipeline then collects all `()` pairs, extracts the content between delimiters, labels them, and the `d` operator deletes your selection.
+
+With a count, `d2i(` takes the pair one level further out than the one you are in, without labels.
 
 Treesitter textobjects (`f`, `c`, `a`) and pair textobjects (`(`, `[`, `{`, `<`, `"`, `'`, `` ` ``) share the same registry. Both kinds work with `i`/`a` prefixes, with any vim operator, and in visual mode.
 
@@ -814,6 +847,8 @@ For the target at the cursor you can leave out its label: `ysiw+)` is this word 
 
 ### Several Pieces
 
+![Quotes around three words with one command](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/several-words.svg)
+
 - Each piece has its own size: `ysiw` + label + `+` + `*` + label + `)` wraps two words together and a third one on its own
 - The label of a piece you have already picked, or one inside it, drops that piece
 - Pieces that touch become one
@@ -841,6 +876,8 @@ See **[Configuration: Expansion Keys](Configuration.md#expansion-keys)** for rem
 ## Key Help
 
 When you stop in the middle of a command, SmartMotion lists the keys that can come next:
+
+![di shows the text objects](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/next-keys.svg)
 
 - After an operator (`d`, `ys`, ...): `i`, `a` and the motions
 - After `i` or `a`, and after `ds` or `cs`: the text objects
@@ -982,7 +1019,7 @@ All three actions:
 | `y` | Yank   | Text yanked from target into register |
 | `c` | Change | Navigates to target, deletes text, enters insert mode |
 
-Actions work **remotely**: `d` and `y` operate on the target's buffer without leaving your current position. The buffer is loaded silently if needed. They use the recorded position and do not check whether the text there has changed since.
+Actions work **remotely**: `d` and `y` operate on the target's buffer without leaving your current position. The buffer is loaded silently if needed. Before `d`, `y` or `c` act, the text is checked: when it has moved, it is looked for near its old place (its own line first, then the nearest line with that text), and when it is nowhere, nothing happens and you are told so.
 
 ### What Each Entry Shows
 
@@ -999,7 +1036,7 @@ Actions work **remotely**: `d` and `y` operate on the target's buffer without le
 History and pins are saved to disk automatically and restored when you reopen Neovim.
 
 - **Storage location:** `~/.local/share/nvim/smart-motion/history/`
-- **Per-project:** Each git repo (or working directory) gets its own history file
+- **Per-project:** Each git repo (or working directory) gets its own history file. After a `:cd` to another project, entries and pins still go to the file of the project they were made in
 - **Saved on exit:** `VimLeavePre` autocmd writes history to disk
 - **Loaded on startup:** `setup()` loads previous session's history
 - **Visit counts persist**: frecency scoring works across sessions
@@ -1015,9 +1052,11 @@ Using the same motion key twice in a row also keeps only the latest entry.
 Multiple Neovim sessions in the same project merge their history and pins on save. If session A saved entries and session B exits later, B's save merges both. No entries are lost.
 
 - **Entries:** current session takes priority at the same location; `visit_count` takes the max from both
-- **Pins:** in-memory pins take priority; disk-only pins are appended; deduped by location
+- **Pins:** a session changes only the pins that it set or removed. A pin that was unpinned or replaced stays gone, and pins made in another session stay. A session that changed a pin writes its own order first. Deduped by location
 
 The merged result is trimmed to `history_max_size` for entries and 9 for pins.
+
+Global pins are shared by all sessions. A session changes only the letters that it set or removed, so pins made in another session stay.
 
 ### Stale Entry Pruning
 

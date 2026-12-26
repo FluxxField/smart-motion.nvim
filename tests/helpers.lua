@@ -100,6 +100,7 @@ io.stdout:write("RESULT" .. vim.json.encode({
 	lines = vim.api.nvim_buf_get_lines(0, 0, -1, false),
 	cursor = vim.api.nvim_win_get_cursor(0),
 	register = vim.fn.getreg('"'),
+	messages = vim.fn.execute("messages"),
 }))
 ]]
 
@@ -114,14 +115,16 @@ local function start_child(code, input)
 
 	local child = vim.system({ vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "-l", script }, {
 		env = { SMART_MOTION_PRESS = vim.json.encode(input) },
+		-- A motion that still waits for a key would never end
+		timeout = 15000,
 	})
 
 	return function()
 		local done = child:wait()
 		vim.fn.delete(script)
 
-		local result = done.stdout:match("RESULT(.*)$")
-		assert(result, "child Neovim did not finish: " .. done.stdout .. done.stderr)
+		local result = (done.stdout or ""):match("RESULT(.*)$")
+		assert(result, "child Neovim did not finish: " .. (done.stdout or "") .. (done.stderr or ""))
 		return vim.json.decode(result)
 	end
 end

@@ -48,6 +48,8 @@ Every motion flows through this pipeline:
 Collector → Extractor → Modifier → Filter → Visualizer → Selection → Action
 ```
 
+![dw, one part at a time](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/parts.svg)
+
 Each stage is optional (except collector, extractor, visualizer, action). Each stage is a module you can swap.
 
 ### Collectors
@@ -171,6 +173,14 @@ sm.merge_actions({ "jump", "delete", "center" })  -- jump, delete, then center
 sm.merge_actions({ "yank", "restore" })           -- yank, and leave the cursor where it was
 ```
 
+### Combining Filters
+
+Filters combine the same way. A target has to pass all of them:
+
+```lua
+sm.filters.register("line_and_after", sm.merge_filters({ "filter_cursor_line_only", "filter_words_after_cursor" }))
+```
+
 ---
 
 ## Example: Jump to Functions
@@ -197,6 +207,24 @@ require("smart-motion").motions.register("<leader>f", {
 ```
 
 The `treesitter` collector uses `ts_node_types` to find matching syntax nodes. Since treesitter already yields full targets, we use `pass_through` extractor.
+
+### Show Targets in a Picker
+
+Leave out the filter and use the `picker` visualizer, and you can search through all of them, also what is not on screen:
+
+```lua
+require("smart-motion").motions.register("<leader>F", {
+  collector = "treesitter",
+  extractor = "pass_through",
+  visualizer = "picker",
+  action = "jump_centered",
+  map = true,
+  modes = { "n", "x" },
+  options = { ts_node_types = { "function_declaration", "function_item", "method_definition" } },
+})
+```
+
+The action runs on the target you pick. With `composable = true` and a key of its own, the motion works after `d`, `y` and `c` too. Neovim's own operators, like `gU`, cannot wait for a picker, so leave out mode `"o"`.
 
 ---
 
@@ -530,10 +558,12 @@ end
 return M
 ```
 
+If your action changes text, add `M.changes_text = true`. When it is [merged](#combining-actions) with others and the buffer cannot be changed, you then get Vim's own error before any of them runs, so the cursor stays where it is.
+
 Register it:
 
 ```lua
-require("smart-motion.core.registries"):get().actions.register("notify_target", M)
+require("smart-motion").actions.register("notify_target", M)
 ```
 
 Use it:

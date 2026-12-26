@@ -28,15 +28,6 @@ local MODULES = { "collector", "extractor", "modifier", "filter", "visualizer", 
 local FROM_MOTION = { "collector", "extractor", "filter", "visualizer", "selection", "range" }
 local FROM_TEXTOBJECT = { "collector", "extractor", "modifier", "filter", "visualizer", "selection", "range" }
 
----@class SmartMotionInput What the user typed, before any rule is looked up
----@field motion SmartMotionMotionEntry
----@field motion_key string
----@field borrowed? table What key_resolver found after an operator
----@field count? integer
----@field multi_select_budget? number
----@field search_text? string
----@field changes? table Rules the user changed while picking a target
-
 --- Put the parts of `from` in the motion.
 ---@param motion SmartMotionMotionEntry
 ---@param from? table A motion, a textobject, or one of their cases
@@ -94,7 +85,7 @@ local function borrow(ctx, motion, borrowed)
 end
 
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param input SmartMotionInput
 ---@return SmartMotionMotionState
 function M.run(ctx, cfg, input)
@@ -106,10 +97,13 @@ function M.run(ctx, cfg, input)
 		vim.list_extend(layers, borrow(ctx, motion, input.borrowed))
 	end
 
-	-- After an operator the count belongs to the motion: d3w counts words
+	-- After an operator the count belongs to the motion: d3w counts words, and d2i( pairs
+	---@type (SmartMotionMotionEntry|SmartMotionTextobjectEntry|false)?, string[]
 	local counted, counted_parts = motion, form.PARTS
-	if motion.infer then
-		local borrowed = input.borrowed or {}
+	local borrowed = input.borrowed or {}
+	if borrowed.textobject then
+		counted, counted_parts = borrowed.textobject, FROM_TEXTOBJECT
+	elseif motion.infer then
 		counted, counted_parts = not borrowed.textobject_key and borrowed.composable, FROM_MOTION
 	end
 	local case
@@ -125,6 +119,7 @@ function M.run(ctx, cfg, input)
 	local names = vim.tbl_filter(function(key)
 		return key ~= "extractor" or motion.extractor or not motion.infer
 	end, MODULES)
+	---@diagnostic disable-next-line: missing-fields
 	local modules = module_loader.get_modules(ctx, cfg, { motion = motion }, names)
 
 	local rules = state.default_rules()

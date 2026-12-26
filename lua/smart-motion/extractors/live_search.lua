@@ -4,7 +4,7 @@ local search_input = require("smart-motion.extractors.search_input")
 
 local TARGET_TYPES = consts.TARGET_TYPES
 
----@type SmartMotionExtractorModuleEntry
+---@class SmartMotion.extractors.LiveSearch: SmartMotionStepModule
 local M = {}
 
 M.on_key = search_input

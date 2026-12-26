@@ -2,7 +2,7 @@
 --- with `=` or `:` in it has its key before that and its value after it.
 local line_window = require("smart-motion.utils.line_window")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.KeyValues: SmartMotionCollectorModuleEntry
 local M = {}
 
 local SEPARATORS = {}
@@ -51,7 +51,7 @@ local function read_node(node)
 			has_keyword = true
 		end
 	end
-	if not value_start then
+	if not value_start or not value_end then
 		return nil
 	end
 
@@ -122,15 +122,17 @@ local function find(bufnr, first, last)
 	return found
 end
 
---- What to select: `key_value_part` is "key" or "value".
+--- What to select: `key_value_part` is "key" or "value", without it the whole pair.
 ---@param bufnr integer
 ---@param pair SmartMotionKeyValue
 ---@param motion_state SmartMotionMotionState
 ---@return integer, integer, integer, integer
 local function range_of(bufnr, pair, motion_state)
-	local start_row, start_col, end_row, end_col = unpack(pair[motion_state.key_value_part])
+	local part = motion_state.key_value_part
+	local from, to = pair[part] or pair.key, pair[part] or pair.value
+	local start_row, start_col, end_row, end_col = from[1], from[2], to[3], to[4]
 	if motion_state.object_scope == "around" then
-		if motion_state.key_value_part == "key" then
+		if part == "key" then
 			-- With the separator
 			end_row, end_col = pair.value[1], pair.value[2]
 		else

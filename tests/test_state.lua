@@ -105,6 +105,19 @@ T["finalize"]["calculates double labels when targets exceed keys"] = function()
 	expect.equality(ms.single_label_count + ms.sacrificed_keys_count, ms.total_keys)
 end
 
+T["finalize"]["every target gets a label while there are enough pairs of keys"] = function()
+	local state = require("smart-motion.core.state")
+	for keys = 2, 26 do
+		for targets = 1, keys * keys do
+			local singles, doubles, sacrificed = state.count_labels(targets, keys)
+			expect.equality(singles + doubles, targets)
+			expect.equality(singles + sacrificed == keys or sacrificed == 0, true)
+			expect.equality(doubles <= sacrificed * sacrificed, true)
+		end
+	end
+	expect.equality({ state.count_labels(100, 3) }, { 0, 100, 3 })
+end
+
 T["finalize"]["exactly total_keys targets uses all singles"] = function()
 	local state = require("smart-motion.core.state")
 	local ms = state.create_motion_state()

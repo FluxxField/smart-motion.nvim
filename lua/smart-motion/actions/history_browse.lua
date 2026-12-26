@@ -2,8 +2,23 @@
 --- Triggered by `g.`: browse all history entries, pick one to jump back to.
 --- Uses nui.nvim for proper split layout if available, falls back to simple popup.
 local consts = require("smart-motion.consts")
+local edit = require("smart-motion.utils.edit")
 
 local M = {}
+
+---@param bufnr integer
+---@param group string
+---@param row integer
+---@param from integer
+---@param to? integer Without it, the rest of the line
+local function highlight(bufnr, group, row, from, to)
+	vim.api.nvim_buf_set_extmark(bufnr, consts.ns_id, row, from, {
+		end_row = to and row or row + 1,
+		end_col = to or 0,
+		hl_group = group,
+		strict = false,
+	})
+end
 
 -- Reserved keys that can't be used as labels
 M._reserved_keys = { j = true, k = true, d = true, y = true, c = true }
@@ -146,18 +161,17 @@ function M._execute_action(action_mode, entry)
 		return
 	end
 
-	local line_count = vim.api.nvim_buf_line_count(bufnr)
-	local start_row = target.start_pos.row
-	local start_col = target.start_pos.col
-	local end_row = target.end_pos and target.end_pos.row or start_row
-	local end_col = target.end_pos and target.end_pos.col or start_col
-
-	if start_row >= line_count then
-		vim.notify("History target out of bounds", vim.log.levels.WARN)
+	local range = require("smart-motion.core.history").locate(bufnr, entry)
+	if not range then
+		vim.notify("SmartMotion: this text is not there any more", vim.log.levels.WARN)
 		return
 	end
-	if end_row >= line_count then
-		end_row = line_count - 1
+
+	local start_row, start_col = range.start_pos.row, range.start_pos.col
+	local end_row, end_col = range.end_pos.row, range.end_pos.col
+
+	if action_mode ~= "yank" and not edit.is_allowed(bufnr) then
+		return
 	end
 
 	if action_mode == "yank" then
@@ -181,19 +195,19 @@ function M._execute_action(action_mode, entry)
 		end
 		vim.notify("Deleted from history", vim.log.levels.INFO)
 	elseif action_mode == "change" then
-		M._navigate(entry)
+		local found = vim.tbl_extend("force", target, range, { metadata = { bufnr = bufnr } })
+		M._navigate(vim.tbl_extend("force", entry, { target = found }))
 		if target.type == "lines" then
 			local lines = vim.api.nvim_buf_get_lines(0, start_row, end_row + 1, false)
 			vim.fn.setreg('"', table.concat(lines, "\n"), "l")
 			vim.api.nvim_buf_set_lines(0, start_row, end_row + 1, false, { "" })
-			vim.api.nvim_win_set_cursor(0, { start_row + 1, 0 })
+			start_col = 0
 		else
 			local text = vim.api.nvim_buf_get_text(0, start_row, start_col, end_row, end_col, {})
 			vim.fn.setreg('"', table.concat(text, "\n"), "c")
 			vim.api.nvim_buf_set_text(0, start_row, start_col, end_row, end_col, { "" })
-			vim.api.nvim_win_set_cursor(0, { start_row + 1, start_col })
 		end
-		vim.cmd("startinsert")
+		edit.start_insert(0, { row = start_row, col = start_col })
 	end
 end
 
@@ -536,11 +550,11 @@ function M.run()
 
 		-- Highlight the title
 		vim.api.nvim_buf_clear_namespace(header_popup.bufnr, consts.ns_id, 0, -1)
-		vim.api.nvim_buf_add_highlight(header_popup.bufnr, consts.ns_id, "Title", 0, 0, 17) -- "  Motion History"
+		highlight(header_popup.bufnr, "Title", 0, 0, 17) -- "  Motion History"
 		if mode == "search" then
-			vim.api.nvim_buf_add_highlight(header_popup.bufnr, consts.ns_id, "Search", 0, 22, -1)
+			highlight(header_popup.bufnr, "Search", 0, 22)
 		elseif mode == "action" then
-			vim.api.nvim_buf_add_highlight(header_popup.bufnr, consts.ns_id, "WarningMsg", 0, 17, -1)
+			highlight(header_popup.bufnr, "WarningMsg", 0, 17)
 		end
 	end
 
@@ -571,7 +585,7 @@ function M.run()
 		-- Highlight target line
 		vim.api.nvim_buf_clear_namespace(preview_popup.bufnr, consts.ns_id, 0, -1)
 		if highlight_line >= 0 and highlight_line < #lines then
-			vim.api.nvim_buf_add_highlight(preview_popup.bufnr, consts.ns_id, "Visual", highlight_line, 0, -1)
+			highlight(preview_popup.bufnr, "Visual", highlight_line, 0)
 		end
 	end
 
@@ -609,7 +623,7 @@ function M.run()
 			if not is_separator then
 				item_idx = item_idx + 1
 				-- Label highlight (first 3 chars after space)
-				vim.api.nvim_buf_add_highlight(list_popup.bufnr, consts.ns_id, "SmartMotionHint", i - 1, 1, 3)
+				highlight(list_popup.bufnr, "SmartMotionHint", i - 1, 1, 3)
 			end
 		end
 
@@ -664,9 +678,10 @@ function M.run()
 	end
 
 	-- Input loop
+	local input = require("smart-motion.core.input")
 	while true do
 		vim.cmd("redraw")
-		local char = require("smart-motion.core.input").read()
+		local char = input.read()
 		if not char then
 			cleanup()
 			return
@@ -719,13 +734,15 @@ function M.run()
 			action_key = char
 			refresh()
 
-		elseif (char == "\b" or char == "\127") and mode == "search" then
-			if #search_text > 0 then
-				search_text = search_text:sub(1, -2)
-				refresh()
-			end
+		elseif mode == "search" and (char == "\127" or input.is_backspace(char)) then
+			search_text = vim.fn.strcharpart(search_text, 0, vim.fn.strchars(search_text) - 1)
+			refresh()
 
-		elseif mode == "search" and char:match("^[%w%s%p]$") then
+		-- A byte from 0xC0 starts a character of several bytes, special keys start with 0x80
+		elseif
+			mode == "search"
+			and (char:match("^[%w%s%p]$") or char:byte() >= 0xC0 and vim.fn.strchars(char) == 1)
+		then
 			search_text = search_text .. char
 			refresh()
 

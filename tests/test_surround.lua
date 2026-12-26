@@ -124,6 +124,31 @@ T["functions"]["work without the treesitter preset"] = function()
 	})
 end
 
+T["functions"]["have names that are not ASCII"] = function()
+	check({
+		{ "dsff", "naïve(x)", { 1, 0 }, "x" },
+		{ "dsff", "a = données.lire(x)", { 1, 4 }, "a = x" },
+		{ "dsff", "→f(x)", { 1, 3 }, "→x" },
+	})
+end
+
+T["functions"]["skip brackets in strings"] = function()
+	check({
+		{ "dsff", 'print(")")', { 1, 0 }, '")"' },
+		{ "dsff", "f('(', a)", { 1, 0 }, "'(', a" },
+		{ "dsff", 'f("\\")", a)', { 1, 0 }, '"\\")", a' },
+		{ "dsff", 'x = "see f(y)"', { 1, 9 }, 'x = "see y"' },
+		{ "dsff", { "-- don't", "f(a,", "  ')')" }, { 2, 0 }, { "-- don't", "a,", "  ')'" } },
+	})
+end
+
+T["quotes"] = function()
+	check({
+		{ 'di""', [[x = "a\\" y "b"]], { 1, 5 }, [[x = "" y "b"]] },
+		{ 'di""', [[x = "a\"b" y]], { 1, 5 }, [[x = "" y]] },
+	})
+end
+
 T["functions"]["leave if and af to the treesitter preset"] = function()
 	-- Vim has no `if`, so nothing happens
 	check({ { "dif", NESTED, IN_C, NESTED } })

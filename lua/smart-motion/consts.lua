@@ -1,9 +1,10 @@
---- @alias Direction "after_cursor" | "before_cursor" | "both"
---- @alias HintPosition "start" | "end"
---- @alias TargetType "words" | "lines" | "search" | "treesitter"
---- @alias SelectionMode "first" | "second"
---- @alias SearchExitType "early_exit" | "direct_hint" | "auto_select" | "continue_to_selection"
+--- @alias SmartMotionDirection "after_cursor" | "before_cursor" | "both"
+--- @alias SmartMotionHintPosition "start" | "end"
+--- @alias SmartMotionTargetType "words" | "lines" | "search" | "treesitter" | "pairs" | "history"
+--- @alias SmartMotionSelectionMode "first" | "second"
+--- @alias SmartMotionSearchExitType "early_exit" | "direct_hint" | "auto_select" | "continue_to_selection" | "continue_to_multi_selection" | "pipeline_exit"
 
+---@class SmartMotionConsts
 local M = {}
 
 M.ns_id = vim.api.nvim_create_namespace("smart_motion")
@@ -15,20 +16,17 @@ M.highlights = {
 	DimmedChar = "SmartMotionDimmedChar",
 }
 
----@type table<string, Direction>
 M.DIRECTION = {
 	AFTER_CURSOR = "after_cursor",
 	BEFORE_CURSOR = "before_cursor",
 	BOTH = "both",
 }
 
----@type table<string, HintPosition>
 M.HINT_POSITION = {
 	START = "start",
 	END = "end",
 }
 
----@type table<string, TargetType>
 M.TARGET_TYPES = {
 	WORDS = "words",
 	LINES = "lines",
@@ -37,7 +35,7 @@ M.TARGET_TYPES = {
 	PAIRS = "pairs",
 }
 
----@type table<string, TargetType>
+---@type table<string, SmartMotionTargetType>
 M.TARGET_TYPES_BY_KEY = {
 	w = "words",
 	l = "lines",
@@ -56,13 +54,11 @@ M.SUBWORD_PATTERN = table.concat({
 	[=[\%(\k\&[^-_[:upper:][:lower:][:digit:]]\)\+]=],
 }, [[\|]])
 
----@type table<string, SelectionMode>
 M.SELECTION_MODE = {
 	FIRST = "first",
 	SECOND = "second",
 }
 
----@type table<string, SearchExitType>
 M.EXIT_TYPE = {
 	EARLY_EXIT = "early_exit",
 	DIRECT_HINT = "direct_hint",

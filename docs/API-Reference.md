@@ -182,8 +182,18 @@ Returns `true` if a textobject is registered for `key`.
 | `visualizer` | string | No | Visualizer module name |
 | `metadata` | table | No | `label` and `description` |
 | `options` | table | No | The rules of the textobject |
-| `when` | table | No | What differs for `inside` (`i`), `around` (`a`), `surround` (`ds`, `cs`) and `filetype` |
+| `when` | table | No | What differs for `inside` (`i`), `around` (`a`), `surround` (`ds`, `cs`), `count` and `filetype` |
 | `default` | string | No | Which case to use for one that `when` does not have (`"inside"` or `"around"`) |
+
+### Counts
+
+`count` says what `d2i(` does. The built-in pairs, tags, functions and classes take the one that is that many levels out, without labels:
+
+```lua
+when = {
+    count = { selection = "select_enclosing" },
+}
+```
 
 ### Different Parts for One Case
 
@@ -209,13 +219,13 @@ f = {
 
 ```lua
 -- Register a custom pair textobject.
--- Needs the surround or treesitter preset for the i/a keys, and the delete and change presets for ds( and cs(.
+-- Registering it maps i and a. ds( and cs( also need the delete and change presets.
 require("smart-motion").textobjects.register("(", {
   collector = "pairs",
   extractor = "pairs",
   visualizer = "hint_start",
   metadata = { label = "Parentheses" },
-  options = { pair_chars = { { "(", ")" } }, is_textobject = true },
+  options = { pair_chars = { { "(", ")" } } },
   when = {
     inside   = { options = { pair_scope = "inside" } },
     around   = { options = { pair_scope = "around" } },
@@ -309,7 +319,8 @@ require("smart-motion").textobjects.register("(", {
 | `hint_before` | Label inserted before target (beacon style) |
 | `pass_through` | Shows nothing. For motions that need no labels |
 | `quickfix` | Sends the targets to the quickfix list |
-| `telescope` | Shows the targets in Telescope |
+| `picker` | Shows the targets in a picker, and runs the action on the one you pick |
+| `telescope` | The same, with Telescope if it is installed |
 
 ### Actions
 
@@ -497,7 +508,7 @@ The first two are set via preset overrides as `keys` / `exclude_keys` (automatic
 | Field | Type | Description |
 |-------|------|-------------|
 | `object_scope` | string | `"inside"` or `"around"`, for the `indents`, `key_values` and `buffer` collectors |
-| `key_value_part` | string | `"key"` or `"value"`: what the `key_values` collector selects |
+| `key_value_part` | string | `"key"` or `"value"`: what the `key_values` collector selects, without it the whole pair |
 | `word_separator` | string | Vim regex. The `words` extractor adds it to a word when it stands between two of them, like `_` |
 | `word_pattern` | string | Custom word regex (default: `\k\+\|\%(\k\@!\S\)\+` — keyword sequences or punctuation sequences, matching native vim `w`) |
 

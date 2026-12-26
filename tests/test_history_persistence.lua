@@ -851,4 +851,275 @@ T["autocmds"]["creates VimLeavePre autocmd"] = function()
 	expect.equality(#autocmds >= 1, true)
 end
 
+-- =============================================================================
+-- Projects and sessions
+-- =============================================================================
+
+--- A file in a new folder, which is not a git repository and so is a project of its own
+local function new_project()
+	local dir = vim.fn.tempname()
+	vim.fn.mkdir(dir, "p")
+	local file = dir .. "/file.txt"
+	vim.fn.writefile({ "alpha beta" }, file)
+	return vim.fn.resolve(dir), vim.fn.resolve(file)
+end
+
+local function texts(list)
+	return vim.tbl_map(function(item)
+		return item.target.text
+	end, list)
+end
+
+--- What a new session in the folder loads
+local function load_in(dir)
+	vim.cmd("cd " .. vim.fn.fnameescape(dir))
+	package.loaded["smart-motion.core.history"] = nil
+	local history = require("smart-motion.core.history")
+	history._load()
+	return history
+end
+
+T["projects"] = MiniTest.new_set()
+
+T["projects"]["pins and entries are saved to the project they were made in"] = function()
+	local cwd = vim.fn.getcwd()
+	local dir_a, file_a = new_project()
+	local dir_b, file_b = new_project()
+
+	local history = load_in(dir_a)
+	vim.cmd("edit " .. vim.fn.fnameescape(file_a))
+	history.toggle_pin()
+	history.add({
+		motion = { trigger_key = "w" },
+		filepath = file_a,
+		target = { text = "in_a", start_pos = { row = 0, col = 0 } },
+		metadata = { time_stamp = os.time() },
+	})
+
+	vim.cmd("cd " .. vim.fn.fnameescape(dir_b))
+	vim.cmd("edit " .. vim.fn.fnameescape(file_b))
+	helpers.set_cursor(1, 6)
+	history.set_pin_at(2)
+	history.add({
+		motion = { trigger_key = "w" },
+		filepath = file_b,
+		target = { text = "in_b", start_pos = { row = 0, col = 6 } },
+		metadata = { time_stamp = os.time() },
+	})
+	history._save()
+
+	local a = load_in(dir_a)
+	expect.equality(texts(a.pins), { "alpha" })
+	expect.equality(texts(a.entries), { "in_a" })
+
+	local b = load_in(dir_b)
+	expect.equality(texts(b.pins), { "beta" })
+	expect.equality(texts(b.entries), { "in_b" })
+
+	-- What was loaded stays with its project too
+	vim.cmd("cd " .. vim.fn.fnameescape(dir_a))
+	b._save()
+	expect.equality(texts(load_in(dir_a).pins), { "alpha" })
+	expect.equality(texts(load_in(dir_b).pins), { "beta" })
+
+	vim.cmd("cd " .. vim.fn.fnameescape(cwd))
+end
+
+--- A project with "alpha" and "beta" on its only line, saved with the pins of the given columns
+local function pinned_project(...)
+	local dir, file = new_project()
+	local history = load_in(dir)
+	vim.cmd("edit " .. vim.fn.fnameescape(file))
+	for _, col in ipairs({ ... }) do
+		helpers.set_cursor(1, col)
+		history.toggle_pin()
+	end
+	history._save()
+	return dir, file
+end
+
+local function saved_pins(dir)
+	return texts(load_in(dir).pins)
+end
+
+T["projects"]["an unpinned or replaced pin stays gone"] = function()
+	local cwd = vim.fn.getcwd()
+
+	local dir = pinned_project(0)
+	local history = load_in(dir)
+	history.toggle_pin()
+	history._save()
+	expect.equality(saved_pins(dir), {})
+
+	dir = pinned_project(0)
+	history = load_in(dir)
+	helpers.set_cursor(1, 6)
+	history.set_pin_at(1)
+	history._save()
+	expect.equality(saved_pins(dir), { "beta" })
+
+	-- The only change of its project, with nothing else to save there
+	dir = pinned_project(0)
+	history = load_in(dir)
+	helpers.set_cursor(1, 0)
+	history.toggle_pin()
+	vim.cmd("cd " .. vim.fn.fnameescape((new_project())))
+	history._save()
+	expect.equality(saved_pins(dir), {})
+
+	vim.cmd("cd " .. vim.fn.fnameescape(cwd))
+end
+
+T["projects"]["a session changes only the pins it set or removed"] = function()
+	local cwd = vim.fn.getcwd()
+
+	-- Another session removes a pin, and this one has not touched it
+	local dir = pinned_project(0)
+	local first, second = load_in(dir), load_in(dir)
+	first.toggle_pin()
+	first._save()
+	second._save()
+	expect.equality(saved_pins(dir), {})
+
+	-- Both set a pin
+	dir = pinned_project()
+	first, second = load_in(dir), load_in(dir)
+	helpers.set_cursor(1, 0)
+	first.toggle_pin()
+	helpers.set_cursor(1, 6)
+	second.toggle_pin()
+	first._save()
+	second._save()
+	first._save()
+	expect.equality(saved_pins(dir), { "beta", "alpha" })
+
+	-- What was saved earlier can be removed elsewhere too
+	dir = pinned_project()
+	first = load_in(dir)
+	helpers.set_cursor(1, 0)
+	first.toggle_pin()
+	first._save()
+	second = load_in(dir)
+	second.toggle_pin()
+	second._save()
+	first._save()
+	expect.equality(saved_pins(dir), {})
+
+	-- The order that another session made stays
+	dir = pinned_project(0, 6)
+	first, second = load_in(dir), load_in(dir)
+	helpers.set_cursor(1, 0)
+	first.toggle_pin()
+	first.toggle_pin() -- Set again, it is the last one
+	first._save()
+	second._save()
+	expect.equality(saved_pins(dir), { "beta", "alpha" })
+
+	vim.cmd("cd " .. vim.fn.fnameescape(cwd))
+end
+
+--- Two Neovims that started with the same global pins
+local function two_sessions()
+	local sessions = {}
+	for i = 1, 2 do
+		package.loaded["smart-motion.core.history"] = nil
+		sessions[i] = require("smart-motion.core.history")
+		sessions[i]._load_global_pins()
+	end
+	return sessions[1], sessions[2]
+end
+
+local function saved_letters()
+	package.loaded["smart-motion.core.history"] = nil
+	local history = require("smart-motion.core.history")
+	history._load_global_pins()
+	local letters = vim.tbl_keys(history.global_pins)
+	table.sort(letters)
+	return letters, history.global_pins
+end
+
+local function pin_twice(history, letter)
+	local input = vim.ui.input
+	vim.ui.input = function(_, on_confirm)
+		on_confirm(letter)
+	end
+	history.toggle_global_pin()
+	vim.ui.input = input
+end
+
+T["global pins"]["sessions keep each other's pins"] = function()
+	local _, file = new_project()
+	vim.cmd("edit " .. vim.fn.fnameescape(file))
+	os.remove(require("smart-motion.core.history")._get_global_pins_filepath())
+
+	local first, second = two_sessions()
+	first.set_global_pin("A")
+	second.set_global_pin("B")
+	first.set_global_pin("C")
+
+	expect.equality(saved_letters(), { "A", "B", "C" })
+end
+
+T["global pins"]["a session changes only the pins it set or removed"] = function()
+	local _, file = new_project()
+	vim.cmd("edit " .. vim.fn.fnameescape(file))
+	local history = require("smart-motion.core.history")
+	os.remove(history._get_global_pins_filepath())
+	history.set_global_pin("X")
+	history.set_global_pin("Y")
+
+	local first, second = two_sessions()
+	pin_twice(first, "X") -- Removes it
+	helpers.set_cursor(1, 6)
+	second.set_global_pin("Y")
+	first.set_global_pin("A")
+
+	local letters, pins = saved_letters()
+	expect.equality(letters, { "A", "Y" })
+	expect.equality(pins.Y.target.text, "beta")
+end
+
+T["global pins"]["a pin in a file that is not written yet stays saved"] = function()
+	local root, file = new_project()
+	local history = require("smart-motion.core.history")
+	os.remove(history._get_global_pins_filepath())
+	vim.cmd("edit " .. vim.fn.fnameescape(root .. "/unwritten.txt"))
+	vim.api.nvim_buf_set_lines(0, 0, -1, false, { "draft" })
+	history.set_global_pin("A")
+
+	vim.cmd("write")
+	vim.cmd("edit " .. vim.fn.fnameescape(file))
+	os.remove(root .. "/unwritten.txt")
+	history.set_global_pin("B") -- While the file of A is gone
+	vim.fn.writefile({ "draft" }, root .. "/unwritten.txt")
+
+	expect.equality(saved_letters(), { "A", "B" })
+end
+
+-- =============================================================================
+-- A second setup, like after a change to the settings
+-- =============================================================================
+
+T["a second setup keeps what happened since the first"] = function()
+	local result = helpers.run_child(
+		[[
+			local input = vim.json.decode(vim.env.SMART_MOTION_PRESS)
+			vim.opt.runtimepath:prepend(input.root)
+			vim.env.XDG_DATA_HOME = vim.fn.tempname()
+			vim.cmd.edit(vim.fn.tempname() .. ".txt")
+			vim.api.nvim_buf_set_lines(0, 0, -1, false, { "one two" })
+			vim.cmd("silent write")
+
+			require("smart-motion").setup({ presets = { words = true } })
+			vim.api.nvim_feedkeys("wf", "tx", false)
+			local history = require("smart-motion.core.history")
+			local before = #history.entries
+			require("smart-motion").setup({ presets = { words = true } })
+			io.stdout:write("RESULT" .. vim.json.encode({ before = before, after = #history.entries }))
+		]],
+		{}
+	)
+	expect.equality(result, { before = 1, after = 1 })
+end
+
 return T

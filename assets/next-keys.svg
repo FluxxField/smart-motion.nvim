@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 322" width="650" height="322">
+<style>
+text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre }
+.say { font: 15px system-ui, -apple-system, "Segoe UI", sans-serif }
+.frame { opacity: 0; animation: 7.5s step-end infinite }
+@keyframes show1 { 0% { opacity: 1 } 34.667%, 100% { opacity: 0 } }
+@keyframes show2 { 0% { opacity: 1 } 9.333%, 100% { opacity: 0 } }
+@keyframes show3 { 0% { opacity: 1 } 9.333%, 100% { opacity: 0 } }
+@keyframes show4 { 0% { opacity: 1 } 46.667%, 100% { opacity: 0 } }
+</style>
+<rect width="100%" height="100%" rx="10" fill="#30363d"/>
+<path d="M0 270 H650" stroke="#484f58"/>
+<g class="frame" style="animation-name:show1;animation-delay:0.0s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#ff7b72">ocal</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#ff7b72">function</text>
+<text x="162.0" y="34.1" textLength="48.0" fill="#d2a8ff">total</text>
+<text x="210.0" y="34.1" textLength="115.2" fill="#e6edf3">(items, tax)</text>
+<text x="37.2" y="56.1" textLength="48.0" fill="#ff7b72">local</text>
+<text x="94.8" y="56.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="133.2" y="56.1" textLength="9.6" fill="#ff7b72">=</text>
+<text x="152.4" y="56.1" textLength="9.6" fill="#79c0ff">0</text>
+<text x="37.2" y="78.1" textLength="28.8" fill="#ff7b72">for</text>
+<text x="75.6" y="78.1" textLength="67.2" fill="#e6edf3">_, item</text>
+<text x="152.4" y="78.1" textLength="19.2" fill="#ff7b72">in</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#79c0ff">ipairs</text>
+<text x="238.8" y="78.1" textLength="67.2" fill="#e6edf3">(items)</text>
+<text x="315.6" y="78.1" textLength="19.2" fill="#ff7b72">do</text>
+<text x="56.4" y="100.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="94.8" y="100.1" textLength="9.6" fill="#ff7b72">=</text>
+<text x="114.0" y="100.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="152.4" y="100.1" textLength="9.6" fill="#ff7b72">+</text>
+<text x="171.6" y="100.1" textLength="48.0" fill="#e6edf3">item.</text>
+<text x="219.6" y="100.1" textLength="48.0" fill="#79c0ff">price</text>
+<text x="277.2" y="100.1" textLength="9.6" fill="#ff7b72">*</text>
+<text x="296.4" y="100.1" textLength="9.6" fill="#e6edf3">(</text>
+<text x="306.0" y="100.1" textLength="9.6" fill="#79c0ff">1</text>
+<text x="325.2" y="100.1" textLength="9.6" fill="#ff7b72">+</text>
+<text x="344.4" y="100.1" textLength="38.4" fill="#e6edf3">tax)</text>
+<text x="37.2" y="122.1" textLength="28.8" fill="#ff7b72">end</text>
+<text x="37.2" y="144.1" textLength="220.8" fill="#8b949e">-- never never round up</text>
+<text x="37.2" y="166.1" textLength="57.6" fill="#ff7b72">return</text>
+<text x="104.4" y="166.1" textLength="38.4" fill="#79c0ff">math</text>
+<text x="142.8" y="166.1" textLength="9.6" fill="#e6edf3">.</text>
+<text x="152.4" y="166.1" textLength="48.0" fill="#d2a8ff">floor</text>
+<text x="200.4" y="166.1" textLength="48.0" fill="#e6edf3">(sum)</text>
+<text x="18.0" y="188.1" textLength="28.8" fill="#ff7b72">end</text>
+<text class="say" x="18.0" y="299" fill="#e6edf3">You want to delete what is inside of something.</text>
+</g>
+<g class="frame" style="animation-name:show2;animation-delay:2.6s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#ff7b72">ocal</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#ff7b72">function</text>
+<text x="162.0" y="34.1" textLength="48.0" fill="#d2a8ff">total</text>
+<text x="210.0" y="34.1" textLength="115.2" fill="#e6edf3">(items, tax)</text>
+<text x="37.2" y="56.1" textLength="48.0" fill="#ff7b72">local</text>
+<text x="94.8" y="56.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="133.2" y="56.1" textLength="9.6" fill="#ff7b72">=</text>
+<text x="152.4" y="56.1" textLength="9.6" fill="#79c0ff">0</text>
+<text x="37.2" y="78.1" textLength="28.8" fill="#ff7b72">for</text>
+<text x="75.6" y="78.1" textLength="67.2" fill="#e6edf3">_, item</text>
+<text x="152.4" y="78.1" textLength="19.2" fill="#ff7b72">in</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#79c0ff">ipairs</text>
+<text x="238.8" y="78.1" textLength="67.2" fill="#e6edf3">(items)</text>
+<text x="315.6" y="78.1" textLength="19.2" fill="#ff7b72">do</text>
+<text x="56.4" y="100.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="94.8" y="100.1" textLength="9.6" fill="#ff7b72">=</text>
+<text x="114.0" y="100.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="152.4" y="100.1" textLength="9.6" fill="#ff7b72">+</text>
+<text x="171.6" y="100.1" textLength="48.0" fill="#e6edf3">item.</text>
+<text x="219.6" y="100.1" textLength="48.0" fill="#79c0ff">price</text>
+<text x="277.2" y="100.1" textLength="9.6" fill="#ff7b72">*</text>
+<text x="296.4" y="100.1" textLength="9.6" fill="#e6edf3">(</text>
+<text x="306.0" y="100.1" textLength="9.6" fill="#79c0ff">1</text>
+<text x="325.2" y="100.1" textLength="9.6" fill="#ff7b72">+</text>
+<text x="344.4" y="100.1" textLength="38.4" fill="#e6edf3">tax)</text>
+<text x="37.2" y="122.1" textLength="28.8" fill="#ff7b72">end</text>
+<text x="37.2" y="144.1" textLength="220.8" fill="#8b949e">-- never never round up</text>
+<text x="37.2" y="166.1" textLength="57.6" fill="#ff7b72">return</text>
+<text x="104.4" y="166.1" textLength="38.4" fill="#79c0ff">math</text>
+<text x="142.8" y="166.1" textLength="9.6" fill="#e6edf3">.</text>
+<text x="152.4" y="166.1" textLength="48.0" fill="#d2a8ff">floor</text>
+<text x="200.4" y="166.1" textLength="48.0" fill="#e6edf3">(sum)</text>
+<text x="18.0" y="188.1" textLength="28.8" fill="#ff7b72">end</text>
+<rect x="18" y="281" width="25.6" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="299" fill="#ff2fd0" font-weight="bold">d</text>
+</g>
+<g class="frame" style="animation-name:show3;animation-delay:3.3s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#ff7b72">ocal</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#ff7b72">function</text>
+<text x="162.0" y="34.1" textLength="48.0" fill="#d2a8ff">total</text>
+<text x="210.0" y="34.1" textLength="115.2" fill="#e6edf3">(items, tax)</text>
+<text x="37.2" y="56.1" textLength="48.0" fill="#ff7b72">local</text>
+<text x="94.8" y="56.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="133.2" y="56.1" textLength="9.6" fill="#ff7b72">=</text>
+<text x="152.4" y="56.1" textLength="9.6" fill="#79c0ff">0</text>
+<text x="37.2" y="78.1" textLength="28.8" fill="#ff7b72">for</text>
+<text x="75.6" y="78.1" textLength="67.2" fill="#e6edf3">_, item</text>
+<text x="152.4" y="78.1" textLength="19.2" fill="#ff7b72">in</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#79c0ff">ipairs</text>
+<text x="238.8" y="78.1" textLength="67.2" fill="#e6edf3">(items)</text>
+<text x="315.6" y="78.1" textLength="19.2" fill="#ff7b72">do</text>
+<text x="56.4" y="100.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="94.8" y="100.1" textLength="9.6" fill="#ff7b72">=</text>
+<text x="114.0" y="100.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="152.4" y="100.1" textLength="9.6" fill="#ff7b72">+</text>
+<text x="171.6" y="100.1" textLength="48.0" fill="#e6edf3">item.</text>
+<text x="219.6" y="100.1" textLength="48.0" fill="#79c0ff">price</text>
+<text x="277.2" y="100.1" textLength="9.6" fill="#ff7b72">*</text>
+<text x="296.4" y="100.1" textLength="9.6" fill="#e6edf3">(</text>
+<text x="306.0" y="100.1" textLength="9.6" fill="#79c0ff">1</text>
+<text x="325.2" y="100.1" textLength="9.6" fill="#ff7b72">+</text>
+<text x="344.4" y="100.1" textLength="38.4" fill="#e6edf3">tax)</text>
+<text x="37.2" y="122.1" textLength="28.8" fill="#ff7b72">end</text>
+<text x="37.2" y="144.1" textLength="220.8" fill="#8b949e">-- never never round up</text>
+<text x="37.2" y="166.1" textLength="57.6" fill="#ff7b72">return</text>
+<text x="104.4" y="166.1" textLength="38.4" fill="#79c0ff">math</text>
+<text x="142.8" y="166.1" textLength="9.6" fill="#e6edf3">.</text>
+<text x="152.4" y="166.1" textLength="48.0" fill="#d2a8ff">floor</text>
+<text x="200.4" y="166.1" textLength="48.0" fill="#e6edf3">(sum)</text>
+<text x="18.0" y="188.1" textLength="28.8" fill="#ff7b72">end</text>
+<rect x="18" y="281" width="35.2" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="299" fill="#e6edf3" font-weight="bold">d</text>
+<text x="35.6" y="299" fill="#ff2fd0" font-weight="bold">i</text>
+</g>
+<g class="frame" style="animation-name:show4;animation-delay:4.0s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#ff7b72">ocal</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#ff7b72">function</text>
+<text x="162.0" y="34.1" textLength="48.0" fill="#d2a8ff">total</text>
+<text x="210.0" y="34.1" textLength="115.2" fill="#e6edf3">(items, tax)</text>
+<text x="37.2" y="56.1" textLength="48.0" fill="#ff7b72">local</text>
+<text x="94.8" y="56.1" textLength="28.8" fill="#e6edf3">sum</text>
+<text x="133.2" y="56.1" textLength="9.6" fill="#ff7b72">=</text>
+<text x="152.4" y="56.1" textLength="9.6" fill="#79c0ff">0</text>
+<text x="37.2" y="78.1" textLength="28.8" fill="#ff7b72">for</text>
+<text x="75.6" y="78.1" textLength="67.2" fill="#e6edf3">_, item</text>
+<text x="152.4" y="78.1" textLength="19.2" fill="#ff7b72">in</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#79c0ff">ipairs</text>
+<text x="238.8" y="78.1" textLength="67.2" fill="#e6edf3">(items)</text>
+<text x="315.6" y="78.1" textLength="19.2" fill="#ff7b72">do</text>
+<text x="27.6" y="100.1" textLength="604.8" fill="#8b949e">inside ────────────────────────────────────────────────────────</text>
+<text x="27.6" y="122.1" textLength="528.0" fill="#e6edf3">" Double quotes      a Argument           i Indentation</text>
+<text x="27.6" y="144.1" textLength="451.2" fill="#e6edf3">' Single quotes      B { } Braces         k Key</text>
+<text x="27.6" y="166.1" textLength="508.8" fill="#e6edf3">( ) b Parentheses    c Class              q Any quote</text>
+<text x="27.6" y="188.1" textLength="451.2" fill="#e6edf3">&lt; &gt; Angle brackets   d Number             t Tag</text>
+<text x="27.6" y="210.1" textLength="451.2" fill="#e6edf3">[ ] Brackets         f Function           u URL</text>
+<text x="27.6" y="232.1" textLength="470.4" fill="#e6edf3">` Backticks          g File               v Value</text>
+<rect x="18" y="281" width="35.2" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="299" fill="#e6edf3" font-weight="bold">d</text>
+<text x="35.6" y="299" fill="#ff2fd0" font-weight="bold">i</text>
+<text class="say" x="65.2" y="299" fill="#e6edf3">Not sure what comes next? Wait half a second.</text>
+</g>
+</svg>

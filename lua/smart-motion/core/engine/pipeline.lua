@@ -11,7 +11,7 @@ local M = {}
 --- Creates a multi-window collector that runs the base collector for each visible window.
 --- @param collector table The collector module
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param motion_state SmartMotionMotionState
 --- @return thread A coroutine generator yielding items from all windows
 local function create_multi_window_collector(collector, ctx, cfg, motion_state)
@@ -60,8 +60,12 @@ local function run(ctx, cfg, motion_state)
 		module_loader.get_modules(ctx, cfg, motion_state, { "collector", "extractor", "modifier", "filter" })
 
 	local collector_generator
-	if motion_state.multi_window and ctx.windows and #ctx.windows > 1
-		and not (ctx.mode and ctx.mode:find("o")) then
+	if
+		motion_state.multi_window
+		and ctx.windows
+		and #ctx.windows > 1
+		and not require("smart-motion.core.operator_pending").is_waiting(ctx)
+	then
 		collector_generator = create_multi_window_collector(modules.collector, ctx, cfg, motion_state)
 	else
 		collector_generator = modules.collector.run()
@@ -84,7 +88,7 @@ end
 
 --- Runs collector, extractor, modifier and filter, and stores the targets in motion_state.
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param motion_state SmartMotionMotionState
 --- @return string? next_step When a module decided it, instead of the engine
 function M.run(ctx, cfg, motion_state)

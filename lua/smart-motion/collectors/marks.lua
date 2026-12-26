@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Marks: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Collects vim marks as targets.

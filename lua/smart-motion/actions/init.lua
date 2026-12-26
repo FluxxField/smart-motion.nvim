@@ -2,7 +2,7 @@ local run_motion = require("smart-motion.actions.run_motion")
 
 local merge = require("smart-motion.actions.utils").merge
 
----@type SmartMotionRegistry<SmartMotionActionModuleEntry>
+---@type SmartMotionActionRegistry
 local actions = require("smart-motion.core.registry")("actions")
 
 --- @type table<string, SmartMotionActionModuleEntry>
@@ -44,6 +44,7 @@ local action_entries = {
 		metadata = {
 			label = "Change Until",
 			description = "Changes from cursor up to (but not including) the target and enters insert mode",
+			motion_state = { exclude_target = true },
 		},
 	},
 	change_jump = {
@@ -109,6 +110,7 @@ local action_entries = {
 		metadata = {
 			label = "Yank Until",
 			description = "Yanks from cursor up to (but not including) the target",
+			motion_state = { exclude_target = true },
 		},
 	},
 	yank_jump = {

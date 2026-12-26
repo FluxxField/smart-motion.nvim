@@ -1,6 +1,6 @@
 local EXIT_TYPE = require("smart-motion.consts").EXIT_TYPE
 
----@type SmartMotionModifierModuleEntry
+---@class SmartMotion.visualizers.PassThrough: SmartMotionVisualizerModuleEntry
 local M = {}
 
 function M.run(ctx, cfg, motion_state)

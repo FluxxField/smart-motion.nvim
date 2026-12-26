@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 300" width="650" height="300">
+<style>
+text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre }
+.say { font: 15px system-ui, -apple-system, "Segoe UI", sans-serif }
+.frame { opacity: 0; animation: 13.9s step-end infinite }
+@keyframes show1 { 0% { opacity: 1 } 18.705%, 100% { opacity: 0 } }
+@keyframes show2 { 0% { opacity: 1 } 18.705%, 100% { opacity: 0 } }
+@keyframes show3 { 0% { opacity: 1 } 18.705%, 100% { opacity: 0 } }
+@keyframes show4 { 0% { opacity: 1 } 18.705%, 100% { opacity: 0 } }
+@keyframes show5 { 0% { opacity: 1 } 25.180%, 100% { opacity: 0 } }
+</style>
+<rect width="100%" height="100%" rx="10" fill="#30363d"/>
+<path d="M0 248 H650" stroke="#484f58"/>
+<g class="frame" style="animation-name:show1;animation-delay:0.0s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">l</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#ff7b72">ocal</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#ff7b72">function</text>
+<text x="162.0" y="34.1" textLength="38.4" fill="#d2a8ff">area</text>
+<text x="200.4" y="34.1" textLength="144.0" fill="#e6edf3">(width, height)</text>
+<text x="37.2" y="56.1" textLength="57.6" fill="#ff7b72">return</text>
+<text x="104.4" y="56.1" textLength="48.0" fill="#e6edf3">width</text>
+<text x="162.0" y="56.1" textLength="9.6" fill="#ff7b72">*</text>
+<text x="181.2" y="56.1" textLength="57.6" fill="#e6edf3">height</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#ff7b72">end</text>
+<text x="18.0" y="122.1" textLength="48.0" fill="#ff7b72">local</text>
+<text x="75.6" y="122.1" textLength="76.8" fill="#ff7b72">function</text>
+<text x="162.0" y="122.1" textLength="76.8" fill="#d2a8ff">old_area</text>
+<text x="238.8" y="122.1" textLength="57.6" fill="#e6edf3">(size)</text>
+<text x="37.2" y="144.1" textLength="57.6" fill="#ff7b72">return</text>
+<text x="104.4" y="144.1" textLength="48.0" fill="#e6edf3">size.</text>
+<text x="152.4" y="144.1" textLength="48.0" fill="#79c0ff">width</text>
+<text x="210.0" y="144.1" textLength="9.6" fill="#ff7b72">*</text>
+<text x="229.2" y="144.1" textLength="48.0" fill="#e6edf3">size.</text>
+<text x="277.2" y="144.1" textLength="57.6" fill="#79c0ff">height</text>
+<text x="18.0" y="166.1" textLength="28.8" fill="#ff7b72">end</text>
+<text x="18.0" y="210.1" textLength="48.0" fill="#79c0ff">print</text>
+<text x="66.0" y="210.1" textLength="9.6" fill="#e6edf3">(</text>
+<text x="75.6" y="210.1" textLength="38.4" fill="#d2a8ff">area</text>
+<text x="114.0" y="210.1" textLength="9.6" fill="#e6edf3">(</text>
+<text x="123.6" y="210.1" textLength="9.6" fill="#79c0ff">3</text>
+<text x="133.2" y="210.1" textLength="9.6" fill="#e6edf3">,</text>
+<text x="152.4" y="210.1" textLength="9.6" fill="#79c0ff">4</text>
+<text x="162.0" y="210.1" textLength="19.2" fill="#e6edf3">))</text>
+<text class="say" x="18.0" y="277" fill="#e6edf3">You want to go to height, on the second line.</text>
+</g>
+<g class="frame" style="animation-name:show2;animation-delay:2.6s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">l</text>
+<text x="27.6" y="34.1" textLength="316.8" fill="#555555">ocal function area(width, height)</text>
+<text x="37.2" y="56.1" textLength="201.6" fill="#555555">return width * height</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#555555">end</text>
+<text x="18.0" y="122.1" textLength="278.4" fill="#555555">local function old_area(size)</text>
+<text x="37.2" y="144.1" textLength="297.6" fill="#555555">return size.width * size.height</text>
+<text x="18.0" y="166.1" textLength="28.8" fill="#555555">end</text>
+<text x="18.0" y="210.1" textLength="163.2" fill="#555555">print(area(3, 4))</text>
+<rect x="18" y="259" width="25.6" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="277" fill="#ff2fd0" font-weight="bold">s</text>
+<text class="say" x="55.6" y="277" fill="#e6edf3">Now type what you look at.</text>
+</g>
+<g class="frame" style="animation-name:show3;animation-delay:5.2s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">l</text>
+<text x="27.6" y="34.1" textLength="220.8" fill="#555555">ocal function area(widt</text>
+<text x="248.4" y="34.1" textLength="9.6" fill="#888888">h</text>
+<text x="258.0" y="34.1" textLength="9.6" fill="#c05aa0">f</text>
+<text x="277.2" y="34.1" textLength="9.6" fill="#888888">h</text>
+<text x="286.8" y="34.1" textLength="9.6" fill="#c05aa0">j</text>
+<text x="296.4" y="34.1" textLength="19.2" fill="#555555">ig</text>
+<text x="315.6" y="34.1" textLength="9.6" fill="#888888">h</text>
+<text x="325.2" y="34.1" textLength="9.6" fill="#c05aa0">d</text>
+<text x="334.8" y="34.1" textLength="9.6" fill="#555555">)</text>
+<text x="37.2" y="56.1" textLength="105.6" fill="#555555">return widt</text>
+<text x="142.8" y="56.1" textLength="9.6" fill="#888888">h</text>
+<text x="152.4" y="56.1" textLength="9.6" fill="#c05aa0">k</text>
+<text x="162.0" y="56.1" textLength="9.6" fill="#555555">*</text>
+<text x="181.2" y="56.1" textLength="9.6" fill="#888888">h</text>
+<text x="190.8" y="56.1" textLength="9.6" fill="#c05aa0">s</text>
+<text x="200.4" y="56.1" textLength="19.2" fill="#555555">ig</text>
+<text x="219.6" y="56.1" textLength="9.6" fill="#888888">h</text>
+<text x="229.2" y="56.1" textLength="9.6" fill="#c05aa0">l</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#555555">end</text>
+<text x="18.0" y="122.1" textLength="278.4" fill="#555555">local function old_area(size)</text>
+<text x="37.2" y="144.1" textLength="153.6" fill="#555555">return size.widt</text>
+<text x="190.8" y="144.1" textLength="9.6" fill="#888888">h</text>
+<text x="200.4" y="144.1" textLength="9.6" fill="#c05aa0">i</text>
+<text x="210.0" y="144.1" textLength="67.2" fill="#555555">* size.</text>
+<text x="277.2" y="144.1" textLength="9.6" fill="#888888">h</text>
+<text x="286.8" y="144.1" textLength="9.6" fill="#c05aa0">r</text>
+<text x="296.4" y="144.1" textLength="19.2" fill="#555555">ig</text>
+<text x="315.6" y="144.1" textLength="9.6" fill="#888888">h</text>
+<text x="325.2" y="144.1" textLength="9.6" fill="#c05aa0">u</text>
+<text x="18.0" y="166.1" textLength="28.8" fill="#555555">end</text>
+<text x="18.0" y="210.1" textLength="163.2" fill="#555555">print(area(3, 4))</text>
+<rect x="18" y="259" width="35.2" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="277" fill="#e6edf3" font-weight="bold">s</text>
+<text x="35.6" y="277" fill="#ff2fd0" font-weight="bold">h</text>
+<text class="say" x="65.2" y="277" fill="#e6edf3">Matches get a label while you type.</text>
+</g>
+<g class="frame" style="animation-name:show4;animation-delay:7.8s">
+<rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
+<text x="18.0" y="34.1" textLength="9.6" fill="#30363d">l</text>
+<text x="27.6" y="34.1" textLength="240.0" fill="#555555">ocal function area(width,</text>
+<text x="277.2" y="34.1" textLength="19.2" fill="#888888">he</text>
+<text x="296.4" y="34.1" textLength="9.6" fill="#c05aa0">f</text>
+<text x="306.0" y="34.1" textLength="38.4" fill="#555555">ght)</text>
+<text x="37.2" y="56.1" textLength="134.4" fill="#555555">return width *</text>
+<text x="181.2" y="56.1" textLength="19.2" fill="#888888">he</text>
+<text x="200.4" y="56.1" textLength="9.6" fill="#c05aa0">j</text>
+<text x="210.0" y="56.1" textLength="28.8" fill="#555555">ght</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#555555">end</text>
+<text x="18.0" y="122.1" textLength="278.4" fill="#555555">local function old_area(size)</text>
+<text x="37.2" y="144.1" textLength="240.0" fill="#555555">return size.width * size.</text>
+<text x="277.2" y="144.1" textLength="19.2" fill="#888888">he</text>
+<text x="296.4" y="144.1" textLength="9.6" fill="#c05aa0">d</text>
+<text x="306.0" y="144.1" textLength="28.8" fill="#555555">ght</text>
+<text x="18.0" y="166.1" textLength="28.8" fill="#555555">end</text>
+<text x="18.0" y="210.1" textLength="163.2" fill="#555555">print(area(3, 4))</text>
+<rect x="18" y="259" width="44.8" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="277" fill="#e6edf3" font-weight="bold">s</text>
+<text x="35.6" y="277" fill="#e6edf3" font-weight="bold">h</text>
+<text x="45.2" y="277" fill="#ff2fd0" font-weight="bold">e</text>
+<text class="say" x="74.8" y="277" fill="#e6edf3">More letters, fewer matches. A label is never a letter that could come next.</text>
+</g>
+<g class="frame" style="animation-name:show5;animation-delay:10.4s">
+<text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
+<text x="75.6" y="34.1" textLength="76.8" fill="#ff7b72">function</text>
+<text x="162.0" y="34.1" textLength="38.4" fill="#d2a8ff">area</text>
+<text x="200.4" y="34.1" textLength="144.0" fill="#e6edf3">(width, height)</text>
+<text x="37.2" y="56.1" textLength="57.6" fill="#ff7b72">return</text>
+<text x="104.4" y="56.1" textLength="48.0" fill="#e6edf3">width</text>
+<text x="162.0" y="56.1" textLength="9.6" fill="#ff7b72">*</text>
+<rect x="181.2" y="40" width="9.6" height="22" fill="#e6edf3"/>
+<text x="181.2" y="56.1" textLength="9.6" fill="#30363d">h</text>
+<text x="190.8" y="56.1" textLength="48.0" fill="#e6edf3">eight</text>
+<text x="18.0" y="78.1" textLength="28.8" fill="#ff7b72">end</text>
+<text x="18.0" y="122.1" textLength="48.0" fill="#ff7b72">local</text>
+<text x="75.6" y="122.1" textLength="76.8" fill="#ff7b72">function</text>
+<text x="162.0" y="122.1" textLength="76.8" fill="#d2a8ff">old_area</text>
+<text x="238.8" y="122.1" textLength="57.6" fill="#e6edf3">(size)</text>
+<text x="37.2" y="144.1" textLength="57.6" fill="#ff7b72">return</text>
+<text x="104.4" y="144.1" textLength="48.0" fill="#e6edf3">size.</text>
+<text x="152.4" y="144.1" textLength="48.0" fill="#79c0ff">width</text>
+<text x="210.0" y="144.1" textLength="9.6" fill="#ff7b72">*</text>
+<text x="229.2" y="144.1" textLength="48.0" fill="#e6edf3">size.</text>
+<text x="277.2" y="144.1" textLength="57.6" fill="#79c0ff">height</text>
+<text x="18.0" y="166.1" textLength="28.8" fill="#ff7b72">end</text>
+<text x="18.0" y="210.1" textLength="48.0" fill="#79c0ff">print</text>
+<text x="66.0" y="210.1" textLength="9.6" fill="#e6edf3">(</text>
+<text x="75.6" y="210.1" textLength="38.4" fill="#d2a8ff">area</text>
+<text x="114.0" y="210.1" textLength="9.6" fill="#e6edf3">(</text>
+<text x="123.6" y="210.1" textLength="9.6" fill="#79c0ff">3</text>
+<text x="133.2" y="210.1" textLength="9.6" fill="#e6edf3">,</text>
+<text x="152.4" y="210.1" textLength="9.6" fill="#79c0ff">4</text>
+<text x="162.0" y="210.1" textLength="19.2" fill="#e6edf3">))</text>
+<rect x="18" y="259" width="54.4" height="26" rx="5" fill="#484f58"/>
+<text x="26.0" y="277" fill="#e6edf3" font-weight="bold">s</text>
+<text x="35.6" y="277" fill="#e6edf3" font-weight="bold">h</text>
+<text x="45.2" y="277" fill="#e6edf3" font-weight="bold">e</text>
+<text x="54.8" y="277" fill="#ff2fd0" font-weight="bold">j</text>
+<text class="say" x="84.4" y="277" fill="#e6edf3">Its label, and you are there.</text>
+</g>
+</svg>

@@ -4,12 +4,15 @@ local log = require("smart-motion.core.log")
 local TARGET_TYPES = consts.TARGET_TYPES
 local EXIT_TYPE = consts.EXIT_TYPE
 
----@type SmartMotionExtractorModuleEntry
+---@class SmartMotion.extractors.Lines: SmartMotionStepModule
 local M = {}
 
---- Extracts valid line jump targets from the given lines collector.
---- @param collector thread
---- @return thread Coroutine yielding SmartMotionTarget
+--- Makes a target of a line.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionValidConfig
+---@param motion_state SmartMotionMotionState
+---@param data SmartMotionLineData
+---@return SmartMotionTargetData
 function M.run(ctx, cfg, motion_state, data)
 	local line_text, line_number = data.text, data.line_number
 	local col = 0
@@ -19,7 +22,7 @@ function M.run(ctx, cfg, motion_state, data)
 		col = first_non_ws and (first_non_ws - 1) or 0
 	end
 
-	---@type SmartMotionTarget
+	---@type SmartMotionTargetData
 	local target = {
 		text = line_text,
 		start_pos = { row = line_number, col = col },

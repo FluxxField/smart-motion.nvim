@@ -1,12 +1,12 @@
 local log = require("smart-motion.core.log")
 local pair_defs = require("smart-motion.utils.pair_defs")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Pairs: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- @param bufnr integer
---- @param open { row: integer, col: integer }
---- @param close { row: integer, col: integer }
+--- @param open SmartMotionPosition
+--- @param close SmartMotionPosition
 --- @param open_char string
 --- @param close_char string
 --- @return table Pair data object
@@ -22,6 +22,43 @@ local function pair_data(bufnr, open, close, open_char, close_char)
 		content_text = content,
 		full_text = open_char .. content .. close_char,
 	}
+end
+
+--- Whether the character after these many bytes of the line has a backslash of its own.
+--- @param line string
+--- @param col integer
+--- @return boolean
+local function is_escaped(line, col)
+	-- Backslashes can escape each other
+	return #line:sub(1, col):match("\\*$") % 2 == 1
+end
+
+--- Where the strings of a line are, read from its quotes.
+--- @param line string
+--- @return table<integer, integer> strings Per column inside a string, the column of its opening quote
+function M.strings_in(line)
+	local strings = {}
+	local from = 1
+	while true do
+		local first = line:find("[\"'`]", from)
+		if not first then
+			return strings
+		end
+
+		local quote = line:sub(first, first)
+		local last = first ---@type integer?
+		repeat
+			last = line:find(quote, last + 1, true)
+		until not last or not is_escaped(line, last - 1)
+
+		-- A quote without a second one, like an apostrophe, starts no string
+		if last then
+			for col = first, last - 2 do
+				strings[col] = first - 1
+			end
+		end
+		from = (last or first) + 1
+	end
 end
 
 --- Finds pairs by reading the text. Quotes only pair up within a line.
@@ -46,7 +83,7 @@ local function scan_pairs(bufnr, start_line, end_line, open_char, close_char, gr
 		for col = 0, #line - 1 do
 			local char = line:sub(col + 1, col + 1)
 			local is_delimiter = char == open_char or char == close_char
-			if is_symmetric and col > 0 and line:sub(col, col) == "\\" then
+			if is_symmetric and is_escaped(line, col) then
 				is_delimiter = false
 			end
 
@@ -68,33 +105,46 @@ local function scan_pairs(bufnr, start_line, end_line, open_char, close_char, gr
 	return results
 end
 
---- The pair around the cursor, when a part of it is outside the window.
+M.scan = scan_pairs
+
+--- The pairs around the cursor that are partly outside the window.
 --- @param ctx SmartMotionContext
 --- @param start_line integer
 --- @param end_line integer
 --- @param open_char string
 --- @param close_char string
---- @return table[] List of one pair data object, or none
-local function pair_beyond_window(ctx, start_line, end_line, open_char, close_char)
+--- @param levels integer How many pairs around the cursor to look at, going out
+--- @return table[] List of pair data objects
+local function pairs_beyond_window(ctx, start_line, end_line, open_char, close_char, levels)
 	if open_char == close_char then
 		return {}
 	end
 
-	local open, close = vim.api.nvim_win_call(ctx.winid or 0, function()
+	return vim.api.nvim_win_call(ctx.winid or 0, function()
+		local results = {}
+		local view = vim.fn.winsaveview()
 		local col = vim.api.nvim_win_get_cursor(0)[2]
 		local char = vim.api.nvim_get_current_line():sub(col + 1, col + 1)
-		local function search(flags, own_char)
-			flags = flags .. (char == own_char and "c" or "")
-			local pos = vim.fn.searchpairpos("\\V" .. open_char, "", "\\V" .. close_char, flags, "", 0, 50)
-			return pos[1] > 0 and { row = pos[1] - 1, col = pos[2] - 1 } or nil
-		end
-		return search("bnW", open_char), search("nW", close_char)
-	end)
 
-	if open and close and (open.row < start_line or close.row > end_line) then
-		return { pair_data(ctx.bufnr, open, close, open_char, close_char) }
-	end
-	return {}
+		for level = 1, levels do
+			local function search(flags, own_char)
+				flags = flags .. (level == 1 and char == own_char and "c" or "")
+				local pos = vim.fn.searchpairpos("\\V" .. open_char, "", "\\V" .. close_char, flags, "", 0, 50)
+				return pos[1] > 0 and { row = pos[1] - 1, col = pos[2] - 1 } or nil
+			end
+
+			local open, close = search("bnW", open_char), search("nW", close_char)
+			if not open or not close then
+				break
+			end
+			if open.row < start_line or close.row > end_line then
+				table.insert(results, pair_data(ctx.bufnr, open, close, open_char, close_char))
+			end
+			vim.api.nvim_win_set_cursor(0, { open.row + 1, open.col })
+		end
+		vim.fn.winrestview(view)
+		return results
+	end)
 end
 
 --- Finds pairs with treesitter, and then the ones it knows nothing about, like in comments and strings.
@@ -153,7 +203,8 @@ function M.run()
 
 			if not results then
 				results = scan_pairs(ctx.bufnr, start_line, end_line, pair[1], pair[2])
-				vim.list_extend(results, pair_beyond_window(ctx, start_line, end_line, pair[1], pair[2]))
+				local levels = motion_state.count_select or 1
+				vim.list_extend(results, pairs_beyond_window(ctx, start_line, end_line, pair[1], pair[2], levels))
 			end
 
 			for _, result in ipairs(results) do

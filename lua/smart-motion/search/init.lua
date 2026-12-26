@@ -4,41 +4,49 @@ local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
 local matches = require("smart-motion.utils.matches")
 
+-- n and N go on to the next match, and so does any other key do what it always does
+local RULES = { multi_window = true, exclude_label_keys = "n", pass_other_keys = true }
+
 local M = {}
 
 M._active = false
 M._enabled = true -- global toggle, flipped by <C-s>
+M._from_normal = false -- no labels for d/ and v/, which need the search to end where Vim ends it
 M._augroup = nil
 M._cfg = nil
 M._pattern = nil -- current cmdline pattern for incremental preview
 M._motion_state = nil -- stored motion state for incremental labels
 M._ctx = nil -- stored context for incremental labels
 
---- Sets up autocmds and keymaps for native search label overlay.
----@param cfg SmartMotionConfig
-function M.setup(cfg)
-	M._cfg = cfg
-	M._enabled = true
-	M._augroup = vim.api.nvim_create_augroup("SmartMotionSearch", { clear = true })
+local has_keymap = false
 
-	vim.api.nvim_create_autocmd("CmdlineEnter", {
+--- Sets up autocmds and keymaps for native search label overlay, unless `native_search` is false.
+---@param cfg SmartMotionValidConfig
+function M.setup(cfg)
+	-- The user can have turned it off since the last time
+	if has_keymap then
+		pcall(vim.keymap.del, "c", "<C-s>")
+		has_keymap = false
+	end
+	M._cfg = cfg
+	M._enabled = cfg.native_search ~= false
+	M._augroup = vim.api.nvim_create_augroup("SmartMotionSearch", { clear = true })
+	if not M._enabled then
+		return
+	end
+
+	-- Not CmdlineEnter: only this event knows the mode before, mode() already says "c"
+	vim.api.nvim_create_autocmd("ModeChanged", {
 		group = M._augroup,
+		pattern = "*:c",
 		callback = function()
 			local cmd_type = vim.fn.getcmdtype()
 			if cmd_type ~= "/" and cmd_type ~= "?" then
 				return
 			end
 
-			-- Don't activate in operator-pending mode (d/foo should work natively)
-			if vim.fn.mode(true):find("o") then
-				return
-			end
-
-			if not M._enabled then
-				return
-			end
-
-			M._active = true
+			M._from_normal = vim.v.event["old_mode"] == "n"
+			M._active = M._from_normal and M._enabled
 			M._pattern = nil
 		end,
 	})
@@ -109,8 +117,7 @@ function M.setup(cfg)
 			M._active = false
 			M._clear_preview()
 		else
-			-- Don't reactivate in operator-pending mode
-			if vim.fn.mode(true):find("o") then
+			if not M._from_normal then
 				return
 			end
 			M._active = true
@@ -121,6 +128,7 @@ function M.setup(cfg)
 			end
 		end
 	end, { desc = "Toggle SmartMotion search labels" })
+	has_keymap = true
 end
 
 --- Clears all preview extmarks from all visible buffers.
@@ -166,7 +174,7 @@ function M._render_preview(pattern)
 		return
 	end
 
-	local motion_state = state.create_motion_state({ multi_window = true })
+	local motion_state = state.create_motion_state(RULES)
 	motion_state.jump_targets = targets
 	motion_state.is_searching_mode = true
 	motion_state.search_text = pattern
@@ -238,7 +246,7 @@ function M._show_labels(pattern)
 	if not ctx or not motion_state or M._pattern ~= pattern then
 		-- Recreate if state is stale or pattern changed
 		ctx = context.get()
-		motion_state = state.create_motion_state({ multi_window = true })
+		motion_state = state.create_motion_state(RULES)
 
 		local targets = M._find_matches(pattern, ctx)
 		if #targets == 0 then

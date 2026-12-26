@@ -1,6 +1,6 @@
 local line_window = require("smart-motion.utils.line_window")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Indents: SmartMotionCollectorModuleEntry
 local M = {}
 
 local CLOSING_WORDS = {

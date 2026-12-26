@@ -3,26 +3,11 @@ local log = require("smart-motion.core.log")
 
 local FLOW_STATE_TIMEOUT_MS = require("smart-motion.consts").FLOW_STATE_TIMEOUT_MS
 
---- @class FlowState
+--- @class SmartMotionFlowState
 --- @field is_active boolean
 --- @field is_paused boolean
---- @field pause_started_at number?  -- in milliseconds
---- @field last_motion_timestamp number?  -- in milliseconds
-
---- @type FlowState & {
----   evaluate_flow_at_motion_start: fun(): boolean,
----   evaluate_flow_at_selection: fun(): boolean,
----   should_cancel_on_keypress: fun(key: string): boolean,
----   is_flow_active: fun(): boolean,
----   is_expired: fun(): boolean,
----   refresh_timestamp: fun(),
----   start_flow: fun(),
----   pause_flow: fun(),
----   resume_flow: fun(),
----   exit_flow: fun(),
----   reset: fun(),
----   get_timestamp: fun(): number,
---- }
+--- @field pause_started_at number? -- in milliseconds
+--- @field last_motion_timestamp number? -- in milliseconds
 local M = {}
 
 M.is_active = false
@@ -48,7 +33,7 @@ function M.should_cancel_on_keypress(key)
 end
 
 function M.get_timestamp()
-	return vim.loop.hrtime() / 1e6 -- milliseconds
+	return vim.uv.hrtime() / 1e6 -- milliseconds
 end
 
 function M.start_flow()

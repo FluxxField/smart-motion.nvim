@@ -1,10 +1,10 @@
 local utils = require("smart-motion.actions.utils")
 
----@type SmartMotionActionModuleEntry
+---@class SmartMotion.actions.Yank: SmartMotionActionModuleEntry
 local M = {}
 
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local target = motion_state.selected_jump_target
@@ -22,7 +22,7 @@ function M.run(ctx, cfg, motion_state)
 		regtype = "c"
 	end
 
-	utils.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, "y")
+	utils.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, "y", ctx.register)
 end
 
 return M

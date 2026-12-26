@@ -1,6 +1,8 @@
 local log = require("smart-motion.core.log")
+local matches = require("smart-motion.utils.matches")
+local pair_collector = require("smart-motion.collectors.pairs")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.FunctionCalls: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Treesitter node types that represent function/method calls across languages.
@@ -12,92 +14,43 @@ local CALL_NODE_TYPES = {
 	"invocation_expression", -- C#
 }
 
+--- A name before a "(", like name, obj.method or obj:method, with letters of any language
+local NAME_PATTERN = [[\%([0-9A-Za-z_.:]\|\k\)\+\ze\s*(]]
+
 --- Pattern-based scanner for function calls: name( ... )
 --- @param bufnr integer
 --- @param start_line integer 0-indexed
 --- @param end_line integer 0-indexed (inclusive)
 --- @return table[] List of function call data objects
 local function scan_calls_pattern(bufnr, start_line, end_line)
+	local lines = vim.api.nvim_buf_get_lines(bufnr, start_line, end_line + 1, false)
+
+	-- Brackets pair up within the code, or within one string
+	local strings = {}
+	local function group_at(row, col)
+		local i = row - start_line + 1
+		strings[i] = strings[i] or pair_collector.strings_in(lines[i])
+		return strings[i][col] and row .. ":" .. strings[i][col] or "code"
+	end
+
+	local by_paren = {}
+	for _, pair in ipairs(pair_collector.scan(bufnr, start_line, end_line, "(", ")", group_at)) do
+		by_paren[pair.open_pos.start.row .. ":" .. pair.open_pos.start.col] = pair
+	end
+
 	local results = {}
-
-	for line_num = start_line, end_line do
-		local line = vim.api.nvim_buf_get_lines(bufnr, line_num, line_num + 1, false)[1]
-		if line then
-			local pos = 1
-			while pos <= #line do
-				-- Match function_name( or obj.method( or obj:method(
-				local s, e, func_name = line:find("([%w_%.%:]+)%s*%(", pos)
-				if not s then
-					break
-				end
-
-				-- Find the matching close paren using stack
-				local paren_col = line:find("%(", e) or e
-				local depth = 1
-				local close_row = line_num
-				local close_col = nil
-
-				-- Search for closing paren starting from after the open paren
-				local search_col = paren_col + 1
-				local search_row = line_num
-				local all_lines = vim.api.nvim_buf_get_lines(bufnr, start_line, end_line + 1, false)
-
-				while search_row <= end_line and depth > 0 do
-					local search_line = all_lines[search_row - start_line + 1]
-					if search_line then
-						for c = search_col, #search_line do
-							local ch = search_line:sub(c, c)
-							if ch == "(" then
-								depth = depth + 1
-							elseif ch == ")" then
-								depth = depth - 1
-								if depth == 0 then
-									close_row = search_row
-									close_col = c - 1 -- 0-indexed
-									break
-								end
-							end
-						end
-					end
-					if depth > 0 then
-						search_row = search_row + 1
-						search_col = 1
-					end
-				end
-
-				if close_col then
-					local open_col_start = s - 1 -- 0-indexed, start of function name
-					local open_col_end = e -- exclusive, after the "("
-
-					-- Get content between parens
-					local content_lines = vim.api.nvim_buf_get_text(
-						bufnr,
-						line_num,
-						open_col_end,
-						close_row,
-						close_col,
-						{}
-					)
-					local content = table.concat(content_lines, "\n")
-
-					table.insert(results, {
-						open_pos = {
-							start = { row = line_num, col = open_col_start },
-							["end"] = { row = line_num, col = open_col_end },
-						},
-						close_pos = {
-							start = { row = close_row, col = close_col },
-							["end"] = { row = close_row, col = close_col + 1 },
-						},
-						pair_open = func_name .. "(",
-						pair_close = ")",
-						func_name = func_name,
-						content_text = content,
-						full_text = func_name .. "(" .. content .. ")",
-					})
-				end
-
-				pos = e + 1
+	for i, line in ipairs(lines) do
+		local row = start_line + i - 1
+		for name, name_start, name_end in matches(line, NAME_PATTERN) do
+			local paren = line:find("(", name_end + 1, true)
+			local pair = by_paren[row .. ":" .. paren - 1]
+			if pair then
+				-- The call starts at its name
+				pair.open_pos.start = { row = row, col = name_start }
+				pair.pair_open = name .. "("
+				pair.func_name = name
+				pair.full_text = name .. pair.full_text
+				table.insert(results, pair)
 			end
 		end
 	end

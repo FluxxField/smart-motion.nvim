@@ -1,60 +1,30 @@
+local entries = require("smart-motion.visualizers.entries")
 local EXIT_TYPE = require("smart-motion.consts").EXIT_TYPE
 
----@type SmartMotionVisualizerModuleEntry
+---@class SmartMotion.visualizers.Quickfix: SmartMotionVisualizerModuleEntry
 local M = {}
 
---- Convert targets to quickfix list format and open quickfix window
+--- Put the targets in the quickfix list, or the location list with use_loclist, and open it
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
-	local targets = motion_state.jump_targets or {}
+	local items = vim.tbl_map(function(entry)
+		return { bufnr = entry.bufnr, lnum = entry.lnum, col = entry.col + 1, text = entry.text }
+	end, entries.get(ctx, motion_state))
 
-	if #targets == 0 then
-		return EXIT_TYPE.EARLY_EXIT
-	end
-
-	local qflist = {}
-	for _, target in ipairs(targets) do
-		local bufnr = target.metadata and target.metadata.bufnr or ctx.bufnr
-		local filename = vim.api.nvim_buf_get_name(bufnr)
-
-		-- Get the full line text for context
-		local line_text = ""
-		local lines = vim.api.nvim_buf_get_lines(bufnr, target.start_pos.row, target.start_pos.row + 1, false)
-		if lines and lines[1] then
-			line_text = lines[1]
+	if #items > 0 then
+		local what = { title = entries.title(motion_state), items = items }
+		if motion_state.use_loclist then
+			vim.fn.setloclist(ctx.winid, {}, " ", what)
+			vim.cmd("lopen")
+		else
+			vim.fn.setqflist({}, " ", what)
+			vim.cmd("copen")
 		end
-
-		table.insert(qflist, {
-			bufnr = bufnr,
-			filename = filename ~= "" and filename or nil,
-			lnum = target.start_pos.row + 1, -- 1-indexed
-			col = target.start_pos.col + 1, -- 1-indexed
-			text = target.text or line_text,
-		})
 	end
 
-	-- Set the quickfix/location list with a title
-	local title = "SmartMotion Targets"
-	if motion_state.motion and motion_state.motion.trigger_key then
-		title = title .. " [" .. motion_state.motion.trigger_key .. "]"
-	end
-
-	local use_loclist = motion_state.use_loclist
-	if use_loclist then
-		vim.fn.setloclist(ctx.winid, {}, "r") -- Clear existing
-		vim.fn.setloclist(ctx.winid, qflist, "a")
-		vim.fn.setloclist(ctx.winid, {}, "a", { title = title })
-		vim.cmd("lopen")
-	else
-		vim.fn.setqflist({}, "r") -- Clear existing
-		vim.fn.setqflist(qflist, "a")
-		vim.fn.setqflist({}, "a", { title = title })
-		vim.cmd("copen")
-	end
-
-	-- Don't proceed to selection - user will navigate with :cnext/:cprev
+	-- The user goes on with :cnext and :cprev
 	return EXIT_TYPE.EARLY_EXIT
 end
 
@@ -63,6 +33,7 @@ M.metadata = {
 	description = "Populates quickfix list with targets for navigation",
 	motion_state = {
 		dim_background = false,
+		is_list = true,
 	},
 }
 

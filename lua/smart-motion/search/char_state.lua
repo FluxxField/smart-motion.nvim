@@ -5,7 +5,7 @@ M.last = nil
 
 --- Save the last char motion state.
 ---@param search_text string
----@param direction Direction
+---@param direction SmartMotionDirection
 ---@param exclude_target boolean
 function M.save(search_text, direction, exclude_target)
 	M.last = {

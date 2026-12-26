@@ -153,7 +153,7 @@ T["searches"]["a count repeats as the same count"] = function()
 end
 
 T["searches"]["df includes the match"] = function()
-	expect.equality(press("dfxxjG0.", { "one xx two", "three xx four" }, { 1, 0 }), { " two", " four" })
+	expect.equality(press("dfxxfG0.", { "one xx two", "three xx four" }, { 1, 0 }), { " two", " four" })
 end
 
 T["searches"]["dT goes backwards"] = function()
