@@ -209,4 +209,4 @@ The pictures on this page are drawn by `scripts/pictures.lua`, which runs the pl
 
 ## License
 
-[GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html). Built by [FluxxField](https://github.com/FluxxField).
+Copyright (C) 2025 [FluxxField](https://github.com/FluxxField). Free software under the [GNU General Public License](LICENSE), version 3 or any later version.
