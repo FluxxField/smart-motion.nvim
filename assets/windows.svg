@@ -52,23 +52,23 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <g class="frame" style="animation-name:show2;animation-delay:2.6s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
 <text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
-<text x="27.6" y="34.1" textLength="172.8" fill="#555555">unction area(size)</text>
+<text x="27.6" y="34.1" textLength="172.8" fill="#8b9198">unction area(size)</text>
 <text x="315.6" y="34.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="18" width="76.8" height="22" fill="#30363d"/>
-<text x="325.2" y="34.1" textLength="76.8" fill="#555555"># Shapes</text>
+<text x="325.2" y="34.1" textLength="76.8" fill="#8b9198"># Shapes</text>
 <rect x="402.0" y="18" width="230.4" height="22" fill="#30363d"/>
-<text x="37.2" y="56.1" textLength="192.0" fill="#555555">local width = size.x</text>
+<text x="37.2" y="56.1" textLength="192.0" fill="#8b9198">local width = size.x</text>
 <text x="315.6" y="56.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="40" width="307.2" height="22" fill="#30363d"/>
-<text x="37.2" y="78.1" textLength="201.6" fill="#555555">return width * size.y</text>
+<text x="37.2" y="78.1" textLength="201.6" fill="#8b9198">return width * size.y</text>
 <text x="315.6" y="78.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="62" width="144.0" height="22" fill="#30363d"/>
-<text x="325.2" y="78.1" textLength="144.0" fill="#555555">The area is the</text>
+<text x="325.2" y="78.1" textLength="144.0" fill="#8b9198">The area is the</text>
 <rect x="469.2" y="62" width="163.2" height="22" fill="#30363d"/>
-<text x="18.0" y="100.1" textLength="28.8" fill="#555555">end</text>
+<text x="18.0" y="100.1" textLength="28.8" fill="#8b9198">end</text>
 <text x="315.6" y="100.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="84" width="220.8" height="22" fill="#30363d"/>
-<text x="325.2" y="100.1" textLength="220.8" fill="#555555">width times the height.</text>
+<text x="325.2" y="100.1" textLength="220.8" fill="#8b9198">width times the height.</text>
 <rect x="546.0" y="84" width="86.4" height="22" fill="#30363d"/>
 <text x="315.6" y="122.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="106" width="307.2" height="22" fill="#30363d"/>
@@ -84,33 +84,33 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <g class="frame" style="animation-name:show3;animation-delay:3.3s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
 <text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
-<text x="27.6" y="34.1" textLength="172.8" fill="#555555">unction area(size)</text>
+<text x="27.6" y="34.1" textLength="172.8" fill="#8b9198">unction area(size)</text>
 <text x="315.6" y="34.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="18" width="76.8" height="22" fill="#30363d"/>
-<text x="325.2" y="34.1" textLength="76.8" fill="#555555"># Shapes</text>
+<text x="325.2" y="34.1" textLength="76.8" fill="#8b9198"># Shapes</text>
 <rect x="402.0" y="18" width="230.4" height="22" fill="#30363d"/>
-<text x="37.2" y="56.1" textLength="48.0" fill="#555555">local</text>
+<text x="37.2" y="56.1" textLength="48.0" fill="#8b9198">local</text>
 <text x="94.8" y="56.1" textLength="9.6" fill="#888888">w</text>
 <text x="104.4" y="56.1" textLength="9.6" fill="#c05aa0">f</text>
-<text x="114.0" y="56.1" textLength="115.2" fill="#555555">dth = size.x</text>
+<text x="114.0" y="56.1" textLength="115.2" fill="#8b9198">dth = size.x</text>
 <text x="315.6" y="56.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="40" width="307.2" height="22" fill="#30363d"/>
-<text x="37.2" y="78.1" textLength="57.6" fill="#555555">return</text>
+<text x="37.2" y="78.1" textLength="57.6" fill="#8b9198">return</text>
 <text x="104.4" y="78.1" textLength="9.6" fill="#888888">w</text>
 <text x="114.0" y="78.1" textLength="9.6" fill="#c05aa0">j</text>
-<text x="123.6" y="78.1" textLength="115.2" fill="#555555">dth * size.y</text>
+<text x="123.6" y="78.1" textLength="115.2" fill="#8b9198">dth * size.y</text>
 <text x="315.6" y="78.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="62" width="144.0" height="22" fill="#30363d"/>
-<text x="325.2" y="78.1" textLength="144.0" fill="#555555">The area is the</text>
+<text x="325.2" y="78.1" textLength="144.0" fill="#8b9198">The area is the</text>
 <rect x="469.2" y="62" width="163.2" height="22" fill="#30363d"/>
-<text x="18.0" y="100.1" textLength="28.8" fill="#555555">end</text>
+<text x="18.0" y="100.1" textLength="28.8" fill="#8b9198">end</text>
 <text x="315.6" y="100.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="84" width="9.6" height="22" fill="#30363d"/>
 <text x="325.2" y="100.1" textLength="9.6" fill="#888888">w</text>
 <rect x="334.8" y="84" width="9.6" height="22" fill="#30363d"/>
 <text x="334.8" y="100.1" textLength="9.6" fill="#c05aa0">d</text>
 <rect x="344.4" y="84" width="201.6" height="22" fill="#30363d"/>
-<text x="344.4" y="100.1" textLength="201.6" fill="#555555">dth times the height.</text>
+<text x="344.4" y="100.1" textLength="201.6" fill="#8b9198">dth times the height.</text>
 <rect x="546.0" y="84" width="86.4" height="22" fill="#30363d"/>
 <text x="315.6" y="122.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="106" width="307.2" height="22" fill="#30363d"/>
@@ -127,33 +127,33 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <g class="frame" style="animation-name:show4;animation-delay:4.0s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
 <text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
-<text x="27.6" y="34.1" textLength="172.8" fill="#555555">unction area(size)</text>
+<text x="27.6" y="34.1" textLength="172.8" fill="#8b9198">unction area(size)</text>
 <text x="315.6" y="34.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="18" width="76.8" height="22" fill="#30363d"/>
-<text x="325.2" y="34.1" textLength="76.8" fill="#555555"># Shapes</text>
+<text x="325.2" y="34.1" textLength="76.8" fill="#8b9198"># Shapes</text>
 <rect x="402.0" y="18" width="230.4" height="22" fill="#30363d"/>
-<text x="37.2" y="56.1" textLength="48.0" fill="#555555">local</text>
+<text x="37.2" y="56.1" textLength="48.0" fill="#8b9198">local</text>
 <text x="94.8" y="56.1" textLength="19.2" fill="#888888">wi</text>
 <text x="114.0" y="56.1" textLength="9.6" fill="#c05aa0">f</text>
-<text x="123.6" y="56.1" textLength="105.6" fill="#555555">th = size.x</text>
+<text x="123.6" y="56.1" textLength="105.6" fill="#8b9198">th = size.x</text>
 <text x="315.6" y="56.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="40" width="307.2" height="22" fill="#30363d"/>
-<text x="37.2" y="78.1" textLength="57.6" fill="#555555">return</text>
+<text x="37.2" y="78.1" textLength="57.6" fill="#8b9198">return</text>
 <text x="104.4" y="78.1" textLength="19.2" fill="#888888">wi</text>
 <text x="123.6" y="78.1" textLength="9.6" fill="#c05aa0">j</text>
-<text x="133.2" y="78.1" textLength="105.6" fill="#555555">th * size.y</text>
+<text x="133.2" y="78.1" textLength="105.6" fill="#8b9198">th * size.y</text>
 <text x="315.6" y="78.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="62" width="144.0" height="22" fill="#30363d"/>
-<text x="325.2" y="78.1" textLength="144.0" fill="#555555">The area is the</text>
+<text x="325.2" y="78.1" textLength="144.0" fill="#8b9198">The area is the</text>
 <rect x="469.2" y="62" width="163.2" height="22" fill="#30363d"/>
-<text x="18.0" y="100.1" textLength="28.8" fill="#555555">end</text>
+<text x="18.0" y="100.1" textLength="28.8" fill="#8b9198">end</text>
 <text x="315.6" y="100.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="84" width="19.2" height="22" fill="#30363d"/>
 <text x="325.2" y="100.1" textLength="19.2" fill="#888888">wi</text>
 <rect x="344.4" y="84" width="9.6" height="22" fill="#30363d"/>
 <text x="344.4" y="100.1" textLength="9.6" fill="#c05aa0">k</text>
 <rect x="354.0" y="84" width="192.0" height="22" fill="#30363d"/>
-<text x="354.0" y="100.1" textLength="192.0" fill="#555555">th times the height.</text>
+<text x="354.0" y="100.1" textLength="192.0" fill="#8b9198">th times the height.</text>
 <rect x="546.0" y="84" width="86.4" height="22" fill="#30363d"/>
 <text x="315.6" y="122.1" textLength="9.6" fill="#161b22">│</text>
 <rect x="325.2" y="106" width="307.2" height="22" fill="#30363d"/>

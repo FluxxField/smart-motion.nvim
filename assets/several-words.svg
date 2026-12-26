@@ -98,35 +98,35 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <g class="frame" style="animation-name:show5;animation-delay:4.7s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
 <text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
-<text x="27.6" y="34.1" textLength="38.4" fill="#555555">ocal</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#8b9198">ocal</text>
 <text x="75.6" y="34.1" textLength="9.6" fill="#ff2fd0">s</text>
-<text x="85.2" y="34.1" textLength="86.4" fill="#555555">olors = {</text>
+<text x="85.2" y="34.1" textLength="86.4" fill="#8b9198">olors = {</text>
 <text x="181.2" y="34.1" textLength="9.6" fill="#ff2fd0">u</text>
-<text x="190.8" y="34.1" textLength="28.8" fill="#555555">ed,</text>
+<text x="190.8" y="34.1" textLength="28.8" fill="#8b9198">ed,</text>
 <text x="229.2" y="34.1" textLength="9.6" fill="#ff2fd0">h</text>
-<text x="238.8" y="34.1" textLength="48.0" fill="#555555">reen,</text>
+<text x="238.8" y="34.1" textLength="48.0" fill="#8b9198">reen,</text>
 <text x="296.4" y="34.1" textLength="9.6" fill="#ff2fd0">y</text>
-<text x="306.0" y="34.1" textLength="48.0" fill="#555555">lue }</text>
+<text x="306.0" y="34.1" textLength="48.0" fill="#8b9198">lue }</text>
 <text x="18.0" y="78.1" textLength="9.6" fill="#ff2fd0">j</text>
-<text x="27.6" y="78.1" textLength="19.2" fill="#555555">or</text>
+<text x="27.6" y="78.1" textLength="19.2" fill="#8b9198">or</text>
 <text x="56.4" y="78.1" textLength="9.6" fill="#ff2fd0">l</text>
-<text x="66.0" y="78.1" textLength="9.6" fill="#555555">,</text>
+<text x="66.0" y="78.1" textLength="9.6" fill="#8b9198">,</text>
 <text x="85.2" y="78.1" textLength="9.6" fill="#ff2fd0">e</text>
-<text x="94.8" y="78.1" textLength="38.4" fill="#555555">olor</text>
+<text x="94.8" y="78.1" textLength="38.4" fill="#8b9198">olor</text>
 <text x="142.8" y="78.1" textLength="9.6" fill="#ff2fd0">r</text>
-<text x="152.4" y="78.1" textLength="9.6" fill="#555555">n</text>
+<text x="152.4" y="78.1" textLength="9.6" fill="#8b9198">n</text>
 <text x="171.6" y="78.1" textLength="9.6" fill="#ff2fd0">g</text>
-<text x="181.2" y="78.1" textLength="57.6" fill="#555555">pairs(</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#8b9198">pairs(</text>
 <text x="238.8" y="78.1" textLength="9.6" fill="#ff2fd0">t</text>
-<text x="248.4" y="78.1" textLength="57.6" fill="#555555">olors)</text>
+<text x="248.4" y="78.1" textLength="57.6" fill="#8b9198">olors)</text>
 <text x="315.6" y="78.1" textLength="9.6" fill="#ff2fd0">n</text>
-<text x="325.2" y="78.1" textLength="9.6" fill="#555555">o</text>
+<text x="325.2" y="78.1" textLength="9.6" fill="#8b9198">o</text>
 <text x="37.2" y="100.1" textLength="9.6" fill="#ff2fd0">k</text>
-<text x="46.8" y="100.1" textLength="48.0" fill="#555555">rint(</text>
+<text x="46.8" y="100.1" textLength="48.0" fill="#8b9198">rint(</text>
 <text x="94.8" y="100.1" textLength="9.6" fill="#ff2fd0">i</text>
-<text x="104.4" y="100.1" textLength="48.0" fill="#555555">olor)</text>
+<text x="104.4" y="100.1" textLength="48.0" fill="#8b9198">olor)</text>
 <text x="18.0" y="122.1" textLength="9.6" fill="#ff2fd0">d</text>
-<text x="27.6" y="122.1" textLength="19.2" fill="#555555">nd</text>
+<text x="27.6" y="122.1" textLength="19.2" fill="#8b9198">nd</text>
 <rect x="18" y="171" width="54.4" height="26" rx="5" fill="#484f58"/>
 <text x="26.0" y="189" fill="#e6edf3" font-weight="bold">y</text>
 <text x="35.6" y="189" fill="#e6edf3" font-weight="bold">s</text>
@@ -167,36 +167,36 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <g class="frame" style="animation-name:show7;animation-delay:9.9s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
 <text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
-<text x="27.6" y="34.1" textLength="38.4" fill="#555555">ocal</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#8b9198">ocal</text>
 <text x="75.6" y="34.1" textLength="9.6" fill="#ff2fd0">s</text>
-<text x="85.2" y="34.1" textLength="86.4" fill="#555555">olors = {</text>
+<text x="85.2" y="34.1" textLength="86.4" fill="#8b9198">olors = {</text>
 <rect x="181.2" y="18" width="28.8" height="22" fill="#2fd0ff"/>
 <text x="181.2" y="34.1" textLength="28.8" fill="#fafafa" font-weight="bold">ued</text>
-<text x="210.0" y="34.1" textLength="9.6" fill="#555555">,</text>
+<text x="210.0" y="34.1" textLength="9.6" fill="#8b9198">,</text>
 <text x="229.2" y="34.1" textLength="9.6" fill="#ff2fd0">h</text>
-<text x="238.8" y="34.1" textLength="48.0" fill="#555555">reen,</text>
+<text x="238.8" y="34.1" textLength="48.0" fill="#8b9198">reen,</text>
 <text x="296.4" y="34.1" textLength="9.6" fill="#ff2fd0">y</text>
-<text x="306.0" y="34.1" textLength="48.0" fill="#555555">lue }</text>
+<text x="306.0" y="34.1" textLength="48.0" fill="#8b9198">lue }</text>
 <text x="18.0" y="78.1" textLength="9.6" fill="#ff2fd0">j</text>
-<text x="27.6" y="78.1" textLength="19.2" fill="#555555">or</text>
+<text x="27.6" y="78.1" textLength="19.2" fill="#8b9198">or</text>
 <text x="56.4" y="78.1" textLength="9.6" fill="#ff2fd0">l</text>
-<text x="66.0" y="78.1" textLength="9.6" fill="#555555">,</text>
+<text x="66.0" y="78.1" textLength="9.6" fill="#8b9198">,</text>
 <text x="85.2" y="78.1" textLength="9.6" fill="#ff2fd0">e</text>
-<text x="94.8" y="78.1" textLength="38.4" fill="#555555">olor</text>
+<text x="94.8" y="78.1" textLength="38.4" fill="#8b9198">olor</text>
 <text x="142.8" y="78.1" textLength="9.6" fill="#ff2fd0">r</text>
-<text x="152.4" y="78.1" textLength="9.6" fill="#555555">n</text>
+<text x="152.4" y="78.1" textLength="9.6" fill="#8b9198">n</text>
 <text x="171.6" y="78.1" textLength="9.6" fill="#ff2fd0">g</text>
-<text x="181.2" y="78.1" textLength="57.6" fill="#555555">pairs(</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#8b9198">pairs(</text>
 <text x="238.8" y="78.1" textLength="9.6" fill="#ff2fd0">t</text>
-<text x="248.4" y="78.1" textLength="57.6" fill="#555555">olors)</text>
+<text x="248.4" y="78.1" textLength="57.6" fill="#8b9198">olors)</text>
 <text x="315.6" y="78.1" textLength="9.6" fill="#ff2fd0">n</text>
-<text x="325.2" y="78.1" textLength="9.6" fill="#555555">o</text>
+<text x="325.2" y="78.1" textLength="9.6" fill="#8b9198">o</text>
 <text x="37.2" y="100.1" textLength="9.6" fill="#ff2fd0">k</text>
-<text x="46.8" y="100.1" textLength="48.0" fill="#555555">rint(</text>
+<text x="46.8" y="100.1" textLength="48.0" fill="#8b9198">rint(</text>
 <text x="94.8" y="100.1" textLength="9.6" fill="#ff2fd0">i</text>
-<text x="104.4" y="100.1" textLength="48.0" fill="#555555">olor)</text>
+<text x="104.4" y="100.1" textLength="48.0" fill="#8b9198">olor)</text>
 <text x="18.0" y="122.1" textLength="9.6" fill="#ff2fd0">d</text>
-<text x="27.6" y="122.1" textLength="19.2" fill="#555555">nd</text>
+<text x="27.6" y="122.1" textLength="19.2" fill="#8b9198">nd</text>
 <rect x="18" y="171" width="73.6" height="26" rx="5" fill="#484f58"/>
 <text x="26.0" y="189" fill="#e6edf3" font-weight="bold">y</text>
 <text x="35.6" y="189" fill="#e6edf3" font-weight="bold">s</text>
@@ -209,37 +209,37 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <g class="frame" style="animation-name:show8;animation-delay:12.5s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
 <text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
-<text x="27.6" y="34.1" textLength="38.4" fill="#555555">ocal</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#8b9198">ocal</text>
 <text x="75.6" y="34.1" textLength="9.6" fill="#ff2fd0">s</text>
-<text x="85.2" y="34.1" textLength="86.4" fill="#555555">olors = {</text>
+<text x="85.2" y="34.1" textLength="86.4" fill="#8b9198">olors = {</text>
 <rect x="181.2" y="18" width="28.8" height="22" fill="#2fd0ff"/>
 <text x="181.2" y="34.1" textLength="28.8" fill="#fafafa" font-weight="bold">ued</text>
-<text x="210.0" y="34.1" textLength="9.6" fill="#555555">,</text>
+<text x="210.0" y="34.1" textLength="9.6" fill="#8b9198">,</text>
 <rect x="229.2" y="18" width="48.0" height="22" fill="#2fd0ff"/>
 <text x="229.2" y="34.1" textLength="48.0" fill="#fafafa" font-weight="bold">hreen</text>
-<text x="277.2" y="34.1" textLength="9.6" fill="#555555">,</text>
+<text x="277.2" y="34.1" textLength="9.6" fill="#8b9198">,</text>
 <text x="296.4" y="34.1" textLength="9.6" fill="#ff2fd0">y</text>
-<text x="306.0" y="34.1" textLength="48.0" fill="#555555">lue }</text>
+<text x="306.0" y="34.1" textLength="48.0" fill="#8b9198">lue }</text>
 <text x="18.0" y="78.1" textLength="9.6" fill="#ff2fd0">j</text>
-<text x="27.6" y="78.1" textLength="19.2" fill="#555555">or</text>
+<text x="27.6" y="78.1" textLength="19.2" fill="#8b9198">or</text>
 <text x="56.4" y="78.1" textLength="9.6" fill="#ff2fd0">l</text>
-<text x="66.0" y="78.1" textLength="9.6" fill="#555555">,</text>
+<text x="66.0" y="78.1" textLength="9.6" fill="#8b9198">,</text>
 <text x="85.2" y="78.1" textLength="9.6" fill="#ff2fd0">e</text>
-<text x="94.8" y="78.1" textLength="38.4" fill="#555555">olor</text>
+<text x="94.8" y="78.1" textLength="38.4" fill="#8b9198">olor</text>
 <text x="142.8" y="78.1" textLength="9.6" fill="#ff2fd0">r</text>
-<text x="152.4" y="78.1" textLength="9.6" fill="#555555">n</text>
+<text x="152.4" y="78.1" textLength="9.6" fill="#8b9198">n</text>
 <text x="171.6" y="78.1" textLength="9.6" fill="#ff2fd0">g</text>
-<text x="181.2" y="78.1" textLength="57.6" fill="#555555">pairs(</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#8b9198">pairs(</text>
 <text x="238.8" y="78.1" textLength="9.6" fill="#ff2fd0">t</text>
-<text x="248.4" y="78.1" textLength="57.6" fill="#555555">olors)</text>
+<text x="248.4" y="78.1" textLength="57.6" fill="#8b9198">olors)</text>
 <text x="315.6" y="78.1" textLength="9.6" fill="#ff2fd0">n</text>
-<text x="325.2" y="78.1" textLength="9.6" fill="#555555">o</text>
+<text x="325.2" y="78.1" textLength="9.6" fill="#8b9198">o</text>
 <text x="37.2" y="100.1" textLength="9.6" fill="#ff2fd0">k</text>
-<text x="46.8" y="100.1" textLength="48.0" fill="#555555">rint(</text>
+<text x="46.8" y="100.1" textLength="48.0" fill="#8b9198">rint(</text>
 <text x="94.8" y="100.1" textLength="9.6" fill="#ff2fd0">i</text>
-<text x="104.4" y="100.1" textLength="48.0" fill="#555555">olor)</text>
+<text x="104.4" y="100.1" textLength="48.0" fill="#8b9198">olor)</text>
 <text x="18.0" y="122.1" textLength="9.6" fill="#ff2fd0">d</text>
-<text x="27.6" y="122.1" textLength="19.2" fill="#555555">nd</text>
+<text x="27.6" y="122.1" textLength="19.2" fill="#8b9198">nd</text>
 <rect x="18" y="171" width="83.2" height="26" rx="5" fill="#484f58"/>
 <text x="26.0" y="189" fill="#e6edf3" font-weight="bold">y</text>
 <text x="35.6" y="189" fill="#e6edf3" font-weight="bold">s</text>
@@ -253,38 +253,38 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <g class="frame" style="animation-name:show9;animation-delay:15.1s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
 <text x="18.0" y="34.1" textLength="9.6" fill="#30363d">f</text>
-<text x="27.6" y="34.1" textLength="38.4" fill="#555555">ocal</text>
+<text x="27.6" y="34.1" textLength="38.4" fill="#8b9198">ocal</text>
 <text x="75.6" y="34.1" textLength="9.6" fill="#ff2fd0">s</text>
-<text x="85.2" y="34.1" textLength="86.4" fill="#555555">olors = {</text>
+<text x="85.2" y="34.1" textLength="86.4" fill="#8b9198">olors = {</text>
 <rect x="181.2" y="18" width="28.8" height="22" fill="#2fd0ff"/>
 <text x="181.2" y="34.1" textLength="28.8" fill="#fafafa" font-weight="bold">ued</text>
-<text x="210.0" y="34.1" textLength="9.6" fill="#555555">,</text>
+<text x="210.0" y="34.1" textLength="9.6" fill="#8b9198">,</text>
 <rect x="229.2" y="18" width="48.0" height="22" fill="#2fd0ff"/>
 <text x="229.2" y="34.1" textLength="48.0" fill="#fafafa" font-weight="bold">hreen</text>
-<text x="277.2" y="34.1" textLength="9.6" fill="#555555">,</text>
+<text x="277.2" y="34.1" textLength="9.6" fill="#8b9198">,</text>
 <rect x="296.4" y="18" width="38.4" height="22" fill="#2fd0ff"/>
 <text x="296.4" y="34.1" textLength="38.4" fill="#fafafa" font-weight="bold">ylue</text>
-<text x="344.4" y="34.1" textLength="9.6" fill="#555555">}</text>
+<text x="344.4" y="34.1" textLength="9.6" fill="#8b9198">}</text>
 <text x="18.0" y="78.1" textLength="9.6" fill="#ff2fd0">j</text>
-<text x="27.6" y="78.1" textLength="19.2" fill="#555555">or</text>
+<text x="27.6" y="78.1" textLength="19.2" fill="#8b9198">or</text>
 <text x="56.4" y="78.1" textLength="9.6" fill="#ff2fd0">l</text>
-<text x="66.0" y="78.1" textLength="9.6" fill="#555555">,</text>
+<text x="66.0" y="78.1" textLength="9.6" fill="#8b9198">,</text>
 <text x="85.2" y="78.1" textLength="9.6" fill="#ff2fd0">e</text>
-<text x="94.8" y="78.1" textLength="38.4" fill="#555555">olor</text>
+<text x="94.8" y="78.1" textLength="38.4" fill="#8b9198">olor</text>
 <text x="142.8" y="78.1" textLength="9.6" fill="#ff2fd0">r</text>
-<text x="152.4" y="78.1" textLength="9.6" fill="#555555">n</text>
+<text x="152.4" y="78.1" textLength="9.6" fill="#8b9198">n</text>
 <text x="171.6" y="78.1" textLength="9.6" fill="#ff2fd0">g</text>
-<text x="181.2" y="78.1" textLength="57.6" fill="#555555">pairs(</text>
+<text x="181.2" y="78.1" textLength="57.6" fill="#8b9198">pairs(</text>
 <text x="238.8" y="78.1" textLength="9.6" fill="#ff2fd0">t</text>
-<text x="248.4" y="78.1" textLength="57.6" fill="#555555">olors)</text>
+<text x="248.4" y="78.1" textLength="57.6" fill="#8b9198">olors)</text>
 <text x="315.6" y="78.1" textLength="9.6" fill="#ff2fd0">n</text>
-<text x="325.2" y="78.1" textLength="9.6" fill="#555555">o</text>
+<text x="325.2" y="78.1" textLength="9.6" fill="#8b9198">o</text>
 <text x="37.2" y="100.1" textLength="9.6" fill="#ff2fd0">k</text>
-<text x="46.8" y="100.1" textLength="48.0" fill="#555555">rint(</text>
+<text x="46.8" y="100.1" textLength="48.0" fill="#8b9198">rint(</text>
 <text x="94.8" y="100.1" textLength="9.6" fill="#ff2fd0">i</text>
-<text x="104.4" y="100.1" textLength="48.0" fill="#555555">olor)</text>
+<text x="104.4" y="100.1" textLength="48.0" fill="#8b9198">olor)</text>
 <text x="18.0" y="122.1" textLength="9.6" fill="#ff2fd0">d</text>
-<text x="27.6" y="122.1" textLength="19.2" fill="#555555">nd</text>
+<text x="27.6" y="122.1" textLength="19.2" fill="#8b9198">nd</text>
 <rect x="18" y="171" width="92.8" height="26" rx="5" fill="#484f58"/>
 <text x="26.0" y="189" fill="#e6edf3" font-weight="bold">y</text>
 <text x="35.6" y="189" fill="#e6edf3" font-weight="bold">s</text>
