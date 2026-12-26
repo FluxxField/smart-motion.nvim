@@ -29,7 +29,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="200.4" y="56.1" textLength="9.6" fill="#ff7b72">+</text>
 <text x="219.6" y="56.1" textLength="9.6" fill="#79c0ff">2</text>
 <text x="229.2" y="56.1" textLength="9.6" fill="#e6edf3">)</text>
-<text class="say" x="18.0" y="123" fill="#e6edf3">Put ( ) around width + 2. The cursor is on width.</text>
+<text class="say" x="18.0" y="123" fill="#e6edf3">You want to put ( ) around width + 2. The cursor is on width.</text>
 </g>
 <g class="frame" style="animation-name:show2;animation-delay:2.6s">
 <text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
@@ -116,7 +116,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="35.6" y="123" fill="#e6edf3" font-weight="bold">s</text>
 <text x="45.2" y="123" fill="#e6edf3" font-weight="bold">i</text>
 <text x="54.8" y="123" fill="#ff2fd0" font-weight="bold">w</text>
-<text class="say" x="84.4" y="123" fill="#e6edf3">labels the words. The one you are on needs no label.</text>
+<text class="say" x="84.4" y="123" fill="#e6edf3">labels the words. For the word at the cursor, you can skip the label.</text>
 </g>
 <g class="frame" style="animation-name:show6;animation-delay:7.3s">
 <text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
@@ -143,7 +143,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="45.2" y="123" fill="#e6edf3" font-weight="bold">i</text>
 <text x="54.8" y="123" fill="#e6edf3" font-weight="bold">w</text>
 <text x="64.4" y="123" fill="#ff2fd0" font-weight="bold">;</text>
-<text class="say" x="94.0" y="123" fill="#e6edf3">; grows to the syntax around it.</text>
+<text class="say" x="94.0" y="123" fill="#e6edf3">grows the selection to the code around the word.</text>
 </g>
 <g class="frame" style="animation-name:show7;animation-delay:9.9s">
 <text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
@@ -168,6 +168,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="54.8" y="123" fill="#e6edf3" font-weight="bold">w</text>
 <text x="64.4" y="123" fill="#e6edf3" font-weight="bold">;</text>
 <text x="74.0" y="123" fill="#ff2fd0" font-weight="bold">)</text>
-<text class="say" x="103.6" y="123" fill="#e6edf3">Then the pair, and it is around all of it.</text>
+<text class="say" x="103.6" y="123" fill="#e6edf3">puts ( ) around the selection.</text>
 </g>
 </svg>

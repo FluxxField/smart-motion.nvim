@@ -138,7 +138,8 @@ function M.run(ctx, cfg, motion_state)
 		end
 	end
 
-	-- The motion key again is no label where it has a meaning: the target at the cursor (dww), or one step (jj)
+	-- Don't use the motion key as a label when pressing it again does something: dww takes the target at the
+	-- cursor, and jj moves one step
 	local is_step_key = motion_state.jump_on_other_keys
 		and (motion_state.search_text or "") == ""
 		and not operator_pending.is_waiting(ctx)

@@ -40,7 +40,7 @@ function M.select_without_label(ctx, cfg, motion_state)
 	motion_state.selected_jump_target = target or motion_state.selected_jump_target
 end
 
---- ea, wx: a key that is no label goes on from the first target, as if there were no labels.
+--- ea, wx: a key that isn't a label moves to the first target and is then left to Vim.
 --- Only for motions that just move. An operator changes text, so there a wrong key has to cancel.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState

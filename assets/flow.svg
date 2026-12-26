@@ -49,7 +49,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="152.4" y="166.1" textLength="48.0" fill="#d2a8ff">floor</text>
 <text x="200.4" y="166.1" textLength="48.0" fill="#e6edf3">(sum)</text>
 <text x="18.0" y="188.1" textLength="28.8" fill="#ff7b72">end</text>
-<text class="say" x="18.0" y="255" fill="#e6edf3">You want to go to item, and then a bit further.</text>
+<text class="say" x="18.0" y="255" fill="#e6edf3">You want to go to item, and then keep moving.</text>
 </g>
 <g class="frame" style="animation-name:show2;animation-delay:2.6s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -155,7 +155,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="37.2" y="188.1" textLength="9.6" fill="#8b9198">d</text>
 <rect x="18" y="237" width="25.6" height="26" rx="5" fill="#484f58"/>
 <text x="26.0" y="255" fill="#ff2fd0" font-weight="bold">w</text>
-<text class="say" x="55.6" y="255" fill="#e6edf3">labels the words.</text>
+<text class="say" x="55.6" y="255" fill="#e6edf3">labels the words after the cursor.</text>
 </g>
 <g class="frame" style="animation-name:show3;animation-delay:5.2s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -228,7 +228,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="26.0" y="255" fill="#e6edf3" font-weight="bold">w</text>
 <text x="35.6" y="255" fill="#e6edf3" font-weight="bold">u</text>
 <text x="45.2" y="255" fill="#ff2fd0" font-weight="bold">n</text>
-<text class="say" x="74.8" y="255" fill="#e6edf3">Pick one...</text>
+<text class="say" x="74.8" y="255" fill="#e6edf3">Press its label, and the cursor jumps there.</text>
 </g>
 <g class="frame" style="animation-name:show5;animation-delay:10.4s">
 <text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
@@ -271,7 +271,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="35.6" y="255" fill="#e6edf3" font-weight="bold">u</text>
 <text x="45.2" y="255" fill="#e6edf3" font-weight="bold">n</text>
 <text x="54.8" y="255" fill="#ff2fd0" font-weight="bold">w</text>
-<text class="say" x="84.4" y="255" fill="#e6edf3">...and w right after it just moves, like in Vim.</text>
+<text class="say" x="84.4" y="255" fill="#e6edf3">moves to the next word, without labels, like in Vim.</text>
 </g>
 <g class="frame" style="animation-name:show6;animation-delay:13.0s">
 <text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
@@ -315,7 +315,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="45.2" y="255" fill="#e6edf3" font-weight="bold">n</text>
 <text x="54.8" y="255" fill="#e6edf3" font-weight="bold">w</text>
 <text x="64.4" y="255" fill="#ff2fd0" font-weight="bold">w</text>
-<text class="say" x="94.0" y="255" fill="#e6edf3">Again. No labels while you keep going.</text>
+<text class="say" x="94.0" y="255" fill="#e6edf3">Press w again. As long as you keep moving, there are no labels.</text>
 </g>
 <g class="frame" style="animation-name:show7;animation-delay:15.6s">
 <text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
@@ -360,6 +360,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="54.8" y="255" fill="#e6edf3" font-weight="bold">w</text>
 <text x="64.4" y="255" fill="#e6edf3" font-weight="bold">w</text>
 <text x="74.0" y="255" fill="#ff2fd0" font-weight="bold">j</text>
-<text class="say" x="103.6" y="255" fill="#e6edf3">Other motions join in.</text>
+<text class="say" x="103.6" y="255" fill="#e6edf3">moves down a line. You can mix motions.</text>
 </g>
 </svg>

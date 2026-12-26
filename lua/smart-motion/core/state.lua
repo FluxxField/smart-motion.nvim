@@ -196,7 +196,7 @@ function M.count_labels(target_count, total_keys)
 		return target_count, 0, 0
 	end
 
-	-- A key that starts a two-key label is no label itself, and is followed by one of the keys that do the same
+	-- A key that starts a two-key label can't also be a label of its own. The second key is one of these keys too
 	local sacrificed = 0
 	while sacrificed < total_keys and total_keys - sacrificed + sacrificed ^ 2 < target_count do
 		sacrificed = sacrificed + 1

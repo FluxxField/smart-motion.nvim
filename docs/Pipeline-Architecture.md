@@ -21,7 +21,7 @@ This document explains each stage in depth.
 | **Modifier** | Enrich targets with metadata | No |
 | **Filter** | Narrow down which targets to show | No |
 | **Visualizer** | Render hints/labels to user | Yes |
-| **Selection** | Pick a target: by label, or the Nth with a count | Automatic |
+| **Selection** | Pick a target: by its label, or the Nth one when you give a count | Automatic |
 | **Range** | How much an operator covers | Automatic |
 | **Action** | Execute on selected target | Yes |
 
@@ -58,7 +58,7 @@ The coroutine design enables:
 
 | Collector | What it yields |
 |-----------|----------------|
-| `lines` | Lines around the cursor, as far as the filter can see, with `text` and `line_number` |
+| `lines` | Lines around the cursor, only as far as the filter needs, with `text` and `line_number` |
 | `treesitter` | Syntax nodes matching configured types |
 | `patterns` | Targets matching vim regex patterns against buffer lines |
 | `indents` | Blocks of indented lines |
@@ -74,8 +74,8 @@ The coroutine design enables:
 
 The `patterns` collector finds targets using vim regex. It reads from the `options` of the motion:
 
-- **`patterns`** (string[]) — Array of vim regex strings to match
-- **`patterns_whole_line`** (boolean) — If `true`, the entire matching line is the target instead of just the match
+- **`patterns`** (string[]): Array of vim regex strings to match
+- **`patterns_whole_line`** (boolean): If `true`, the entire matching line is the target instead of just the match
 
 ```lua
 options = {
@@ -108,11 +108,11 @@ when = {
 }
 ```
 
-This is one of the cases of `when`. See [When Something Differs](Building-Custom-Motions.md#when-something-differs).
+`filetype` is one of the cases of `when`. See [Change a Motion for One Case](Building-Custom-Motions.md#change-a-motion-for-one-case).
 
 ### Treesitter Collector Modes
 
-The `treesitter` collector is powerful. It supports four modes:
+The `treesitter` collector supports four modes:
 
 **1. Raw Query** (`ts_query`)
 ```lua
@@ -120,7 +120,7 @@ options = {
   ts_query = "(function_declaration name: (identifier) @name) @func",
 }
 ```
-Language-specific queries with full treesitter power.
+You can write any treesitter query here. A query is specific to one language.
 
 **2. Node Type Matching** (`ts_node_types`)
 ```lua
@@ -157,11 +157,11 @@ When `motion_state.multi_window = true`, the pipeline automatically wraps collec
 2. Injects `metadata.bufnr` and `metadata.winid` into each yielded item
 3. Current window is processed first (for label priority)
 
-This is transparent to collectors. They don't need modification.
+Collectors don't need any changes for this.
 
-### How Far to Look
+### Limit Which Lines Are Read
 
-Collecting lines that the filter throws away again is slow in a long file. So the filter says how far it can see, in `motion_state.scope`, and the collector reads only that:
+Collecting lines that the filter throws away again is slow in a long file. So the filter says which lines it needs, in `motion_state.scope`, and the collector reads only those lines:
 
 | `scope` | Lines collected |
 |---------|-----------------|
@@ -257,7 +257,7 @@ A target should have:
 | `lines` | Entire lines as targets |
 | `text_search_1_char` | Single character matches |
 | `text_search_2_char` | Two character matches (inclusive) |
-| `text_search_2_char_until` | Two char with `exclude_target = true` (till) |
+| `text_search_2_char_until` | Two character matches with `exclude_target = true` (like `t`) |
 | `live_search` | Incremental search matches |
 | `fuzzy_search` | Fuzzy matched targets |
 | `pass_through` | Collector output unchanged |
@@ -284,11 +284,11 @@ M.on_key = function(ctx, cfg, motion_state, key)
 end
 ```
 
-`on_key` returns what the engine should do next, see [Saying What Comes Next](#saying-what-comes-next). Return nothing to wait for more keys. Special keys arrive as Vim's `getcharstr()` gives them, `<Esc>` is `"\27"`.
+`on_key` returns what the engine should do next. See [Tell the Engine What to Do Next](#tell-the-engine-what-to-do-next). Return nothing to wait for more keys. Special keys arrive as Vim's `getcharstr()` gives them. For example, `<Esc>` is `"\27"`.
 
 The older `before_input_loop` hook still works. It runs before the extractor and reads the keys itself, for example with `vim.fn.getcharstr()`. Use `on_key` for new extractors: the engine can then wait for a key instead of asking for one again and again.
 
-### Saying What Comes Next
+### Tell the Engine What to Do Next
 
 A module that wants to stop the search for targets, or skip the labels, returns one of the values in `require("smart-motion.consts").EXIT_TYPE`:
 
@@ -299,9 +299,9 @@ A module that wants to stop the search for targets, or skip the labels, returns 
 | `CONTINUE_TO_SELECTION` | Typing is done, wait for a label |
 
 - `on_key` and a visualizer's `run` return the value itself.
-- A function wrapped with `module_wrapper` returns it second, after its result: `return target, EXIT_TYPE.AUTO_SELECT`.
+- A function wrapped with `module_wrapper` returns the value as its second result, after the target: `return target, EXIT_TYPE.AUTO_SELECT`.
 
-Throwing the value with `require("smart-motion.core.events.exit").throw(value)` does the same, from any depth. An ordinary error in a module ends the motion and is shown to the user.
+Throwing the value with `require("smart-motion.core.events.exit").throw(value)` does the same, even from deep inside other functions. An ordinary error in a module ends the motion and is shown to the user.
 
 ### Creating a Custom Extractor
 
@@ -364,7 +364,7 @@ options = {
 }
 ```
 
-The visualizer will sort before assigning labels.
+The visualizer sorts the targets before it assigns labels.
 
 ### Creating a Custom Modifier
 
@@ -449,7 +449,7 @@ M.run = require("smart-motion.utils").module_wrapper(function(ctx, cfg, motion_s
   end
 end)
 
--- Optional: this filter never keeps anything off screen, so do not collect it
+-- Optional: this filter never keeps anything off screen, so those lines don't need to be collected
 M.metadata = {
   motion_state = { scope = "visible" },
 }
@@ -457,7 +457,7 @@ M.metadata = {
 return M
 ```
 
-Leave `scope` out if the filter can keep targets that are off screen. See [How Far to Look](#how-far-to-look).
+Leave `scope` out if the filter can keep targets that are off screen. See [Limit Which Lines Are Read](#limit-which-lines-are-read).
 
 Register:
 ```lua
@@ -500,8 +500,8 @@ end
 
 Labels are generated based on:
 - `cfg.keys`: Available characters
-- Number of targets: Single chars for few, double for many
-- Label conflict avoidance: In search mode, labels can't be valid continuations
+- Number of targets: Single characters when there are few, two characters when there are many
+- Label conflict avoidance: In search mode, a label can't be a character that could be the next one in your search
 
 ### Creating a Custom Visualizer
 
@@ -509,7 +509,7 @@ Labels are generated based on:
 local M = {}
 
 function M.run(ctx, cfg, motion_state)
-  -- Could show in a floating window, a list, etc.
+  -- You could show the targets in a floating window, a list, etc.
   for i, target in ipairs(motion_state.jump_targets) do
     local label = cfg.keys[i]
     if not label then break end
@@ -538,7 +538,7 @@ Both are named modules, like every other stage, and both have a default.
 
 A count swaps these two parts and leaves the rest of the pipeline alone. See **[Counts](Building-Custom-Motions.md#counts)**.
 
-A count can go past the visible lines. The pipeline then runs again with more lines until the Nth target is found.
+The target that a count asks for can be past the visible lines. The pipeline then runs again with more lines until the Nth target is found.
 
 ---
 
@@ -623,7 +623,7 @@ Every module receives three arguments:
 |----------|---------|
 | `ctx` | Read-only context (bufnr, winid, cursor position) |
 | `cfg` | User configuration from setup() |
-| `motion_state` | What was typed, the rules, and the result so far, see [Motion State](API-Reference.md#motion-state) |
+| `motion_state` | What you typed, the rules of the motion, and the result so far. See [Motion State](API-Reference.md#motion-state) |
 
 ### Context (`ctx`)
 
@@ -654,7 +654,7 @@ Key fields:
 
 ### Where the Rules Come From
 
-Several places can set a `motion_state` field. They are merged once, before the pipeline runs, in this order. A later one wins:
+Several places can set a `motion_state` field. They are merged once, before the pipeline runs, in this order. When two set the same field, the later one wins:
 
 | | From | Example |
 |---|------|---------|
@@ -663,11 +663,11 @@ Several places can set a `motion_state` field. They are merged once, before the 
 | 3 | The `options` of the motion or operator | `e` sets `hint_position = "end"` |
 | 4 | The `options` of what follows an operator | `de` takes `hint_position = "end"` from `e` |
 | 5 | `when.count`, when there is a count | `d3w` |
-| 6 | What the user changed while picking, such as `toggle_direction` | `.` uses it again |
+| 6 | What the user changed while picking, such as `toggle_direction` | Dot-repeat (`.`) keeps that change |
 
-3 and 4 include their cases of `when`: first the filetype, then the mode of a motion, or inside and around of a textobject. A case can also change the parts. That happens first, so in 2 the modules are the ones that will run.
+Steps 3 and 4 also include the cases of `when`: first the filetype case, then the mode case of a motion, or the `inside` or `around` case of a textobject. For a motion that follows an operator, only the filetype case counts. A case can also change the parts. Parts are changed before anything is merged, so step 2 reads the modules that will actually run.
 
-All of this happens in `core/engine/resolve.lua`, and nowhere else. It does not read keys and does not change the registered motion, so `.` runs it again for the new cursor position.
+All of this happens in `core/engine/resolve.lua`, and nowhere else. That file does not read keys and does not change the registered motion, so `.` can run it again for the new cursor position.
 
 ---
 
