@@ -30,17 +30,17 @@ local result3 = undefined_variable_gamma .. " text"
 ---@param name string
 ---@return string
 local function format_entry(count, name)
-	return name .. ": " .. count -- type warning: count is integer, concat expects string
+  return name .. ": " .. count -- type warning: count is integer, concat expects string
 end
 
 ---@param items string[]
 ---@return integer
 local function sum_items(items)
-	local total = 0
-	for _, item in ipairs(items) do
-		total = total + item -- type warning: item is string, arithmetic expects number
-	end
-	return total
+  local total = 0
+  for _, item in ipairs(items) do
+    total = total + item -- type warning: item is string, arithmetic expects number
+  end
+  return total
 end
 
 -- ── Section 3: Unused variable warnings ───────────────────────
@@ -51,21 +51,21 @@ local unused_gamma = { 1, 2, 3 }
 local unused_delta = true
 
 local function unused_params(important, also_important, ignored_param)
-	return important + also_important
+  return important + also_important
 end
 
 -- ── Section 4: Deprecated function warnings ───────────────────
 
 ---@deprecated Use new_api() instead
 local function old_api(data)
-	return data
+  return data
 end
 
 local value = old_api("test") -- should show deprecated warning
 
 ---@deprecated
 local function legacy_handler(event)
-	return event
+  return event
 end
 
 local handled = legacy_handler("click") -- deprecated warning
@@ -93,15 +93,15 @@ local error_three = yet_another_undefined() -- ERROR: undefined
 -- Use this as a starting point: press ]d to jump to the first diagnostic
 
 local function clean_function(x, y)
-	return x + y
+  return x + y
 end
 
 local function another_clean_function(items)
-	local result = {}
-	for i, v in ipairs(items) do
-		result[i] = tostring(v)
-	end
-	return result
+  local result = {}
+  for i, v in ipairs(items) do
+    result[i] = tostring(v)
+  end
+  return result
 end
 
 local data = { 1, 2, 3, 4, 5 }

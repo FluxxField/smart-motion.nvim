@@ -141,10 +141,7 @@ local BLOCK = {
 
 T["indent"]["inside is the block, around takes the lines that open and close it"] = function()
 	local inner, around = { cursor = { 5, 4 } }, { cursor = { 4, 2 } }
-	expect.equality(
-		press("diif", BLOCK, inner).lines,
-		{ "if a then", "  b()", "", "  if c then", "  end", "end", "x()" }
-	)
+	expect.equality(press("diif", BLOCK, inner).lines, { "if a then", "  b()", "", "  if c then", "  end", "end", "x()" })
 	expect.equality(press("daif", BLOCK, around).lines, { "if a then", "  b()", "", "end", "x()" })
 	expect.equality(press("diif", BLOCK, { cursor = { 2, 2 } }).lines, { "if a then", "end", "x()" })
 	expect.equality(press("daif", BLOCK).lines, { "x()" })
@@ -211,22 +208,8 @@ T["subword"]["parts of a name"] = function()
 		table.insert(parts, text)
 	end
 	expect.equality(parts, {
-		"get",
-		"HTTP",
-		"Response",
-		"2",
-		"snake",
-		"case",
-		"SCREAMING",
-		"CASE",
-		"x",
-		"y",
-		"caf\195\169",
-		"Bar",
-		"\195\137tat",
-		"A",
-		"1",
-		"b",
+		"get", "HTTP", "Response", "2", "snake", "case", "SCREAMING", "CASE", "x", "y",
+		"caf\195\169", "Bar", "\195\137tat", "A", "1", "b",
 	})
 end
 
@@ -264,11 +247,7 @@ T["subword"]["the words preset can use them"] = function()
 	local result = helpers.press("wf", {
 		lines = { "fooBarBaz" },
 		cursor = { 1, 0 },
-		config = {
-			presets = {
-				words = { w = { options = { word_pattern = require("smart-motion.consts").SUBWORD_PATTERN } } },
-			},
-		},
+		config = { presets = { words = { w = { options = { word_pattern = require("smart-motion.consts").SUBWORD_PATTERN } } } } },
 	})
 	expect.equality(result.cursor, { 1, 3 })
 end

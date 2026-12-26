@@ -210,7 +210,8 @@ local function to_target(piece)
 	end
 
 	local start_pos, end_pos = piece.start_pos, piece.end_pos
-	local lines = vim.api.nvim_buf_get_text(bufnr_of(piece), start_pos.row, start_pos.col, end_pos.row, end_pos.col, {})
+	local lines =
+		vim.api.nvim_buf_get_text(bufnr_of(piece), start_pos.row, start_pos.col, end_pos.row, end_pos.col, {})
 	return {
 		start_pos = start_pos,
 		end_pos = end_pos,

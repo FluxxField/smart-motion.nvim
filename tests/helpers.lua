@@ -141,8 +141,7 @@ end
 ---@param opts { lines: string[], cursor: integer[], config?: table, before?: string }
 ---@return { lines: string[], cursor: integer[], register: string }
 function M.press(keys, opts)
-	local config =
-		vim.tbl_deep_extend("force", vim.deepcopy(M.test_config), { search_timeout_ms = 20 }, opts.config or {})
+	local config = vim.tbl_deep_extend("force", vim.deepcopy(M.test_config), { search_timeout_ms = 20 }, opts.config or {})
 	if vim.tbl_isempty(config.presets) then
 		config.presets = nil
 	end
@@ -200,12 +199,7 @@ local function start_typing(steps, opts)
 		steps = steps,
 		lines = opts.lines,
 		cursor = opts.cursor,
-		config = vim.tbl_deep_extend(
-			"force",
-			vim.deepcopy(M.test_config),
-			{ search_timeout_ms = 40 },
-			opts.config or {}
-		),
+		config = vim.tbl_deep_extend("force", vim.deepcopy(M.test_config), { search_timeout_ms = 40 }, opts.config or {}),
 		before = opts.before,
 		pause = opts.pause or 100,
 	})

@@ -56,22 +56,27 @@ local function _delete_delimiters(ctx, motion_state)
 	)
 
 	-- Delete open delimiter
-	vim.api.nvim_buf_set_text(bufnr, open_pos.start.row, open_pos.start.col, open_end_row, open_end_col, { "" })
+	vim.api.nvim_buf_set_text(
+		bufnr,
+		open_pos.start.row,
+		open_pos.start.col,
+		open_end_row,
+		open_end_col,
+		{ "" }
+	)
 
 	-- For gzp
 	pair_defs.last_removed = { open = meta.pair_open, close = meta.pair_close, pad = false }
 
-	log.debug(
-		string.format(
-			"surround delete: removed '%s' at %d:%d and '%s' at %d:%d",
-			meta.pair_open,
-			open_pos.start.row,
-			open_pos.start.col,
-			meta.pair_close,
-			close_pos.start.row,
-			close_pos.start.col
-		)
-	)
+	log.debug(string.format(
+		"surround delete: removed '%s' at %d:%d and '%s' at %d:%d",
+		meta.pair_open,
+		open_pos.start.row,
+		open_pos.start.col,
+		meta.pair_close,
+		close_pos.start.row,
+		close_pos.start.col
+	))
 end
 
 --- Yanks delimiter characters to the register.
@@ -197,17 +202,22 @@ local function _change_delimiters(ctx, cfg, motion_state)
 	)
 
 	-- Replace open delimiter
-	vim.api.nvim_buf_set_text(bufnr, open_pos.start.row, open_pos.start.col, open_end_row, open_end_col, { open_text })
-
-	log.debug(
-		string.format(
-			"surround change: replaced '%s%s' with '%s%s'",
-			meta.pair_open,
-			meta.pair_close,
-			new_pair.open,
-			new_pair.close
-		)
+	vim.api.nvim_buf_set_text(
+		bufnr,
+		open_pos.start.row,
+		open_pos.start.col,
+		open_end_row,
+		open_end_col,
+		{ open_text }
 	)
+
+	log.debug(string.format(
+		"surround change: replaced '%s%s' with '%s%s'",
+		meta.pair_open,
+		meta.pair_close,
+		new_pair.open,
+		new_pair.close
+	))
 end
 
 --- Go on in insert mode, where one undo takes back what was deleted and what is typed.
@@ -252,7 +262,14 @@ local function _change_function_name(ctx, cfg, motion_state)
 	highlight_mod.clear(ctx, cfg, motion_state)
 
 	-- Delete the function name (keep the paren)
-	vim.api.nvim_buf_set_text(bufnr, open_pos.start.row, open_pos.start.col, open_pos.start.row, name_end_col, { "" })
+	vim.api.nvim_buf_set_text(
+		bufnr,
+		open_pos.start.row,
+		open_pos.start.col,
+		open_pos.start.row,
+		name_end_col,
+		{ "" }
+	)
 
 	-- Position cursor at where the name was and enter insert mode
 	vim.api.nvim_win_set_cursor(winid, { open_pos.start.row + 1, open_pos.start.col })
@@ -420,26 +437,21 @@ local function _multi_change_delimiters(ctx, cfg, motion_state, targets)
 		-- Replace close first
 		vim.api.nvim_buf_set_text(
 			bufnr,
-			close_start_row,
-			close_start_col,
-			close_pos["end"].row,
-			close_pos["end"].col,
+			close_start_row, close_start_col,
+			close_pos["end"].row, close_pos["end"].col,
 			{ close_text }
 		)
 		-- Replace open
 		vim.api.nvim_buf_set_text(
 			bufnr,
-			open_pos.start.row,
-			open_pos.start.col,
-			open_end_row,
-			open_end_col,
+			open_pos.start.row, open_pos.start.col,
+			open_end_row, open_end_col,
 			{ open_text }
 		)
 	end
 
-	log.debug(
-		string.format("surround multi-change: changed %d pairs to '%s%s'", #targets, new_pair.open, new_pair.close)
-	)
+	log.debug(string.format("surround multi-change: changed %d pairs to '%s%s'",
+		#targets, new_pair.open, new_pair.close))
 end
 
 --- Dispatching action for surround operations.

@@ -212,7 +212,8 @@ end
 --- @return boolean
 function motions.has_composable_with_prefix(prefix)
 	for _, motion in pairs(motions.by_key) do
-		if motion.composable and motion.trigger_key ~= prefix and vim.startswith(motion.trigger_key, prefix) then
+		if motion.composable and motion.trigger_key ~= prefix
+			and vim.startswith(motion.trigger_key, prefix) then
 			return true
 		end
 	end

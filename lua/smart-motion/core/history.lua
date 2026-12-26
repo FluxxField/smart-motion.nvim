@@ -701,9 +701,7 @@ function M._merge_with_disk()
 	end)
 
 	if not read_ok or not content or content == "" then
-		pcall(function()
-			f:close()
-		end)
+		pcall(function() f:close() end)
 		return { entries = M.entries, pins = M.pins }
 	end
 
@@ -870,9 +868,7 @@ function M._load()
 	end)
 
 	if not ok or not content or content == "" then
-		pcall(function()
-			f:close()
-		end)
+		pcall(function() f:close() end)
 		return
 	end
 

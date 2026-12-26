@@ -213,7 +213,7 @@ T["pairs extractor"]["inside scope extracts content between delimiters"] = funct
 	expect.equality(result.text, "bar")
 	expect.equality(result.start_pos.row, 0)
 	expect.equality(result.start_pos.col, 4) -- after open delimiter
-	expect.equality(result.end_pos.col, 7) -- before close delimiter
+	expect.equality(result.end_pos.col, 7)   -- before close delimiter
 	expect.equality(result.type, "pairs")
 end
 
@@ -234,7 +234,7 @@ T["pairs extractor"]["around scope extracts full pair"] = function()
 
 	expect.equality(result.text, "(bar)")
 	expect.equality(result.start_pos.col, 3) -- open start
-	expect.equality(result.end_pos.col, 8) -- close end
+	expect.equality(result.end_pos.col, 8)   -- close end
 end
 
 T["pairs extractor"]["surround mode preserves delimiter positions in metadata"] = function()

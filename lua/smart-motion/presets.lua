@@ -65,8 +65,7 @@ local NUMBER = [[\%(0[xX]\x\+\|0[bB][01_]\+\|\d[0-9_]*\%(\.\d[0-9_]*\)\=\%([eE][
 local SIGN = [=[\%([[:alnum:]_)\]]\@1<!-\)\=]=] -- The minus of a - 1 belongs to the subtraction
 local UNIT = [[\%(%\|\a\+\)\=]]
 -- Brackets only in pairs, and no punctuation at the end, because that belongs to the text around it
-local URL =
-	[=[\a[[:alnum:]+.-]*://\%([^][:space:]"'<>`()[]\|([^()[:space:]]*)\)*\%([^][:space:]"'<>`()[.,;:!?]\|([^()[:space:]]*)\)]=]
+local URL = [=[\a[[:alnum:]+.-]*://\%([^][:space:]"'<>`()[]\|([^()[:space:]]*)\)*\%([^][:space:]"'<>`()[.,;:!?]\|([^()[:space:]]*)\)]=]
 
 --- Whether the user turned a key of a preset off: `{ gs = false }`, or a list of keys, `{ "gs" }`.
 ---@param overrides? table What the user wrote for the preset

@@ -6,13 +6,7 @@ local helpers = require("tests.helpers")
 local T = MiniTest.new_set()
 
 local PRESETS = {
-	surround = true,
-	delete = true,
-	change = true,
-	yank = true,
-	words = true,
-	lines = true,
-	search = true,
+	surround = true, delete = true, change = true, yank = true, words = true, lines = true, search = true,
 }
 local NESTED = "a(b) foo(bar(c)) d(e)"
 local IN_C = { 1, 13 }
@@ -101,7 +95,7 @@ end
 T["ys with other motions"]["puts the pair on its own lines around whole lines"] = function()
 	check({
 		{ "ysip}", { "  a", "    b", "", "c" }, { 1, 0 }, { "  {", "    a", "      b", "  }", "", "c" } },
-		{ 'ysip"', { "a", "b" }, { 1, 0 }, { '"', "a", "b", '"' } },
+		{ "ysip\"", { "a", "b" }, { 1, 0 }, { '"', "a", "b", '"' } },
 	}, { before = "vim.bo.expandtab, vim.bo.shiftwidth = true, 2" })
 end
 

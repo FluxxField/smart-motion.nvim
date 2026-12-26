@@ -285,7 +285,8 @@ end
 ---@return Target|nil
 function M.get_target_at_cursor(ctx, cfg, motion_state)
 	local from_cursor = motion_state.motion and motion_state.motion.infer and not motion_state.textobject_key
-	return from_cursor and M.get_target_under_cursor(ctx, cfg, motion_state) or M.get_closest_target(ctx, motion_state)
+	return from_cursor and M.get_target_under_cursor(ctx, cfg, motion_state)
+		or M.get_closest_target(ctx, motion_state)
 end
 
 --- Gets a synthetic jump target directly under the cursor.

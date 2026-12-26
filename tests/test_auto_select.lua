@@ -97,27 +97,9 @@ T["auto_select_target"]["count_select sets correct target"] = function()
 	local EXIT_TYPE = consts.EXIT_TYPE
 
 	local targets = {
-		{
-			text = "first",
-			start_pos = { row = 0, col = 0 },
-			end_pos = { row = 0, col = 5 },
-			type = "words",
-			metadata = {},
-		},
-		{
-			text = "second",
-			start_pos = { row = 0, col = 6 },
-			end_pos = { row = 0, col = 12 },
-			type = "words",
-			metadata = {},
-		},
-		{
-			text = "third",
-			start_pos = { row = 0, col = 13 },
-			end_pos = { row = 0, col = 18 },
-			type = "words",
-			metadata = {},
-		},
+		{ text = "first", start_pos = { row = 0, col = 0 }, end_pos = { row = 0, col = 5 }, type = "words", metadata = {} },
+		{ text = "second", start_pos = { row = 0, col = 6 }, end_pos = { row = 0, col = 12 }, type = "words", metadata = {} },
+		{ text = "third", start_pos = { row = 0, col = 13 }, end_pos = { row = 0, col = 18 }, type = "words", metadata = {} },
 	}
 
 	local motion_state = {
@@ -138,13 +120,7 @@ T["auto_select_target"]["count_select clamps to target count"] = function()
 	helpers.setup_plugin()
 
 	local targets = {
-		{
-			text = "only",
-			start_pos = { row = 0, col = 0 },
-			end_pos = { row = 0, col = 4 },
-			type = "words",
-			metadata = {},
-		},
+		{ text = "only", start_pos = { row = 0, col = 0 }, end_pos = { row = 0, col = 4 }, type = "words", metadata = {} },
 	}
 
 	local motion_state = {

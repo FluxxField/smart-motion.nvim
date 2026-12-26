@@ -539,12 +539,7 @@ T["merge_with_disk"]["merges pins from disk"] = function()
 		entries = {},
 		pins = {
 			{
-				target = {
-					text = "disk_pin",
-					start_pos = { row = 1, col = 0 },
-					type = "pin",
-					metadata = { pinned = true },
-				},
+				target = { text = "disk_pin", start_pos = { row = 1, col = 0 }, type = "pin", metadata = { pinned = true } },
 				filepath = "/pin_disk.lua",
 				metadata = { time_stamp = os.time() },
 			},

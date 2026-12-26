@@ -119,17 +119,14 @@ local T = MiniTest.new_set()
 local function same_as_vim(opts)
 	return function()
 		local presets = { words = true, lines = true, delete = true, yank = true, change = true }
-		local result = helpers.run_child(
-			COMPARE_SCRIPT,
-			vim.tbl_extend("force", {
-				config = vim.tbl_extend("force", vim.deepcopy(helpers.test_config), { presets = presets }),
-				vim_operator = opts.operator,
-				seed = 1,
-				cases = tonumber(vim.env.SMART_MOTION_CASES) or 400,
-				max_count = 5,
-				compare_cursor = true,
-			}, opts)
-		)
+		local result = helpers.run_child(COMPARE_SCRIPT, vim.tbl_extend("force", {
+			config = vim.tbl_extend("force", vim.deepcopy(helpers.test_config), { presets = presets }),
+			vim_operator = opts.operator,
+			seed = 1,
+			cases = tonumber(vim.env.SMART_MOTION_CASES) or 400,
+			max_count = 5,
+			compare_cursor = true,
+		}, opts))
 		expect.equality(result.first, vim.NIL)
 	end
 end
@@ -155,19 +152,9 @@ T["an operator only Vim has"] = same_as_vim({ operator = "gU", motions = { "w", 
 
 -- Without the cursor, because Vim also moves it when the repeat itself is cancelled
 for _, keys in ipairs({ ".", "2." }) do
-	T["d and " .. keys] = same_as_vim({
-		operator = "d",
-		motions = { "w", "b", "e", "j", "k" },
-		repeat_with = keys,
-		compare_cursor = false,
-	})
-	T["c and " .. keys] = same_as_vim({
-		operator = "c",
-		motions = { "w", "b", "e", "j", "k" },
-		tail = TAIL,
-		repeat_with = keys,
-		compare_cursor = false,
-	})
+	T["d and " .. keys] = same_as_vim({ operator = "d", motions = { "w", "b", "e", "j", "k" }, repeat_with = keys, compare_cursor = false })
+	T["c and " .. keys] =
+		same_as_vim({ operator = "c", motions = { "w", "b", "e", "j", "k" }, tail = TAIL, repeat_with = keys, compare_cursor = false })
 end
 
 return T

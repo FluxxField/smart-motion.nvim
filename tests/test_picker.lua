@@ -131,8 +131,7 @@ local function chosen(loaded, picker)
 	}).lines[1]
 end
 
-local SNACKS =
-	[[package.loaded.snacks = { config = { picker = { enabled = true } }, picker = { pick = used("snacks") } }
+local SNACKS = [[package.loaded.snacks = { config = { picker = { enabled = true } }, picker = { pick = used("snacks") } }
 ]]
 local SNACKS_OFF = [[package.loaded.snacks = { config = {}, picker = { pick = used("snacks") } }
 ]]

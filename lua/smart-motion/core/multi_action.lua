@@ -79,14 +79,9 @@ local function _live_mirror_change(ctx, forward, reverse, bufnr)
 	local first = forward[1]
 	action_utils.set_register(
 		bufnr,
-		first.start_pos.row,
-		first.start_pos.col,
-		first.end_pos.row,
-		first.end_pos.col,
-		text,
-		"c",
-		"c",
-		ctx.register
+		first.start_pos.row, first.start_pos.col,
+		first.end_pos.row, first.end_pos.col,
+		text, "c", "c", ctx.register
 	)
 
 	-- Place extmark pairs at each target position BEFORE any deletions.
@@ -142,7 +137,10 @@ local function _live_mirror_change(ctx, forward, reverse, bufnr)
 			local ps = vim.api.nvim_buf_get_extmark_by_id(bufnr, ns, primary.start_id, {})
 			local pe = vim.api.nvim_buf_get_extmark_by_id(bufnr, ns, primary.end_id, {})
 
-			local ok, new_lines = pcall(vim.api.nvim_buf_get_text, bufnr, ps[1], ps[2], pe[1], pe[2], {})
+			local ok, new_lines = pcall(
+				vim.api.nvim_buf_get_text,
+				bufnr, ps[1], ps[2], pe[1], pe[2], {}
+			)
 			if not ok then
 				return
 			end
@@ -168,7 +166,10 @@ local function _live_mirror_change(ctx, forward, reverse, bufnr)
 				local me = vim.api.nvim_buf_get_extmark_by_id(bufnr, ns, mirror.end_id, {})
 
 				pcall(vim.cmd, "undojoin")
-				pcall(vim.api.nvim_buf_set_text, bufnr, ms[1], ms[2], me[1], me[2], new_lines)
+				pcall(
+					vim.api.nvim_buf_set_text,
+					bufnr, ms[1], ms[2], me[1], me[2], new_lines
+				)
 			end
 
 			-- Add highlights on mirror positions
@@ -193,9 +194,10 @@ local function _live_mirror_change(ctx, forward, reverse, bufnr)
 		callback = function()
 			vim.api.nvim_del_augroup_by_id(augroup)
 			vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
-			log.debug(
-				string.format("multi_action live-mirror change: synced '%s' to %d mirrors", last_synced, #mirrors)
-			)
+			log.debug(string.format(
+				"multi_action live-mirror change: synced '%s' to %d mirrors",
+				last_synced, #mirrors
+			))
 		end,
 	})
 
@@ -224,14 +226,9 @@ local function _simple_change(ctx, forward, reverse)
 	local text = table.concat(texts, "\n")
 	action_utils.set_register(
 		first_target.metadata.bufnr,
-		first_target.start_pos.row,
-		first_target.start_pos.col,
-		first_target.end_pos.row,
-		first_target.end_pos.col,
-		text,
-		"c",
-		"c",
-		ctx.register
+		first_target.start_pos.row, first_target.start_pos.col,
+		first_target.end_pos.row, first_target.end_pos.col,
+		text, "c", "c", ctx.register
 	)
 
 	-- Delete in reverse order
@@ -303,14 +300,9 @@ function M.run(ctx, cfg, motion_state, action_module)
 		local regtype = (first.type == "lines") and "l" or "c"
 		action_utils.set_register(
 			first.metadata.bufnr,
-			first.start_pos.row,
-			first.start_pos.col,
-			last.end_pos.row,
-			last.end_pos.col,
-			text,
-			regtype,
-			"y",
-			ctx.register
+			first.start_pos.row, first.start_pos.col,
+			last.end_pos.row, last.end_pos.col,
+			text, regtype, "y", ctx.register
 		)
 
 		log.debug(string.format("multi_action yank: collected %d targets", #forward))
@@ -318,7 +310,7 @@ function M.run(ctx, cfg, motion_state, action_module)
 	end
 
 	-- Actions that handle multi-target internally (prompt once, iterate themselves).
-	-- Call them once — they check selected_jump_targets and loop in reverse.
+-- Call them once — they check selected_jump_targets and loop in reverse.
 	if SELF_MANAGED_ACTIONS[action_name] then
 		if action_module and action_module.run then
 			action_module.run(ctx, cfg, motion_state)

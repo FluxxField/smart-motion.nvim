@@ -120,13 +120,7 @@ local handler_entries = {
 			end
 			state.change(motion_state, changes)
 
-			log.debug(
-				"Toggled direction to "
-					.. motion_state.direction
-					.. " (filter: "
-					.. tostring(motion_state.motion.filter)
-					.. ")"
-			)
+			log.debug("Toggled direction to " .. motion_state.direction .. " (filter: " .. tostring(motion_state.motion.filter) .. ")")
 			return "rerun"
 		end,
 		metadata = {

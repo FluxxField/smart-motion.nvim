@@ -129,21 +129,9 @@ T["merge"] = MiniTest.new_set()
 
 T["merge"]["executes actions in order"] = function()
 	local order = {}
-	local action_a = {
-		run = function()
-			table.insert(order, "a")
-		end,
-	}
-	local action_b = {
-		run = function()
-			table.insert(order, "b")
-		end,
-	}
-	local action_c = {
-		run = function()
-			table.insert(order, "c")
-		end,
-	}
+	local action_a = { run = function() table.insert(order, "a") end }
+	local action_b = { run = function() table.insert(order, "b") end }
+	local action_c = { run = function() table.insert(order, "c") end }
 
 	local merged = require("smart-motion.actions.utils").merge({ action_a, action_b, action_c })
 	merged(nil, nil, nil)

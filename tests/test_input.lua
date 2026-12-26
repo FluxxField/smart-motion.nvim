@@ -66,13 +66,10 @@ T["flow"] = MiniTest.new_set()
 
 -- "two", "three" and "four" are labelled f, j and e
 local function type_in_flow(steps, opts)
-	return type_keys(
-		steps,
-		vim.tbl_deep_extend("force", {
-			lines = { "one two three four" },
-			config = { keys = "fje", flow_state_timeout_ms = 5000 },
-		}, opts or {})
-	)
+	return type_keys(steps, vim.tbl_deep_extend("force", {
+		lines = { "one two three four" },
+		config = { keys = "fje", flow_state_timeout_ms = 5000 },
+	}, opts or {}))
 end
 
 T["flow"]["a label picks its own target, however fast"] = function()
@@ -273,10 +270,7 @@ T["custom modules"]["a visualizer can still throw"] = function()
 end
 
 T["custom modules"]["first_target stops at the first one"] = function()
-	local result = type_keys(
-		{ "gb" },
-		{ before = REGISTER .. [[register({ filter = "first_target" })]], cursor = { 2, 0 } }
-	)
+	local result = type_keys({ "gb" }, { before = REGISTER .. [[register({ filter = "first_target" })]], cursor = { 2, 0 } })
 	expect.equality(result.errmsg, "")
 	expect.equality(result.cursor, { 1, 0 })
 end

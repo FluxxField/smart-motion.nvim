@@ -38,19 +38,16 @@ local HERE = { "a one", "a two", "a three", "a four" }
 local THERE = { "b one", "b two", "b goal b", "b four" }
 
 local function press(keys, opts)
-	return helpers.run_child(
-		SPLIT_SCRIPT,
-		vim.tbl_extend("force", {
-			config = vim.tbl_extend("force", vim.deepcopy(helpers.test_config), {
-				presets = { search = true, delete = true, yank = true, change = true },
-				search_timeout_ms = 20,
-			}),
-			keys = keys,
-			here = HERE,
-			there = THERE,
-			cursor = { 1, 2 },
-		}, opts or {})
-	)
+	return helpers.run_child(SPLIT_SCRIPT, vim.tbl_extend("force", {
+		config = vim.tbl_extend("force", vim.deepcopy(helpers.test_config), {
+			presets = { search = true, delete = true, yank = true, change = true },
+			search_timeout_ms = 20,
+		}),
+		keys = keys,
+		here = HERE,
+		there = THERE,
+		cursor = { 1, 2 },
+	}, opts or {}))
 end
 
 local T = MiniTest.new_set()

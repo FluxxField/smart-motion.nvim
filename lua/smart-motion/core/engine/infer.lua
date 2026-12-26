@@ -74,7 +74,8 @@ local function handle_no_extractor(ctx, cfg, motion_state)
 
 		local action = module_loader.get_module(ctx, cfg, motion_state, "action")
 		local action_name = action.name:gsub("_jump$", "")
-		local line_action = module_loader.get_module_by_name(ctx, cfg, motion_state, "actions", action_name .. "_line")
+		local line_action =
+			module_loader.get_module_by_name(ctx, cfg, motion_state, "actions", action_name .. "_line")
 
 		if line_action and line_action.run then
 			motion_state.selected_jump_target = targets.get_target_under_cursor(ctx, cfg, motion_state)

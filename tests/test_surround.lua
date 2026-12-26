@@ -6,13 +6,7 @@ local helpers = require("tests.helpers")
 local T = MiniTest.new_set()
 
 local PRESETS = {
-	surround = true,
-	delete = true,
-	change = true,
-	yank = true,
-	words = true,
-	lines = true,
-	search = true,
+	surround = true, delete = true, change = true, yank = true, words = true, lines = true, search = true,
 }
 local NESTED = "a(b) foo(bar(c)) d(e)"
 local IN_C = { 1, 13 }
@@ -95,15 +89,7 @@ T["the pair around the cursor"]["can start and end outside the window"] = functi
 		before[#before + 1], after[#after + 1] = "  a" .. i .. " {b},", "  a" .. i .. " {b},"
 	end
 	before[#before + 1], after[#after + 1] = "}", "]"
-	check({
-		{ "cs{]", before, { 50, 2 }, after },
-		{
-			"ds{{",
-			before,
-			{ 50, 2 },
-			vim.list_extend({ "x = " }, vim.list_extend(vim.list_slice(before, 2, 101), { "" })),
-		},
-	})
+	check({ { "cs{]", before, { 50, 2 }, after }, { "ds{{", before, { 50, 2 }, vim.list_extend({ "x = " }, vim.list_extend(vim.list_slice(before, 2, 101), { "" })) } })
 end
 
 T["the pair around the cursor"]["is found in comments and strings too"] = function()

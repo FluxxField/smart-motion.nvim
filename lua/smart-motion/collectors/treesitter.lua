@@ -48,7 +48,7 @@ local function yield_inner_body(node, bufnr)
 		local last = body_node:child(body_node:child_count() - 1)
 		if first and last and first:type() == "{" and last:type() == "}" then
 			_, _, sr, sc = first:range() -- end of "{"
-			er, ec = last:range() -- start of "}"
+			er, ec = last:range()        -- start of "}"
 		end
 		coroutine.yield({
 			text = table.concat(vim.api.nvim_buf_get_text(bufnr, sr, sc, er, ec, {}), "\n"),
