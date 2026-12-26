@@ -7,6 +7,7 @@ local input = require("smart-motion.core.input")
 local key_help = require("smart-motion.core.key_help")
 local matches = require("smart-motion.utils.matches")
 local state = require("smart-motion.core.state")
+local visual = require("smart-motion.utils.visual")
 
 -- What the keys of visual mode do to several pieces
 local ACTIONS = {
@@ -74,11 +75,7 @@ end
 ---@param target Target
 ---@param key string
 local function select_in_visual_mode(target, key)
-	-- An empty line has no character to end on
-	local last = { row = target.end_pos.row, col = math.max(target.end_pos.col - 1, 0) }
-	vim.api.nvim_win_set_cursor(0, { target.start_pos.row + 1, target.start_pos.col })
-	vim.cmd("normal! v")
-	vim.api.nvim_win_set_cursor(0, { last.row + 1, last.col })
+	visual.select(target.start_pos, target.end_pos)
 
 	if key ~= input.ENTER then
 		input.put_back(key, { remap = true })

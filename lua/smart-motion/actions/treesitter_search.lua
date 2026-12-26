@@ -3,8 +3,9 @@
 --- In visual mode, selects the node. In normal mode, enters visual mode with node selected.
 local consts = require("smart-motion.consts")
 local input = require("smart-motion.core.input")
-local log = require("smart-motion.core.log")
 local matches = require("smart-motion.utils.matches")
+local operator_pending = require("smart-motion.core.operator_pending")
+local visual = require("smart-motion.utils.visual")
 
 local M = {}
 
@@ -158,35 +159,21 @@ local function collect_ancestor_targets(bufnr, row, col)
 	return targets
 end
 
---- Runs the treesitter search motion.
----@param mode string|nil Override mode (for testing, or captured from op-pending context)
----@param operator string|nil Saved operator from op-pending context (e.g. "d", "y", "c")
-function M.run(mode, operator)
-	local context = require("smart-motion.core.context")
+--- Search for text and let the user pick the syntax around it.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@return Target|nil
+local function pick(ctx, cfg)
 	local state = require("smart-motion.core.state")
 	local highlight = require("smart-motion.core.highlight")
 	local hints = require("smart-motion.visualizers.hints")
 	local selection = require("smart-motion.core.selection")
 	local flow_state = require("smart-motion.core.flow_state")
-	local cfg_mod = require("smart-motion.config")
 
-	-- Reset flow state so it doesn't interfere with our two-phase selection.
-	-- The y/d/c handler's evaluate_flow_at_motion_start refreshes the timestamp,
-	-- which would cause evaluate_flow_at_selection to skip phase 2.
+	-- Flow would skip the labels
 	flow_state.reset()
 
-	local cfg = cfg_mod.validated
-	if not cfg then
-		return
-	end
-
-	local ctx = context.get()
-	local bufnr = ctx.bufnr
-	local winid = ctx.winid
-	local captured_mode = mode or vim.fn.mode(true)
-	local is_operator_pending = captured_mode:find("o") ~= nil
-	local is_visual = captured_mode:find("[vV]") ~= nil or captured_mode == "\22"
-	local pending_operator = operator or (is_operator_pending and vim.v.operator or nil)
+	local bufnr, winid = ctx.bufnr, ctx.winid
 
 	-- Check if treesitter is available
 	local ok, parser = pcall(vim.treesitter.get_parser, bufnr)
@@ -205,8 +192,7 @@ function M.run(mode, operator)
 	motion_state.is_searching_mode = true
 
 	-- Input loop with auto-timeout (uses search_timeout_ms config)
-	local config = require("smart-motion.config")
-	local continue_timeout_ms = config.validated and config.validated.search_timeout_ms or 500
+	local continue_timeout_ms = cfg.search_timeout_ms
 
 	-- Helper: redraw screen then display the search prompt in the message area.
 	local function redraw_with_prompt()
@@ -313,82 +299,36 @@ function M.run(mode, operator)
 		vim.cmd("redraw")
 
 		target = motion_state.selected_jump_target
-		if not target then
-			return
-		end
 	end
 
-	-- Record to history so g. can navigate back here
-	local history = require("smart-motion.core.history")
-	local trigger = pending_operator and (pending_operator .. "R") or "R"
-	history.add({
-		motion = { trigger_key = trigger },
+	return target
+end
+
+--- Select the picked syntax. An operator that waits for a motion works on the selection.
+function M.run()
+	local cfg = require("smart-motion.config").validated
+	if not cfg then
+		return
+	end
+
+	local ctx = require("smart-motion.core.context").get()
+	local has_operator = operator_pending.is_waiting(ctx)
+	local target = pick(ctx, cfg)
+	if not target then
+		if has_operator then
+			operator_pending.cancel()
+		end
+		return
+	end
+
+	-- So that g. can go back here
+	require("smart-motion.core.history").add({
+		motion = { trigger_key = (has_operator and vim.v.operator or "") .. "R" },
 		target = target,
 		metadata = { time_stamp = os.time() },
 	})
 
-	-- Apply the selection based on mode
-	local sr = target.start_pos.row
-	local sc = target.start_pos.col
-	local er = target.end_pos.row
-	local ec = target.end_pos.col
-
-	-- Move cursor to target start for all operations
-	vim.api.nvim_win_set_cursor(winid, { sr + 1, sc })
-
-	if pending_operator then
-		-- Called directly from infer.run (not operator-pending mode), so we
-		-- can apply operations synchronously without native operator conflicts.
-		local node_lines = vim.api.nvim_buf_get_text(bufnr, sr, sc, er, ec, {})
-		local text = table.concat(node_lines, "\n")
-		-- Set unnamed register, yank register, and clipboard registers
-		vim.fn.setreg('"', text, "c")
-		vim.fn.setreg('0', text, "c")
-		vim.fn.setreg('+', text, "c")
-		vim.fn.setreg('*', text, "c")
-
-		if pending_operator == "y" then
-			-- Highlight the yanked range manually (on_yank only highlights around cursor)
-			local ns = vim.api.nvim_create_namespace("smart_motion_yank")
-			for row = sr, er do
-				local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ""
-				local col_start = (row == sr) and sc or 0
-				local col_end = (row == er) and ec or #line
-				if col_end > col_start then
-					vim.api.nvim_buf_add_highlight(bufnr, ns, "IncSearch", row, col_start, col_end)
-				end
-			end
-			local yank_duration = config.validated and config.validated.yank_highlight_duration or 150
-			vim.defer_fn(function()
-				vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
-			end, yank_duration)
-		elseif pending_operator == "d" then
-			vim.api.nvim_buf_set_text(bufnr, sr, sc, er, ec, { "" })
-		elseif pending_operator == "c" then
-			vim.api.nvim_buf_set_text(bufnr, sr, sc, er, ec, { "" })
-			vim.cmd("startinsert")
-		end
-	elseif is_visual then
-		-- In visual mode, adjust selection to the node
-		vim.api.nvim_win_set_cursor(winid, { sr + 1, sc })
-		vim.cmd("normal! v")
-		if ec == 0 and er > sr then
-			local prev_line = vim.api.nvim_buf_get_lines(bufnr, er - 1, er, false)[1]
-			vim.api.nvim_win_set_cursor(winid, { er, math.max(#prev_line - 1, 0) })
-		else
-			vim.api.nvim_win_set_cursor(winid, { er + 1, math.max(ec - 1, 0) })
-		end
-	else
-		-- In normal mode, enter visual mode with node selected
-		vim.api.nvim_win_set_cursor(winid, { sr + 1, sc })
-		vim.cmd("normal! v")
-		if ec == 0 and er > sr then
-			local prev_line = vim.api.nvim_buf_get_lines(bufnr, er - 1, er, false)[1]
-			vim.api.nvim_win_set_cursor(winid, { er, math.max(#prev_line - 1, 0) })
-		else
-			vim.api.nvim_win_set_cursor(winid, { er + 1, math.max(ec - 1, 0) })
-		end
-	end
+	visual.select(target.start_pos, target.end_pos)
 end
 
 return M

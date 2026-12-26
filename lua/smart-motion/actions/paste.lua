@@ -1,4 +1,5 @@
 local log = require("smart-motion.core.log")
+local registers = require("smart-motion.utils.registers")
 local targets = require("smart-motion.core.targets")
 
 ---@type SmartMotionActionModuleEntry
@@ -12,7 +13,7 @@ function M.run(ctx, cfg, motion_state)
 	local before = motion_state.paste_mode == "before"
 
 	-- pt and pT stop on the near side of the target. Whole lines have no such side.
-	if motion_state.exclude_target and vim.fn.getregtype('"') ~= "V" then
+	if motion_state.exclude_target and vim.fn.getregtype(ctx.register or '"') ~= "V" then
 		before = not targets.is_before_cursor(ctx, target)
 	end
 
@@ -23,7 +24,7 @@ function M.run(ctx, cfg, motion_state)
 
 	local ok, err = pcall(vim.api.nvim_win_call, target.metadata.winid or 0, function()
 		vim.api.nvim_win_set_cursor(0, { pos.row + 1, pos.col })
-		vim.cmd("normal! " .. (before and "P" or "p"))
+		vim.cmd("normal! " .. registers.prefix(ctx.register) .. (before and "P" or "p"))
 	end)
 
 	if not ok then

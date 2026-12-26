@@ -49,13 +49,13 @@ function M.run(ctx, cfg, motion_state)
 		local lines = vim.api.nvim_buf_get_lines(bufnr, start_row, end_row + 1, false)
 		text = table.concat(lines, "\n")
 		regtype = "l"
-		utils.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, "d")
+		utils.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, "d", ctx.register)
 		vim.api.nvim_buf_set_lines(bufnr, start_row, end_row + 1, false, {})
 	else
 		local lines = vim.api.nvim_buf_get_text(bufnr, start_row, start_col, end_row, end_col, {})
 		text = table.concat(lines, "\n")
 		regtype = "c"
-		utils.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, "d")
+		utils.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, "d", ctx.register)
 		vim.api.nvim_buf_set_text(bufnr, start_row, start_col, end_row, end_col, { "" })
 	end
 

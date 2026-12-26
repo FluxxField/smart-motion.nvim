@@ -1349,12 +1349,7 @@ function presets.treesitter(exclude)
 	-- Register R keymap for treesitter search (search text → select surrounding node)
 	if not is_off(exclude, "R") then
 		vim.keymap.set({ "n", "x", "o" }, "R", function()
-			-- Capture mode/operator now since they change once the callback returns.
-			-- The function runs the interactive search inside the callback; only the
-			-- final operation (d/y/c) is deferred via vim.schedule inside M.run().
-			local current_mode = vim.fn.mode(true)
-			local operator = current_mode:find("o") and vim.v.operator or nil
-			require("smart-motion.actions.treesitter_search").run(current_mode, operator)
+			require("smart-motion.actions.treesitter_search").run()
 		end, { desc = "Treesitter search (select node containing match)", noremap = true })
 	end
 end

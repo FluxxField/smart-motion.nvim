@@ -97,7 +97,8 @@ local function _yank_delimiters(ctx, motion_state)
 		meta.close_pos["end"].col,
 		text,
 		"c",
-		"y"
+		"y",
+		ctx.register
 	)
 
 	-- For gzp

@@ -59,10 +59,11 @@ end
 --- Live-mirror multi-cursor change: delete all targets, enter insert at the first,
 --- and mirror every keystroke to the other positions in real-time.
 --- Uses extmarks with gravity to track positions as the buffer changes.
+---@param ctx SmartMotionContext
 ---@param forward table[] Targets sorted in forward doc order
 ---@param reverse table[] Targets sorted in reverse doc order (for safe deletion)
 ---@param bufnr integer Buffer number (all targets must be in same buffer)
-local function _live_mirror_change(forward, reverse, bufnr)
+local function _live_mirror_change(ctx, forward, reverse, bufnr)
 	local ns = vim.api.nvim_create_namespace("smart_motion_multi_change")
 	local action_utils = require("smart-motion.actions.utils")
 
@@ -80,7 +81,7 @@ local function _live_mirror_change(forward, reverse, bufnr)
 		bufnr,
 		first.start_pos.row, first.start_pos.col,
 		first.end_pos.row, first.end_pos.col,
-		text, "c", "c"
+		text, "c", "c", ctx.register
 	)
 
 	-- Place extmark pairs at each target position BEFORE any deletions.
@@ -206,9 +207,10 @@ end
 
 --- Simple multi-change fallback: delete all targets, enter insert at first position.
 --- Used for change_line or cross-buffer targets where live mirroring isn't possible.
+---@param ctx SmartMotionContext
 ---@param forward table[] Targets sorted in forward doc order
 ---@param reverse table[] Targets sorted in reverse doc order
-local function _simple_change(forward, reverse)
+local function _simple_change(ctx, forward, reverse)
 	local first_target = forward[1]
 	local action_utils = require("smart-motion.actions.utils")
 
@@ -226,7 +228,7 @@ local function _simple_change(forward, reverse)
 		first_target.metadata.bufnr,
 		first_target.start_pos.row, first_target.start_pos.col,
 		first_target.end_pos.row, first_target.end_pos.col,
-		text, "c", "c"
+		text, "c", "c", ctx.register
 	)
 
 	-- Delete in reverse order
@@ -300,7 +302,7 @@ function M.run(ctx, cfg, motion_state, action_module)
 			first.metadata.bufnr,
 			first.start_pos.row, first.start_pos.col,
 			last.end_pos.row, last.end_pos.col,
-			text, regtype, "y"
+			text, regtype, "y", ctx.register
 		)
 
 		log.debug(string.format("multi_action yank: collected %d targets", #forward))
@@ -334,13 +336,13 @@ function M.run(ctx, cfg, motion_state, action_module)
 			end
 
 			if all_same_buf then
-				_live_mirror_change(forward, targets, bufnr)
+				_live_mirror_change(ctx, forward, targets, bufnr)
 				return
 			end
 		end
 
 		-- Fallback: simple delete-all + insert
-		_simple_change(forward, targets)
+		_simple_change(ctx, forward, targets)
 		return
 	end
 

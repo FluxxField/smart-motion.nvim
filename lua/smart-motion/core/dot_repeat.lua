@@ -7,8 +7,10 @@
 ---   insert mode (cw, ct)   the change, with M.select as the motion. `.` repeats both and the text typed.
 local log = require("smart-motion.core.log")
 local module_loader = require("smart-motion.utils.module_loader")
+local registers = require("smart-motion.utils.registers")
 local state = require("smart-motion.core.state")
 local targets = require("smart-motion.core.targets")
+local visual = require("smart-motion.utils.visual")
 
 local OPERATORFUNC = "v:lua.require'smart-motion.core.dot_repeat'.operatorfunc"
 local SELECT_KEYS = "<Cmd>lua require('smart-motion.core.dot_repeat').select()<CR>"
@@ -67,12 +69,13 @@ local function describe(ctx, motion_state)
 end
 
 --- Make SmartMotion's operatorfunc the last change Vim knows about.
-local function register()
+---@param typed_register? string
+local function register(typed_register)
 	local first, last, view = vim.fn.getpos("'["), vim.fn.getpos("']"), vim.fn.winsaveview()
 
 	vim.go.operatorfunc = OPERATORFUNC
 	registering = true
-	local ok, err = pcall(vim.cmd, "noautocmd normal! g@l")
+	local ok, err = pcall(vim.cmd, "noautocmd normal! " .. registers.prefix(typed_register) .. "g@l")
 	registering = false
 	if not ok then
 		log.debug("Could not register the change for `.`: " .. tostring(err))
@@ -99,7 +102,7 @@ function M.run_action(ctx, cfg, motion_state, action)
 		last_change = change
 	elseif vim.api.nvim_buf_get_changedtick(bufnr) ~= before then
 		last_change = change
-		register()
+		register(ctx.register)
 	end
 end
 
@@ -178,7 +181,8 @@ end
 ---@param motion_state SmartMotionMotionState
 function M.feed_change(ctx, motion_state)
 	fed_range = change_range(ctx, motion_state)
-	vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("c" .. SELECT_KEYS, true, false, true), "ni", false)
+	local keys = vim.api.nvim_replace_termcodes("c" .. SELECT_KEYS, true, false, true)
+	vim.api.nvim_feedkeys(registers.prefix(ctx.register) .. keys, "ni", false)
 end
 
 --- Put the registers back once `c` has deleted the space below, which is not text the user had.
@@ -216,9 +220,7 @@ function M.select()
 	local start_pos, end_pos = range.start_pos, range.end_pos
 
 	if range.linewise then
-		vim.api.nvim_win_set_cursor(0, { start_pos.row + 1, 0 })
-		vim.cmd("normal! V")
-		vim.api.nvim_win_set_cursor(0, { end_pos.row + 1, 0 })
+		visual.select(start_pos, end_pos, { linewise = true })
 		return
 	end
 
@@ -229,11 +231,7 @@ function M.select()
 		end_pos = { row = start_pos.row, col = start_pos.col + 1 }
 	end
 
-	require("smart-motion.actions.textobject_select").run(
-		{ bufnr = vim.api.nvim_get_current_buf(), winid = 0 },
-		nil,
-		{ selected_jump_target = { start_pos = start_pos, end_pos = end_pos } }
-	)
+	visual.select(start_pos, end_pos)
 
 	-- That takes column 0 as the end of the text on the line before. A count can also mean the empty
 	-- line itself, or everything before it with the line break.

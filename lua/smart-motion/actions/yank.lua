@@ -22,7 +22,7 @@ function M.run(ctx, cfg, motion_state)
 		regtype = "c"
 	end
 
-	utils.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, "y")
+	utils.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, "y", ctx.register)
 end
 
 return M

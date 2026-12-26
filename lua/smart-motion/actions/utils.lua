@@ -1,3 +1,5 @@
+local registers = require("smart-motion.utils.registers")
+
 local M = {}
 
 --- Merges multiple action modules into one
@@ -30,22 +32,13 @@ end
 --- @param text string The text to put in the register
 --- @param regtype string Register type: "l" for linewise, "c" for characterwise
 --- @param operator string The operator: "y", "d", or "c"
-function M.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, operator)
+--- @param register? string The register the user typed, see ctx.register
+function M.set_register(bufnr, start_row, start_col, end_row, end_col, text, regtype, operator, register)
 	-- As a list, because setreg takes a newline at the end of linewise text as the end of the
 	-- last line, which would lose a blank line there
 	local contents = vim.split(text, "\n")
 
-	-- Set unnamed register
-	vim.fn.setreg('"', contents, regtype)
-
-	-- Clipboard sync based on clipboard option
-	local clipboard = vim.o.clipboard or ""
-	if clipboard:find("unnamedplus") then
-		vim.fn.setreg("+", contents, regtype)
-	end
-	if clipboard:find("unnamed") then
-		vim.fn.setreg("*", contents, regtype)
-	end
+	registers.store(contents, regtype, operator, register)
 
 	-- Set change marks (needed for vim.hl.on_yank to know the region)
 	-- Note: nvim_buf_set_mark only works for a-z/A-Z marks, not special marks like '[ and ']
@@ -65,7 +58,7 @@ function M.set_register(bufnr, start_row, start_col, end_row, end_col, text, reg
 			operator = operator,
 			regtype = event_regtype,
 			regcontents = contents,
-			regname = "",
+			regname = register or "",
 		},
 	})
 

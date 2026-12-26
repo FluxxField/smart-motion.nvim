@@ -89,6 +89,9 @@
 ---@field cursor_line integer
 ---@field cursor_col integer
 ---@field last_line integer
+---@field mode string What vim.fn.mode(1) was when the motion started
+---@field register? string The register typed before the motion, as in "ad
+---@field windows table[] The windows of the tab page, the current one first
 
 --- @class SmartMotionMotionState
 --- @field input SmartMotionInput What the user typed. `.` keeps it
