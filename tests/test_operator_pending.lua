@@ -106,6 +106,11 @@ T["the motion key again"]["takes a word like the motion does"] = function()
 	expect.equality(first_line("d]wf.", { lines = { "fooBarBaz qux" } }), "foo qux")
 end
 
+T["the motion key again"]["is a label like any other after a search"] = function()
+	expect.equality(first_line("dfthf"), "ree four")
+	expect.equality(first_line("dtthf"), "three four")
+end
+
 T["an operator never picks a target by itself in flow"] = function()
 	local config = { flow_state_timeout_ms = 5000 }
 	-- w and a label start the flow

@@ -223,4 +223,104 @@ T["visualizer registry"]["all visualizers are registered"] = function()
 	end
 end
 
+-- =============================================================================
+-- Labels that are not ASCII
+-- =============================================================================
+
+T["non-ASCII labels"] = MiniTest.new_set()
+
+--- Labels `count` words, and returns the motion state and the labels on screen
+local function label_words(count, config, state_fields)
+	helpers.setup_plugin(config)
+	helpers.create_buf({ string.rep("word ", count) })
+	local state = require("smart-motion.core.state")
+	local cfg = require("smart-motion.config").validated
+	local ctx = helpers.build_ctx()
+
+	local motion_state = state.create_motion_state(state_fields)
+	motion_state.jump_targets = {}
+	for i = 1, count do
+		local col = (i - 1) * 5
+		motion_state.jump_targets[i] =
+			{ text = "word", start_pos = { row = 0, col = col }, end_pos = { row = 0, col = col + 4 }, metadata = {} }
+	end
+	state.finalize_motion_state(ctx, cfg, motion_state)
+	require("smart-motion.visualizers.hints").run(ctx, cfg, motion_state)
+
+	local shown = {}
+	local ns = require("smart-motion.consts").ns_id
+	for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(ctx.bufnr, ns, 0, -1, { details = true })) do
+		if mark[4].virt_text then
+			local label = ""
+			for _, chunk in ipairs(mark[4].virt_text) do
+				label = label .. chunk[1]
+			end
+			table.insert(shown, label)
+		end
+	end
+	table.sort(shown)
+	return motion_state, shown, ctx, cfg
+end
+
+local function sorted(list)
+	table.sort(list)
+	return list
+end
+
+T["non-ASCII labels"]["one character each"] = function()
+	local motion_state, shown = label_words(2, { keys = "öä" })
+
+	expect.equality(shown, sorted({ "ö", "ä" }))
+	expect.equality(motion_state.assigned_hint_labels["ö"].is_single_prefix, true)
+end
+
+T["non-ASCII labels"]["two characters when one is not enough"] = function()
+	local motion_state, shown, ctx, cfg = label_words(4, { keys = "öä" })
+
+	expect.equality(shown, sorted({ "öö", "öä", "äö", "ää" }))
+	expect.equality(motion_state.assigned_hint_labels["ä"], { is_double_prefix = true })
+
+	local highlight = require("smart-motion.core.highlight")
+	expect.no_error(function()
+		highlight.filter_double_hints(ctx, cfg, motion_state, "ä")
+		highlight.clear(ctx, cfg, motion_state)
+		highlight.draw_labels(ctx, cfg, motion_state)
+	end)
+end
+
+T["non-ASCII labels"]["from the keys of one motion, without the excluded ones"] = function()
+	local _, shown = label_words(2, {}, { label_keys = "öäü", exclude_label_keys = "Ö" })
+
+	expect.equality(shown, sorted({ "ä", "ü" }))
+end
+
+T["non-ASCII labels"]["not the motion key that repeats on the cursor"] = function()
+	local _, shown = label_words(2, { keys = "öäü" }, { motion_key = "ö", allow_quick_action = true })
+
+	expect.equality(shown, sorted({ "ä", "ü" }))
+end
+
+T["non-ASCII labels"]["not what a search could go on with"] = function()
+	helpers.create_buf({ "xxö xxÄ" })
+	local conflict = require("smart-motion.core.label_conflict")
+	local targets = {
+		{ start_pos = { row = 0, col = 0 }, end_pos = { row = 0, col = 2 } },
+		{ start_pos = { row = 0, col = 5 }, end_pos = { row = 0, col = 7 } },
+	}
+
+	local keys = conflict.filter_conflicting_labels({ "ö", "ä", "ü" }, targets, vim.api.nvim_get_current_buf())
+
+	expect.equality(keys, { "ü" })
+end
+
+T["non-ASCII labels"]["can be picked several at once"] = function()
+	local result = helpers.press("dw*ä<CR>", {
+		lines = { "one two three" },
+		cursor = { 1, 0 },
+		config = { keys = "öäü", presets = { words = true, delete = true } },
+	})
+
+	expect.equality(result.lines, { "one two " })
+end
+
 return T

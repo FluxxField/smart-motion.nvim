@@ -24,6 +24,42 @@ local function pair_data(bufnr, open, close, open_char, close_char)
 	}
 end
 
+--- Whether the character after these many bytes of the line has a backslash of its own.
+--- @param line string
+--- @param col integer
+--- @return boolean
+local function is_escaped(line, col)
+	-- Backslashes can escape each other
+	return #line:sub(1, col):match("\\*$") % 2 == 1
+end
+
+--- Where the strings of a line are, read from its quotes.
+--- @param line string
+--- @return table<integer, integer> strings Per column inside a string, the column of its opening quote
+function M.strings_in(line)
+	local strings = {}
+	local from = 1
+	while true do
+		local first = line:find("[\"'`]", from)
+		if not first then
+			return strings
+		end
+
+		local quote, last = line:sub(first, first), first
+		repeat
+			last = line:find(quote, last + 1, true)
+		until not last or not is_escaped(line, last - 1)
+
+		-- A quote without a second one, like an apostrophe, starts no string
+		if last then
+			for col = first, last - 2 do
+				strings[col] = first - 1
+			end
+		end
+		from = (last or first) + 1
+	end
+end
+
 --- Finds pairs by reading the text. Quotes only pair up within a line.
 --- @param bufnr integer
 --- @param start_line integer 0-indexed
@@ -46,7 +82,7 @@ local function scan_pairs(bufnr, start_line, end_line, open_char, close_char, gr
 		for col = 0, #line - 1 do
 			local char = line:sub(col + 1, col + 1)
 			local is_delimiter = char == open_char or char == close_char
-			if is_symmetric and col > 0 and line:sub(col, col) == "\\" then
+			if is_symmetric and is_escaped(line, col) then
 				is_delimiter = false
 			end
 
@@ -67,6 +103,8 @@ local function scan_pairs(bufnr, start_line, end_line, open_char, close_char, gr
 
 	return results
 end
+
+M.scan = scan_pairs
 
 --- The pair around the cursor, when a part of it is outside the window.
 --- @param ctx SmartMotionContext

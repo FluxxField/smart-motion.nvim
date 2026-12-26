@@ -1,4 +1,5 @@
 --- Multi-selection mode: toggle multiple targets with label keys, confirm with Enter.
+local config = require("smart-motion.config")
 local consts = require("smart-motion.consts")
 local highlight = require("smart-motion.core.highlight")
 local input = require("smart-motion.core.input")
@@ -103,9 +104,10 @@ function M._redraw_with_selections(ctx, cfg, motion_state, selected)
 			})
 		else
 			-- Not selected: render normal hint
-			if #label == 1 then
+			local length = #config.split_chars(label)
+			if length == 1 then
 				highlight.apply_single_hint_label(ctx, cfg, motion_state, target, label)
-			elseif #label == 2 then
+			elseif length == 2 then
 				highlight.apply_double_hint_label(ctx, cfg, motion_state, target, label)
 			end
 		end

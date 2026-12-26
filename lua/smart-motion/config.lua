@@ -62,10 +62,30 @@ M.defaults = {
 ---@type SmartMotionConfig
 M.validated = nil
 
-local function split_string(str)
+--- The characters of a string, which can be more than one byte each.
+---@param str string
+---@return string[]
+function M.split_chars(str)
+	return vim.fn.split(str, "\\zs")
+end
+
+--- A key the way keytrans() writes it, which is what pressed keys are compared with.
+---@param key string
+---@return string
+local function normalize_key(key)
+	return vim.fn.keytrans(vim.api.nvim_replace_termcodes(key, true, true, true))
+end
+
+--- `selection_keys` or `expansion_keys` with normalized keys. Anything else is returned as it is.
+---@param map any
+---@return any
+local function normalize_keys(map)
+	if type(map) ~= "table" then
+		return map
+	end
 	local result = {}
-	for char in str:gmatch(".") do
-		table.insert(result, char)
+	for key, action in pairs(map) do
+		result[type(key) == "string" and normalize_key(key) or key] = action
 	end
 	return result
 end
@@ -81,7 +101,12 @@ function M.validate(user_config)
 		error("smart-motion: Invalid user config provided")
 	end
 
-	local config = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), user_config or {})
+	-- Normalized before the merge, so that a key of the user replaces the default written otherwise
+	local user = vim.tbl_extend("force", {}, user_config or {})
+	user.selection_keys = normalize_keys(user.selection_keys)
+	user.expansion_keys = normalize_keys(user.expansion_keys)
+
+	local config = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), user)
 
 	-- Validate & Convert keys to table of characters
 	if type(config.keys) ~= "string" or #config.keys == 0 then
@@ -89,7 +114,7 @@ function M.validate(user_config)
 		error("smart-motion: `keys` must be a non-empty string")
 	end
 
-	config.keys = split_string(config.keys)
+	config.keys = vim.list.unique(M.split_chars(config.keys))
 
 	-- Make highlight optional and defensive
 	config.highlight = config.highlight or {}
@@ -319,11 +344,8 @@ function M.validate(user_config)
 			local validated = {}
 			for key, action in pairs(config.selection_keys) do
 				if type(key) == "string" and type(action) == "string" then
-					-- Store keys as-is — they are already in notation form (e.g. "<M-d>").
-					-- Do NOT keytrans() them: keytrans escapes "<" to "<lt>", breaking
-					-- the lookup against keytrans(getcharstr()) which returns "<M-d>".
 					validated[key] = action
-				else
+				elseif action ~= false then
 					log.warn("selection_keys: skipping invalid entry (key=" .. tostring(key) .. ", action=" .. tostring(action) .. ")")
 				end
 			end

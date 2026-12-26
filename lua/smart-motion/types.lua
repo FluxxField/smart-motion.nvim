@@ -142,6 +142,7 @@
 --- @field paste_mode? 'before' | 'after'
 --- @field ts_query? string -- Raw treesitter query string
 --- @field ts_node_types? string[] -- Treesitter node types to match
+--- @field ts_class_definitions? boolean -- Only C structs and Go types that define a struct or interface
 --- @field ts_child_field? string -- Yield a specific named field from matched nodes (e.g. "name")
 --- @field ts_yield_children? boolean -- Yield named children of matched container nodes
 --- @field ts_around_separator? boolean -- Expand child ranges to include surrounding separators

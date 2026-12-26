@@ -330,13 +330,21 @@ function M.get_target_under_cursor(ctx, cfg, motion_state)
 	return nil
 end
 
+--- Whether the motion key again means what is at the cursor. After a search it is about what was found,
+--- so there the key is a label like any other.
+---@param motion_state SmartMotionMotionState
+---@return boolean
+function M.has_quick_action(motion_state)
+	return motion_state.allow_quick_action == true and (motion_state.search_text or "") == ""
+end
+
 --- What pressing the motion key again takes, as in dww. Nil when that means nothing for the motion.
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig
 ---@param motion_state SmartMotionMotionState
 ---@return Target|nil
 function M.get_quick_target(ctx, cfg, motion_state)
-	if not motion_state.allow_quick_action then
+	if not M.has_quick_action(motion_state) then
 		return nil
 	elseif motion_state.is_textobject then
 		return M.get_closest_target(ctx, motion_state)

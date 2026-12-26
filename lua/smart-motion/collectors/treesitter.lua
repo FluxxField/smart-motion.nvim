@@ -4,11 +4,12 @@ local log = require("smart-motion.core.log")
 local M = {}
 
 --- Recursively walks a treesitter node tree and collects nodes matching the given types.
+--- The root is the file and never a match: in Python it has the type that is a module in Ruby.
 --- @param node TSNode
 --- @param node_types string[]
 --- @param results TSNode[]
 local function walk_tree(node, node_types, results)
-	if vim.tbl_contains(node_types, node:type()) then
+	if node:parent() and vim.tbl_contains(node_types, node:type()) then
 		table.insert(results, node)
 	end
 
@@ -17,16 +18,68 @@ local function walk_tree(node, node_types, results)
 	end
 end
 
+--- For `ts_class_definitions`: types that also name a type without defining it. Each returns what
+--- to take, its body and the node that ends it if that is another one, or nothing.
+--- @type table<string, fun(node: TSNode): TSNode?, TSNode?, TSNode?>
+local DEFINITIONS = {
+	-- C
+	struct_specifier = function(node)
+		local body = node:field("body")[1]
+		if body then
+			local parent = node:parent()
+			if parent:type() == "type_definition" then
+				return parent, body
+			end
+			local after = node:next_sibling()
+			return node, body, after and after:type() == ";" and after or nil
+		end
+	end,
+	-- Go
+	type_spec = function(node)
+		local kind = node:field("type")[1]
+		local body
+		if kind:type() == "struct_type" then
+			body = kind:named_child(0)
+		elseif kind:type() == "interface_type" then
+			body = kind
+		else
+			return
+		end
+		-- `type A struct{}` takes the keyword along, one spec of a `type ( ... )` group does not
+		local parent = node:parent()
+		return parent:child(1):id() == node:id() and parent or node, body
+	end,
+}
+
+--- The node's range, inside the buffer.
+--- @param node TSNode
+--- @param bufnr integer
+--- @param last? TSNode Where the range ends, if not with the node
+--- @return integer, integer, integer, integer
+local function node_range(node, bufnr, last)
+	local start_row, start_col = node:start()
+	local end_row, end_col = (last or node):end_()
+
+	-- A node can end at the start of the line after the last one
+	local line_count = vim.api.nvim_buf_line_count(bufnr)
+	if end_row >= line_count then
+		end_row = line_count - 1
+		end_col = #vim.api.nvim_buf_get_lines(bufnr, end_row, end_row + 1, false)[1]
+	end
+	return start_row, start_col, end_row, end_col
+end
+
 --- Yields a single treesitter node as a target.
 --- @param node TSNode
 --- @param bufnr integer
 --- @param extra_metadata? table
-local function yield_node(node, bufnr, extra_metadata)
-	local start_row, start_col, end_row, end_col = node:range()
-	local text = vim.treesitter.get_node_text(node, bufnr)
+--- @param last? TSNode See node_range
+local function yield_node(node, bufnr, extra_metadata, last)
+	local start_row, start_col, end_row, end_col = node_range(node, bufnr, last)
+	local text = vim.api.nvim_buf_get_text(bufnr, start_row, start_col, end_row, end_col, {})
 
 	coroutine.yield({
-		text = text,
+		text = table.concat(text, "\n"),
 		start_pos = { row = start_row, col = start_col },
 		end_pos = { row = end_row, col = end_col },
 		type = "treesitter",
@@ -34,32 +87,46 @@ local function yield_node(node, bufnr, extra_metadata)
 	})
 end
 
---- Yields the inner body of a node (e.g. function body without braces).
---- Falls back to yield_node if no body field exists.
+--- The body of a function or class.
 --- @param node TSNode
---- @param bufnr integer
-local function yield_inner_body(node, bufnr)
-	local body = node:field("body")
-	if body and #body > 0 then
-		local body_node = body[1]
-		local sr, sc, er, ec = body_node:range()
-		-- Trim brace delimiters if present
-		local first = body_node:child(0)
-		local last = body_node:child(body_node:child_count() - 1)
-		if first and last and first:type() == "{" and last:type() == "}" then
-			_, _, sr, sc = first:range() -- end of "{"
-			er, ec = last:range()        -- start of "}"
-		end
-		coroutine.yield({
-			text = table.concat(vim.api.nvim_buf_get_text(bufnr, sr, sc, er, ec, {}), "\n"),
-			start_pos = { row = sr, col = sc },
-			end_pos = { row = er, col = ec },
-			type = "treesitter",
-			metadata = { node_type = node:type(), inner = true },
-		})
-	else
-		yield_node(node, bufnr) -- fallback: no body field
+--- @return TSNode?
+local function body_of(node)
+	local body = node:field("body")[1]
+	if body then
+		return body
 	end
+	-- Vim script has the node but no field
+	for child in node:iter_children() do
+		if child:type() == "body" then
+			return child
+		end
+	end
+end
+
+--- Yields what is inside a body, without braces.
+--- @param node TSNode The function or class
+--- @param body_node TSNode
+--- @param bufnr integer
+local function yield_inner_body(node, body_node, bufnr)
+	local sr, sc, er, ec = node_range(body_node, bufnr)
+	-- Trim brace delimiters if present. A Go interface has its keyword before the brace.
+	local first = body_node:child(body_node:type() == "interface_type" and 1 or 0)
+	local last = body_node:child(body_node:child_count() - 1)
+	if first and last and first:type() == "{" and last:type() == "}" then
+		_, _, sr, sc = first:range() -- end of "{"
+		er, ec = last:range()        -- start of "}"
+	elseif ec == 0 and er > sr then
+		-- Leave the line break before what closes it, like `endfunction`
+		er = er - 1
+		ec = #vim.api.nvim_buf_get_lines(bufnr, er, er + 1, false)[1]
+	end
+	coroutine.yield({
+		text = table.concat(vim.api.nvim_buf_get_text(bufnr, sr, sc, er, ec, {}), "\n"),
+		start_pos = { row = sr, col = sc },
+		end_pos = { row = er, col = ec },
+		type = "treesitter",
+		metadata = { node_type = node:type(), inner = true },
+	})
 end
 
 --- Gets all named children of a node.
@@ -190,10 +257,21 @@ function M.run()
 			walk_tree(root, motion_state.ts_node_types, nodes)
 
 			for _, node in ipairs(nodes) do
-				if motion_state.ts_inner_body then
-					yield_inner_body(node, bufnr)
-				else
-					yield_node(node, bufnr)
+				local target, body, last = node, nil, nil
+				local definition = motion_state.ts_class_definitions and DEFINITIONS[node:type()]
+				if definition then
+					target, body, last = definition(node)
+				elseif motion_state.ts_inner_body then
+					body = body_of(node)
+				end
+
+				if not motion_state.ts_inner_body then
+					if target then
+						yield_node(target, bufnr, nil, last)
+					end
+				elseif body then
+					-- Without a body there is no inside
+					yield_inner_body(target, body, bufnr)
 				end
 			end
 

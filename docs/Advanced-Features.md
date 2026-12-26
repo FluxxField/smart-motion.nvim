@@ -982,7 +982,7 @@ All three actions:
 | `y` | Yank   | Text yanked from target into register |
 | `c` | Change | Navigates to target, deletes text, enters insert mode |
 
-Actions work **remotely**: `d` and `y` operate on the target's buffer without leaving your current position. The buffer is loaded silently if needed. They use the recorded position and do not check whether the text there has changed since.
+Actions work **remotely**: `d` and `y` operate on the target's buffer without leaving your current position. The buffer is loaded silently if needed. Before `d`, `y` or `c` act, the text is checked: when it has moved, it is looked for near its old place (its own line first, then the nearest line with that text), and when it is nowhere, nothing happens and you are told so.
 
 ### What Each Entry Shows
 
@@ -999,7 +999,7 @@ Actions work **remotely**: `d` and `y` operate on the target's buffer without le
 History and pins are saved to disk automatically and restored when you reopen Neovim.
 
 - **Storage location:** `~/.local/share/nvim/smart-motion/history/`
-- **Per-project:** Each git repo (or working directory) gets its own history file
+- **Per-project:** Each git repo (or working directory) gets its own history file. After a `:cd` to another project, entries and pins still go to the file of the project they were made in
 - **Saved on exit:** `VimLeavePre` autocmd writes history to disk
 - **Loaded on startup:** `setup()` loads previous session's history
 - **Visit counts persist**: frecency scoring works across sessions
@@ -1015,9 +1015,11 @@ Using the same motion key twice in a row also keeps only the latest entry.
 Multiple Neovim sessions in the same project merge their history and pins on save. If session A saved entries and session B exits later, B's save merges both. No entries are lost.
 
 - **Entries:** current session takes priority at the same location; `visit_count` takes the max from both
-- **Pins:** in-memory pins take priority; disk-only pins are appended; deduped by location
+- **Pins:** a session changes only the pins that it set or removed. A pin that was unpinned or replaced stays gone, and pins made in another session stay. A session that changed a pin writes its own order first. Deduped by location
 
 The merged result is trimmed to `history_max_size` for entries and 9 for pins.
+
+Global pins are shared by all sessions. A session changes only the letters that it set or removed, so pins made in another session stay.
 
 ### Stale Entry Pruning
 

@@ -1,4 +1,5 @@
 --- Handles virtual text and hint highlighting.
+local config = require("smart-motion.config")
 local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
 
@@ -102,8 +103,7 @@ function M.apply_double_hint_label(ctx, cfg, motion_state, target, label, option
 	local row = target.start_pos.row
 	local col = target.start_pos.col
 
-	local first_char = label:sub(1, 1)
-	local second_char = label:sub(2, 2)
+	local first_char, second_char = unpack(config.split_chars(label))
 	local prefix = ""
 	local virt_text = {}
 
@@ -168,7 +168,7 @@ end
 ---@param motion_state SmartMotionMotionState
 function M.draw_labels(ctx, cfg, motion_state)
 	for label, entry in pairs(motion_state.assigned_hint_labels) do
-		if entry.target and #label == 1 then
+		if entry.target and #config.split_chars(label) == 1 then
 			M.apply_single_hint_label(ctx, cfg, motion_state, entry.target, label)
 		elseif entry.target then
 			M.apply_double_hint_label(ctx, cfg, motion_state, entry.target, label)
@@ -220,7 +220,8 @@ function M.filter_double_hints(ctx, cfg, motion_state, active_prefix)
 	M.dim_background(ctx, cfg, motion_state)
 
 	for label, entry in pairs(motion_state.assigned_hint_labels) do
-		if #label == 2 and label:sub(1, 1) == active_prefix then
+		local chars = config.split_chars(label)
+		if #chars == 2 and chars[1] == active_prefix then
 			local target = entry.target
 			if not target then
 				log.error("filter_double_hints: Missing target for label " .. label)

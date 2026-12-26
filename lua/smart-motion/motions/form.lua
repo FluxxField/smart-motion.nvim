@@ -134,6 +134,47 @@ local function unknown_fields(case)
 	end, vim.tbl_keys(case))
 end
 
+--- A case is a table, or false for none. `when.count` can also be true or a function.
+---@param name string?
+---@param case any
+---@return boolean
+local function is_case(name, case)
+	if name == "count" and (case == true or type(case) == "function") then
+		return true
+	end
+	return case == false or type(case) == "table"
+end
+
+--- Take out of `when` what cannot be a case, so that the rest still works.
+---@param when table
+---@param cases string[] The cases it can have
+---@return string[] mistakes What was taken out, for people to read
+function M.remove_broken(when, cases)
+	local found = {}
+	local function report(name, value)
+		table.insert(found, ("`when.%s` must be a table, not %s, so it is left out"):format(name, vim.inspect(value)))
+	end
+
+	for _, name in ipairs(cases) do
+		local case = when[name]
+		if name == "filetype" and type(case) == "table" then
+			local kept = {}
+			for filetype, for_filetype in pairs(case) do
+				if is_case(nil, for_filetype) then
+					kept[filetype] = for_filetype
+				else
+					report("filetype." .. filetype, for_filetype)
+				end
+			end
+			when.filetype = kept
+		elseif case ~= nil and not is_case(name, case) then
+			report(name, case)
+			when[name] = nil
+		end
+	end
+	return found
+end
+
 --- What is wrong with the `when` of an entry, for people to read.
 ---@param when table
 ---@param cases string[] The cases it can have

@@ -4,6 +4,7 @@ local words = require("smart-motion.extractors.words")
 local text_search = require("smart-motion.extractors.text_search")
 local live_search = require("smart-motion.extractors.live_search")
 local fuzzy_search = require("smart-motion.extractors.fuzzy_search")
+local repeat_char = require("smart-motion.extractors.repeat_char")
 local pass_through = require("smart-motion.extractors.pass_through")
 local pairs_extractor = require("smart-motion.extractors.pairs")
 
@@ -87,6 +88,10 @@ extractors.register_many({
 				cursor_to_target = true,
 			},
 		}),
+	},
+	repeat_char = {
+		run = utils.module_wrapper(repeat_char.run, { before_input_loop = repeat_char.before_input_loop }),
+		metadata = repeat_char.metadata,
 	},
 	pass_through = {
 		run = utils.module_wrapper(pass_through.run),

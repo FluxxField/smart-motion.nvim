@@ -136,6 +136,9 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		log.debug("Selection cancelled by key: " .. char)
 		flow_state.reset()
 		motion_state.selected_jump_target = nil
+		if motion_state.pass_other_keys and vim.list_contains({ ":", "/", "?" }, char) then
+			input.put_back(char, { remap = true })
+		end
 
 		return
 	end
@@ -180,13 +183,13 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		local entry = motion_state.assigned_hint_labels[char]
 
 		if entry then
-			if #char == 1 and entry.is_single_prefix then
+			if entry.is_single_prefix then
 				log.debug("User selected single-char hint: " .. char)
 				motion_state.selected_jump_target = entry.target
 				return
 			end
 
-			if #char == 1 and entry.is_double_prefix then
+			if entry.is_double_prefix then
 				-- Enter second character selection phase
 				motion_state.selection_mode = consts.SELECTION_MODE.SECOND
 				motion_state.selection_first_char = char
@@ -207,6 +210,9 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		-- (feeding the key could trigger unintended actions like undo)
 		flow_state.reset()
 		motion_state.selected_jump_target = nil
+		if motion_state.pass_other_keys then
+			input.put_back(char, { remap = true })
+		end
 
 		return
 	elseif motion_state.selection_mode == consts.SELECTION_MODE.SECOND then

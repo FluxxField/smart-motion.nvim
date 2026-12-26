@@ -209,13 +209,13 @@ f = {
 
 ```lua
 -- Register a custom pair textobject.
--- Needs the surround or treesitter preset for the i/a keys, and the delete and change presets for ds( and cs(.
+-- Registering it maps i and a. ds( and cs( also need the delete and change presets.
 require("smart-motion").textobjects.register("(", {
   collector = "pairs",
   extractor = "pairs",
   visualizer = "hint_start",
   metadata = { label = "Parentheses" },
-  options = { pair_chars = { { "(", ")" } }, is_textobject = true },
+  options = { pair_chars = { { "(", ")" } } },
   when = {
     inside   = { options = { pair_scope = "inside" } },
     around   = { options = { pair_scope = "around" } },
@@ -498,7 +498,7 @@ The first two are set via preset overrides as `keys` / `exclude_keys` (automatic
 | Field | Type | Description |
 |-------|------|-------------|
 | `object_scope` | string | `"inside"` or `"around"`, for the `indents`, `key_values` and `buffer` collectors |
-| `key_value_part` | string | `"key"` or `"value"`: what the `key_values` collector selects |
+| `key_value_part` | string | `"key"` or `"value"`: what the `key_values` collector selects, without it the whole pair |
 | `word_separator` | string | Vim regex. The `words` extractor adds it to a word when it stands between two of them, like `_` |
 | `word_pattern` | string | Custom word regex (default: `\k\+\|\%(\k\@!\S\)\+` — keyword sequences or punctuation sequences, matching native vim `w`) |
 

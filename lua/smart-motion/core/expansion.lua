@@ -157,8 +157,11 @@ end
 ---@return string
 function M.reserved_keys(cfg, motion_state)
 	return vim.iter(vim.tbl_keys(cfg.expansion_keys or {}))
+		:map(function(key)
+			return vim.api.nvim_replace_termcodes(key, true, true, true)
+		end)
 		:filter(function(key)
-			return #key == 1 and M.starts_with(cfg, motion_state, key)
+			return vim.fn.strchars(key) == 1 and M.starts_with(cfg, motion_state, key)
 		end)
 		:join("")
 end

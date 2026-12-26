@@ -336,4 +336,334 @@ T["setup"]["applies config overrides"] = function()
 	history.max_pins = original_pins
 end
 
+-- =============================================================================
+-- History browser actions
+-- =============================================================================
+
+local function open_file(lines)
+	local path = vim.fn.tempname() .. ".txt"
+	vim.fn.writefile(lines, path)
+	vim.cmd("edit " .. vim.fn.fnameescape(path))
+	return path
+end
+
+local function act(action, entry)
+	require("smart-motion.actions.history_browse")._execute_action(action, entry)
+end
+
+--- An entry for a target in the current buffer, as a motion records it
+local function record(type, text, row, col, end_row, end_col)
+	local history = require("smart-motion.core.history")
+	history.add({
+		motion = { trigger_key = "w" },
+		target = {
+			type = type,
+			text = text,
+			start_pos = { row = row, col = col },
+			end_pos = { row = end_row or row, col = end_col or col + #text },
+			metadata = { bufnr = vim.api.nvim_get_current_buf() },
+		},
+		metadata = { time_stamp = os.time() },
+	})
+	return history.last()
+end
+
+local function notices_of(fn)
+	local messages, notify = {}, vim.notify
+	vim.notify = function(message)
+		table.insert(messages, message)
+	end
+	fn()
+	vim.notify = notify
+	return messages
+end
+
+local GONE = "SmartMotion: this text is not there any more"
+
+T["actions"] = MiniTest.new_set()
+
+T["actions"]["on a pin set in the middle of a word take the whole word"] = function()
+	local history = require("smart-motion.core.history")
+	open_file({ "one twelve three" })
+	helpers.set_cursor(1, 6)
+	history.toggle_pin()
+
+	act("yank", history.pins[1])
+	expect.equality(helpers.get_register('"'), "twelve")
+
+	act("delete", history.pins[1])
+	expect.equality(helpers.get_buf_lines(), { "one  three" })
+end
+
+T["actions"]["work on a pin in the last word of a line"] = function()
+	local history = require("smart-motion.core.history")
+	open_file({ "one twelve" })
+	helpers.set_cursor(1, 8)
+	history.set_pin_at(1)
+
+	act("delete", history.pins[1])
+	expect.equality(helpers.get_buf_lines(), { "one " })
+end
+
+T["actions"]["follow a word after lines are added above"] = function()
+	open_file({ "alpha beta", "gamma" })
+	local entry = record("words", "beta", 0, 6)
+	vim.api.nvim_buf_set_lines(0, 0, 0, false, { "new line here", "another one" })
+
+	act("delete", entry)
+	expect.equality(helpers.get_buf_lines(), { "new line here", "another one", "alpha ", "gamma" })
+end
+
+T["actions"]["follow a word after lines are removed above"] = function()
+	open_file({ "x", "y", "alpha beta" })
+	local entry = record("words", "beta", 2, 6)
+	vim.api.nvim_buf_set_lines(0, 0, 2, false, {})
+
+	act("delete", entry)
+	expect.equality(helpers.get_buf_lines(), { "alpha " })
+end
+
+T["actions"]["look on the same line first, for a whole word"] = function()
+	open_file({ "cat", "concatenate cat" })
+	local entry = record("words", "cat", 1, 0)
+
+	act("delete", entry)
+	expect.equality(helpers.get_buf_lines(), { "cat", "concatenate " })
+end
+
+T["actions"]["follow whole lines"] = function()
+	open_file({ "keep", "  drop me", "  and me", "end" })
+	local entry = record("lines", "  drop me\n  and me", 1, 2, 2, 8)
+	vim.api.nvim_buf_set_lines(0, 0, 0, false, { "above" })
+
+	act("delete", entry)
+	expect.equality(helpers.get_buf_lines(), { "above", "keep", "end" })
+end
+
+T["actions"]["follow text of several lines"] = function()
+	open_file({ "call(a,", "  b) tail" })
+	local entry = record("treesitter", "(a,\n  b)", 0, 4, 1, 4)
+	vim.api.nvim_buf_set_lines(0, 0, 0, false, { "above" })
+
+	act("delete", entry)
+	expect.equality(helpers.get_buf_lines(), { "above", "call tail" })
+end
+
+T["actions"]["do nothing when the text is gone"] = function()
+	open_file({ "alpha beta" })
+	local entry = record("words", "beta", 0, 6)
+	vim.api.nvim_buf_set_lines(0, 0, -1, false, { "something else entirely" })
+	helpers.set_cursor(1, 0)
+
+	for _, action in ipairs({ "delete", "yank", "change" }) do
+		vim.fn.setreg('"', "untouched")
+		local messages = notices_of(function()
+			act(action, entry)
+		end)
+		expect.equality(messages, { GONE })
+		expect.equality(helpers.get_buf_lines(), { "something else entirely" })
+		expect.equality(helpers.get_register('"'), "untouched")
+	end
+end
+
+T["actions"]["follow a target that is named by a message"] = function()
+	local history = require("smart-motion.core.history")
+	open_file({ "local x = nope" })
+	record("diagnostic", "undefined global", 0, 10, 0, 14)
+	local saved = history._deserialize_entry(history._serialize_entry(history.last()))
+	vim.api.nvim_buf_set_lines(0, 0, 0, false, { "-- above" })
+
+	act("delete", saved)
+	expect.equality(helpers.get_buf_lines(), { "-- above", "local x = " })
+
+	local messages = notices_of(function()
+		act("delete", saved)
+	end)
+	expect.equality(messages, { GONE })
+end
+
+T["actions"]["change types where the text was"] = function()
+	local cases = {
+		{ name = "at the end of a line", col = 4, text = "two", expected = "one Xend" },
+		{ name = "inside a line", col = 0, text = "one", expected = "Xend two" },
+	}
+
+	for _, case in ipairs(cases) do
+		local result = helpers.type({
+			":lua require('smart-motion.actions.history_browse')._execute_action('change', _G.entry)<CR>",
+			"Xend",
+			"<Esc>",
+		}, {
+			lines = { "one two" },
+			cursor = { 1, 0 },
+			before = string.format(
+				[[
+				vim.api.nvim_buf_set_name(0, vim.fn.tempname())
+				vim.cmd("silent write")
+				_G.entry = {
+					filepath = vim.api.nvim_buf_get_name(0),
+					target = {
+						type = "words",
+						text = %q,
+						start_pos = { row = 0, col = %d },
+						end_pos = { row = 0, col = %d },
+					},
+				}
+				]],
+				case.text,
+				case.col,
+				case.col + #case.text
+			),
+		})
+		expect.equality({ case.name, result.lines }, { case.name, { case.expected } })
+	end
+end
+
+-- =============================================================================
+-- History browser search
+-- =============================================================================
+
+--- Stands in for nui.nvim, which the tests do not have
+local FAKE_NUI = [[
+	local function popup()
+		return { bufnr = vim.api.nvim_create_buf(false, true), winid = -1 }
+	end
+	package.loaded["nui.popup"] = popup
+	package.loaded["nui.layout"] = setmetatable({ Box = function() end }, {
+		__call = function()
+			return { mount = function() end, unmount = function() end }
+		end,
+	})
+]]
+
+local BROWSE = ":lua require('smart-motion.actions.history_browse').run()<CR>"
+
+--- Search for the typed text, then take the first match
+---@param typed string
+---@return integer[] cursor
+local function search_and_pick(typed)
+	return helpers.press(BROWSE .. "/" .. typed .. "<CR>f", {
+		lines = { "start", "naïve", "alpha" },
+		cursor = { 1, 0 },
+		before = FAKE_NUI .. [[
+			local history = require("smart-motion.core.history")
+			for row, text in ipairs({ "naïve", "alpha" }) do
+				history.add({
+					motion = { trigger_key = "w" .. row },
+					target = {
+						type = "words",
+						text = text,
+						start_pos = { row = row, col = 0 },
+						end_pos = { row = row, col = #text },
+						metadata = { bufnr = vim.api.nvim_get_current_buf() },
+					},
+					metadata = { time_stamp = os.time() },
+				})
+			end
+		]],
+	}).cursor
+end
+
+T["search"] = MiniTest.new_set()
+
+T["search"]["backspace takes back a key"] = function()
+	expect.equality(search_and_pick("naz<BS>"), { 2, 0 })
+end
+
+T["search"]["backspace takes back a whole character"] = function()
+	expect.equality(search_and_pick("ï€<BS>"), { 2, 0 })
+end
+
+-- =============================================================================
+-- History collector
+-- =============================================================================
+
+local COLLECT = [[
+	local sm = require("smart-motion")
+	sm.motions.register("gz", {
+		collector = "history",
+		extractor = "pass_through",
+		visualizer = "hint_start",
+		action = "jump",
+		map = true,
+	})
+	local history = require("smart-motion.core.history")
+	local function add(key, text, row, col, filepath)
+		history.add({
+			motion = { trigger_key = key },
+			filepath = filepath,
+			target = {
+				type = "words",
+				text = text,
+				start_pos = { row = row, col = col },
+				end_pos = { row = row, col = col + #text },
+				metadata = not filepath and { bufnr = vim.api.nvim_get_current_buf() } or nil,
+			},
+			metadata = { time_stamp = os.time() },
+		})
+	end
+]]
+
+T["collector"] = MiniTest.new_set()
+
+T["collector"]["labels the entries of this buffer where their text is now"] = function()
+	local result = helpers.press("gzf", {
+		lines = { "added", "one two", "three four" },
+		cursor = { 3, 0 },
+		before = COLLECT .. [[
+			add("a", "four", 1, 6)
+			add("b", "elsewhere", 0, 0, "/somewhere/else.txt")
+			add("c", "vanished", 1, 0)
+			add("d", "added", 0, 0)
+		]],
+	})
+	-- The newest entry that is there gets the first label, and the second label the next one
+	expect.equality(result.cursor, { 1, 0 })
+
+	local second = helpers.press("gzj", {
+		lines = { "added", "one two", "three four" },
+		cursor = { 2, 0 },
+		before = COLLECT .. [[
+			add("a", "four", 1, 6)
+			add("b", "elsewhere", 0, 0, "/somewhere/else.txt")
+			add("c", "vanished", 1, 0)
+			add("d", "added", 0, 0)
+			add("e", "added", 1, 0) -- The same word by now, which gets one label
+		]],
+	})
+	expect.equality(second.cursor, { 3, 6 })
+end
+
+T["collector"]["does nothing without an entry to show"] = function()
+	local result = helpers.press("gzf", {
+		lines = { "one two" },
+		cursor = { 1, 0 },
+		before = COLLECT .. [[
+			add("b", "elsewhere", 0, 0, "/somewhere/else.txt")
+		]],
+	})
+	expect.equality(result.cursor, { 1, 0 })
+	expect.equality(result.lines, { "one two" })
+end
+
+T["collector"]["gives every entry to a motion that runs one again"] = function()
+	helpers.create_buf({ "one two" })
+	local history = require("smart-motion.core.history")
+	history.add({
+		motion = { trigger_key = "w" },
+		filepath = "/somewhere/else.txt",
+		target = { text = "far", start_pos = { row = 40, col = 0 }, end_pos = { row = 40, col = 3 } },
+		metadata = { time_stamp = os.time() },
+	})
+
+	local generator = require("smart-motion.collectors.history").run()
+	local ok, item = coroutine.resume(generator, helpers.build_ctx(), {}, {
+		motion = { action = "run_motion", visualizer = "pass_through" },
+	})
+
+	expect.equality(ok, true)
+	expect.equality(item.motion.trigger_key, "w")
+	expect.equality(item.start_pos, { row = 40, col = 0 })
+end
+
 return T

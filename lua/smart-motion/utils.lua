@@ -84,8 +84,8 @@ function M.reset_motion(ctx, cfg, motion_state)
 	end
 
 	-- Save char state for ;/, repeat if this was an f/F/t/T motion
-	local trigger_key = motion_state.motion and motion_state.motion.trigger_key
-	if trigger_key and vim.tbl_contains({ "f", "F", "t", "T" }, trigger_key) then
+	-- Also after an operator, where the motion key is not the key of the motion that runs
+	if vim.list_contains({ "f", "F", "t", "T" }, motion_state.motion_key) then
 		local search_text = motion_state.search_text
 		if search_text and search_text ~= "" then
 			local char_state = require("smart-motion.search.char_state")

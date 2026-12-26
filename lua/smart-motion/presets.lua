@@ -300,22 +300,44 @@ function presets.search(exclude)
 				description = "Jump to just after the searched character before cursor (line-constrained)",
 			},
 		},
+		[";"] = {
+			composable = true,
+			collector = "lines",
+			extractor = "repeat_char",
+			filter = "filter_words_in_direction",
+			visualizer = "hint_start",
+			action = "jump",
+			map = true,
+			modes = { "n", "x", "o" },
+			when = { count = {} },
+			metadata = {
+				label = "Repeat Character Search",
+				description = "Labels what the last f, F, t or T searched for",
+			},
+			options = {
+				multi_window = true,
+			},
+		},
+		[","] = {
+			composable = true,
+			collector = "lines",
+			extractor = "repeat_char",
+			filter = "filter_words_in_direction",
+			visualizer = "hint_start",
+			action = "jump",
+			map = true,
+			modes = { "n", "x", "o" },
+			when = { count = {} },
+			metadata = {
+				label = "Repeat Character Search Reversed",
+				description = "Labels what the last f, F, t or T searched for, on the other side of the cursor",
+			},
+			options = {
+				multi_window = true,
+				reverse_search = true,
+			},
+		},
 	}, exclude)
-
-	-- Register ;/, keymaps for repeating last f/F/t/T
-	local char_repeat = require("smart-motion.search.char_repeat")
-
-	if not is_off(exclude, ";") then
-		vim.keymap.set({ "n", "x" }, ";", function()
-			char_repeat.run(false)
-		end, { desc = "Repeat last char motion", noremap = true, silent = true })
-	end
-
-	if not is_off(exclude, ",") then
-		vim.keymap.set({ "n", "x" }, ",", function()
-			char_repeat.run(true)
-		end, { desc = "Repeat last char motion (reversed)", noremap = true, silent = true })
-	end
 
 	-- Register gs keymap for visual range selection
 	if not is_off(exclude, "gs") then
@@ -489,6 +511,9 @@ function presets.misc(exclude)
 	local function_node_types = {
 		"function_declaration",
 		"function_definition",
+		"function_expression",
+		"generator_function",
+		"generator_function_declaration",
 		"arrow_function",
 		"method_definition",
 		"function_item",
@@ -1067,6 +1092,9 @@ function presets.treesitter(exclude)
 		-- (function_definition covers Python)
 		-- JavaScript / TypeScript
 		"arrow_function",
+		"function_expression",
+		"generator_function",
+		"generator_function_declaration",
 		"method_definition",
 		-- Rust
 		"function_item",
@@ -1086,6 +1114,9 @@ function presets.treesitter(exclude)
 		"class_definition",
 		"struct_item",
 		"struct_definition",
+		-- C / C++ and Go, only where they define something (ts_class_definitions)
+		"struct_specifier",
+		"type_spec",
 		"interface_declaration",
 		"impl_item",
 		"type_alias_declaration",
@@ -1179,6 +1210,7 @@ function presets.treesitter(exclude)
 			},
 			options = {
 				ts_node_types = class_node_types,
+				ts_class_definitions = true,
 				multi_window = true,
 			},
 		},
@@ -1197,6 +1229,7 @@ function presets.treesitter(exclude)
 			},
 			options = {
 				ts_node_types = class_node_types,
+				ts_class_definitions = true,
 				multi_window = true,
 			},
 		},
@@ -1288,6 +1321,7 @@ function presets.treesitter(exclude)
 			},
 			options = {
 				ts_node_types = class_node_types,
+				ts_class_definitions = true,
 				is_textobject = true,
 			},
 			when = { inside = { options = { ts_inner_body = true } } },
@@ -1655,9 +1689,6 @@ function presets._register_textobjects(textobjects_list, user_overrides)
 	end
 
 	registries.motions.register_many_textobjects(final)
-
-	-- Register i/a keymaps in x/o modes (idempotent, only registers once)
-	require("smart-motion.core.textobject_keymaps").setup()
 end
 
 return presets

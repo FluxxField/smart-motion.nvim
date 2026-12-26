@@ -146,19 +146,14 @@ function M._execute_action(action_mode, entry)
 		return
 	end
 
-	local line_count = vim.api.nvim_buf_line_count(bufnr)
-	local start_row = target.start_pos.row
-	local start_col = target.start_pos.col
-	local end_row = target.end_pos and target.end_pos.row or start_row
-	local end_col = target.end_pos and target.end_pos.col or start_col
-
-	if start_row >= line_count then
-		vim.notify("History target out of bounds", vim.log.levels.WARN)
+	local range = require("smart-motion.core.history").locate(bufnr, entry)
+	if not range then
+		vim.notify("SmartMotion: this text is not there any more", vim.log.levels.WARN)
 		return
 	end
-	if end_row >= line_count then
-		end_row = line_count - 1
-	end
+
+	local start_row, start_col = range.start_pos.row, range.start_pos.col
+	local end_row, end_col = range.end_pos.row, range.end_pos.col
 
 	if action_mode == "yank" then
 		if target.type == "lines" then
@@ -181,7 +176,8 @@ function M._execute_action(action_mode, entry)
 		end
 		vim.notify("Deleted from history", vim.log.levels.INFO)
 	elseif action_mode == "change" then
-		M._navigate(entry)
+		local found = vim.tbl_extend("force", target, range, { metadata = { bufnr = bufnr } })
+		M._navigate(vim.tbl_extend("force", entry, { target = found }))
 		if target.type == "lines" then
 			local lines = vim.api.nvim_buf_get_lines(0, start_row, end_row + 1, false)
 			vim.fn.setreg('"', table.concat(lines, "\n"), "l")
@@ -193,7 +189,9 @@ function M._execute_action(action_mode, entry)
 			vim.api.nvim_buf_set_text(0, start_row, start_col, end_row, end_col, { "" })
 			vim.api.nvim_win_set_cursor(0, { start_row + 1, start_col })
 		end
-		vim.cmd("startinsert")
+		-- Past the last character, only `startinsert!` types at the end of the line
+		local at_line_end = start_col >= #vim.api.nvim_get_current_line()
+		vim.cmd(at_line_end and "startinsert!" or "startinsert")
 	end
 end
 
@@ -664,9 +662,10 @@ function M.run()
 	end
 
 	-- Input loop
+	local input = require("smart-motion.core.input")
 	while true do
 		vim.cmd("redraw")
-		local char = require("smart-motion.core.input").read()
+		local char = input.read()
 		if not char then
 			cleanup()
 			return
@@ -719,13 +718,15 @@ function M.run()
 			action_key = char
 			refresh()
 
-		elseif (char == "\b" or char == "\127") and mode == "search" then
-			if #search_text > 0 then
-				search_text = search_text:sub(1, -2)
-				refresh()
-			end
+		elseif mode == "search" and (char == "\127" or input.is_backspace(char)) then
+			search_text = vim.fn.strcharpart(search_text, 0, vim.fn.strchars(search_text) - 1)
+			refresh()
 
-		elseif mode == "search" and char:match("^[%w%s%p]$") then
+		-- A byte from 0xC0 starts a character of several bytes, special keys start with 0x80
+		elseif
+			mode == "search"
+			and (char:match("^[%w%s%p]$") or char:byte() >= 0xC0 and vim.fn.strchars(char) == 1)
+		then
 			search_text = search_text .. char
 			refresh()
 

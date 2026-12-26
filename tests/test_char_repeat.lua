@@ -1,127 +1,79 @@
+-- ; and , after f, F, t and T
 local MiniTest = require("mini_test")
 local expect = MiniTest.expect
 local helpers = require("tests.helpers")
 
-local T = MiniTest.new_set({
-	hooks = {
-		pre_case = function()
-			helpers.setup_plugin()
-		end,
-		post_case = helpers.cleanup,
-	},
-})
+local T = MiniTest.new_set()
 
--- =============================================================================
--- _find_matches
--- =============================================================================
+local LINE = "a xy b xy c xy d"
+local PRESETS = { search = true, delete = true, change = true }
 
-T["_find_matches"] = MiniTest.new_set()
-
-T["_find_matches"]["finds literal matches in buffer"] = function()
-	helpers.create_buf({ "hello world hello", "foo hello bar" })
-	helpers.set_cursor(1, 0)
-
-	local char_repeat = require("smart-motion.search.char_repeat")
-	local context = require("smart-motion.core.context")
-	local ctx = context.get()
-
-	local targets = char_repeat._find_matches("hello", ctx)
-
-	-- Should find 3 matches: 2 on line 1, 1 on line 2
-	expect.equality(#targets, 3)
-	expect.equality(targets[1].text, "hello")
-	expect.equality(targets[1].type, "search")
+local function press(keys, opts)
+	opts = opts or {}
+	return helpers.press(keys, {
+		lines = opts.lines or { LINE },
+		cursor = opts.cursor or { 1, 0 },
+		config = vim.tbl_extend("force", { presets = PRESETS }, opts.config or {}),
+		before = opts.before,
+	})
 end
 
-T["_find_matches"]["returns empty for no matches"] = function()
-	helpers.create_buf({ "hello world" })
-	helpers.set_cursor(1, 0)
-
-	local char_repeat = require("smart-motion.search.char_repeat")
-	local context = require("smart-motion.core.context")
-	local ctx = context.get()
-
-	local targets = char_repeat._find_matches("xyz", ctx)
-	expect.equality(#targets, 0)
+T["; goes to a match further on, and , to one before"] = function()
+	expect.equality(press("fxyf;f").cursor, { 1, 7 })
+	expect.equality(press("fxyf;j").cursor, { 1, 12 })
+	expect.equality(press("fxyd,f").cursor, { 1, 7 })
+	expect.equality(press("Fxyf;f", { cursor = { 1, 15 } }).cursor, { 1, 7 })
+	expect.equality(press("Fxyf,f", { cursor = { 1, 9 } }).cursor, { 1, 12 })
 end
 
-T["_find_matches"]["includes buffer and window metadata"] = function()
-	helpers.create_buf({ "test abc test" })
-	helpers.set_cursor(1, 0)
-
-	local char_repeat = require("smart-motion.search.char_repeat")
-	local context = require("smart-motion.core.context")
-	local ctx = context.get()
-
-	local targets = char_repeat._find_matches("test", ctx)
-	expect.equality(#targets >= 2, true)
-	expect.no_equality(targets[1].metadata.bufnr, nil)
-	expect.no_equality(targets[1].metadata.winid, nil)
+T["nothing happens before the first search"] = function()
+	expect.equality(press(";x").lines, { " xy b xy c xy d" })
+	expect.equality(press("d;x").lines, { " xy b xy c xy d" })
 end
 
--- =============================================================================
--- _filter_by_direction
--- =============================================================================
-
-T["_filter_by_direction"] = MiniTest.new_set()
-
-T["_filter_by_direction"]["keeps targets after cursor"] = function()
-	helpers.create_buf({ "aaa bbb ccc" })
-	helpers.set_cursor(1, 4) -- at "bbb"
-
-	local char_repeat = require("smart-motion.search.char_repeat")
-	local winid = vim.api.nvim_get_current_win()
-
-	local targets = {
-		{ start_pos = { row = 0, col = 0 }, metadata = { winid = winid } },
-		{ start_pos = { row = 0, col = 4 }, metadata = { winid = winid } },
-		{ start_pos = { row = 0, col = 8 }, metadata = { winid = winid } },
-	}
-
-	local ctx = { cursor_line = 0, cursor_col = 4, winid = winid }
-	local filtered = char_repeat._filter_by_direction(targets, ctx, "after_cursor")
-
-	expect.equality(#filtered, 1)
-	expect.equality(filtered[1].start_pos.col, 8)
+T["after t it skips the match next to the cursor"] = function()
+	expect.equality(press("txyf;f").cursor, { 1, 6 })
+	expect.equality(press("Txyf;f", { cursor = { 1, 15 } }).cursor, { 1, 9 })
+	expect.equality(press("txyf;f", { lines = { "é xy é xy" } }).cursor, { 1, 8 })
 end
 
-T["_filter_by_direction"]["keeps targets before cursor"] = function()
-	helpers.create_buf({ "aaa bbb ccc" })
-	helpers.set_cursor(1, 4)
-
-	local char_repeat = require("smart-motion.search.char_repeat")
-	local winid = vim.api.nvim_get_current_win()
-
-	local targets = {
-		{ start_pos = { row = 0, col = 0 }, metadata = { winid = winid } },
-		{ start_pos = { row = 0, col = 4 }, metadata = { winid = winid } },
-		{ start_pos = { row = 0, col = 8 }, metadata = { winid = winid } },
-	}
-
-	local ctx = { cursor_line = 0, cursor_col = 4, winid = winid }
-	local filtered = char_repeat._filter_by_direction(targets, ctx, "before_cursor")
-
-	expect.equality(#filtered, 1)
-	expect.equality(filtered[1].start_pos.col, 0)
+T["after an operator it takes what the search took"] = function()
+	expect.equality(press("fxyfd;f").lines, { "a  c xy d" })
+	expect.equality(press("txyfd;f").lines, { "axy c xy d" })
+	expect.equality(press("fxyfc;fnew<Esc>").lines, { "a new c xy d" })
+	expect.equality(press("fxyfgU;f").lines, { "a XY B XY c xy d" })
+	expect.equality(press("fxydd,f").lines, { "a xy b xy d" })
+	expect.equality(press("fxyfgU;Zx").lines, { "a y b xy c xy d" }) -- cancelled
 end
 
-T["_filter_by_direction"]["passes cross-window targets through"] = function()
-	helpers.create_buf({ "aaa" })
-	helpers.set_cursor(1, 0)
+T["works after a search that an operator did"] = function()
+	expect.equality(press("dfxyf;f").cursor, { 1, 3 })
+	expect.equality(press("dtxyf;f").cursor, { 1, 4 })
+	expect.equality(press("gUfxyf;f").cursor, { 1, 7 })
+end
 
-	local char_repeat = require("smart-motion.search.char_repeat")
-	local winid = vim.api.nvim_get_current_win()
-	local other_winid = winid + 999 -- fake other window
+T["a count takes that match without labels"] = function()
+	expect.equality(press("fxyf2;").cursor, { 1, 12 })
+	expect.equality(press("fxyd2,").cursor, { 1, 2 })
+	expect.equality(press("fxyfd2;").lines, { "a  d" })
+end
 
-	local targets = {
-		{ start_pos = { row = 0, col = 0 }, metadata = { winid = other_winid } },
-	}
+T["`.` repeats it, whatever was searched since"] = function()
+	expect.equality(press("fxyfd;ffd f0.", { lines = { "a xy b xy c xy d xy e" } }).lines, { " d xy e" })
+end
 
-	local ctx = { cursor_line = 0, cursor_col = 5, winid = winid }
-	local filtered = char_repeat._filter_by_direction(targets, ctx, "after_cursor")
+T["in visual mode it grows the selection"] = function()
+	expect.equality(press("fxyfv;fd").lines, { "a y c xy d" })
+end
 
-	-- Cross-window targets always pass through
-	expect.equality(#filtered, 1)
+T["looks at other lines too"] = function()
+	expect.equality(press("fxyf;f", { lines = { "a xy", "b xy" } }).cursor, { 2, 2 })
+end
+
+T["finds matches in another window, except after an operator"] = function()
+	local before = "vim.cmd('vsplit | enew') vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'xy' }) vim.cmd('wincmd p')"
+	expect.equality(press("fxyf;fx", { before = before, lines = { "a xy" } }).lines, { "y" })
+	expect.equality(press("fxyfgU;f", { before = before, lines = { "a xy" } }).lines, { "a xy" })
 end
 
 return T

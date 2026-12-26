@@ -6,9 +6,18 @@ local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
 local highlight_setup = require("smart-motion.highlight_setup")
 local merge = require("smart-motion.merge")
+local motion_registry = require("smart-motion.motions")
 
 ---@type SmartMotionPlugin
 local M = {}
+
+-- A textobject needs nothing from setup(), so it can be registered before it
+M.textobjects = {
+	register = motion_registry.register_textobject,
+	register_many = motion_registry.register_many_textobjects,
+	get = motion_registry.get_textobject,
+	has = motion_registry.has_textobject,
+}
 
 --- Sets up smart-motion with user-provided config.
 --- This should be called froh the user's init.lua/init.vim.
@@ -45,10 +54,10 @@ function M.setup(user_config)
 	--
 	-- Handle preset setup
 	--
-	if validated_config.presets and type(validated_config.presets) == "table" then
+	registries.motions.register_presets(function()
 		local presets = require("smart-motion.presets")
 
-		for name, value in pairs(validated_config.presets) do
+		for name, value in pairs(validated_config.presets or {}) do
 			local fn = presets[name]
 
 			if type(fn) == "function" then
@@ -63,7 +72,7 @@ function M.setup(user_config)
 				log.warn("Invalid preset name: " .. tostring(name))
 			end
 		end
-	end
+	end)
 
 	-- Native search label overlay
 	if validated_config.native_search ~= false then
@@ -83,13 +92,6 @@ function M.setup(user_config)
 		map_motion = registries.motions.map_motion,
 		get_by_key = registries.motions.get_by_key,
 		get_by_name = registries.motions.get_by_name,
-	}
-
-	M.textobjects = {
-		register = registries.motions.register_textobject,
-		register_many = registries.motions.register_many_textobjects,
-		get = registries.motions.get_textobject,
-		has = registries.motions.has_textobject,
 	}
 
 	M.collectors = {

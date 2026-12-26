@@ -22,7 +22,38 @@ local function get_gitsigns_hunks(bufnr)
 	return hunks
 end
 
---- Fallback: get hunks by parsing git diff output
+--- A version of the file as git would check it out.
+--- @param dir string
+--- @param object string Like `:./name` for the staged one
+--- @return string? Nil when git has none, or there is no git
+local function read_object(dir, object)
+	local ok, git = pcall(vim.system, { "git", "-C", dir, "cat-file", "--filters", object })
+	local done = ok and git:wait()
+	return done and done.code == 0 and done.stdout or nil
+end
+
+--- The text of a file version, written like the buffer's text.
+--- @param bufnr number
+--- @param text string
+--- @return string
+local function as_buffer_text(bufnr, text)
+	local bo = vim.bo[bufnr]
+	if bo.fileencoding ~= "" and bo.fileencoding ~= "utf-8" then
+		text = vim.iconv(text, bo.fileencoding, "utf-8") or text
+	end
+	if bo.bomb then
+		text = text:gsub("^\239\187\191", "")
+	end
+	if bo.fileformat == "dos" then
+		text = text:gsub("\r\n", "\n")
+	end
+	if text ~= "" and text:sub(-1) ~= "\n" then
+		text = text .. "\n"
+	end
+	return text
+end
+
+--- Fallback: compare the buffer with what git has of the file
 --- @param bufnr number
 --- @return table[]|nil hunks List of hunks or nil if not a git repo
 local function get_git_diff_hunks(bufnr)
@@ -30,48 +61,38 @@ local function get_git_diff_hunks(bufnr)
 	if filepath == "" then
 		return nil
 	end
+	filepath = vim.uv.fs_realpath(filepath) or filepath
 
-	-- Get the directory of the file for git command
 	local dir = vim.fn.fnamemodify(filepath, ":h")
+	local name = vim.fn.fnamemodify(filepath, ":t")
 
-	-- Run git diff to get changed lines
-	-- Using -U0 for minimal context, parsing @@ hunk headers
-	local cmd = string.format(
-		"cd %s && git diff --no-color -U0 -- %s 2>/dev/null",
-		vim.fn.shellescape(dir),
-		vim.fn.shellescape(vim.fn.fnamemodify(filepath, ":t"))
-	)
+	local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+	local text = (#lines > 1 or lines[1] ~= "") and table.concat(lines, "\n") .. "\n" or ""
 
-	local output = vim.fn.system(cmd)
-	if vim.v.shell_error ~= 0 or output == "" then
-		-- Try git diff HEAD for staged changes
-		cmd = string.format(
-			"cd %s && git diff HEAD --no-color -U0 -- %s 2>/dev/null",
-			vim.fn.shellescape(dir),
-			vim.fn.shellescape(vim.fn.fnamemodify(filepath, ":t"))
-		)
-		output = vim.fn.system(cmd)
-		if vim.v.shell_error ~= 0 or output == "" then
-			return nil
+	local function diff(old)
+		return vim.text.diff(as_buffer_text(bufnr, old), text, { result_type = "indices", indent_heuristic = true })
+	end
+
+	local staged = read_object(dir, ":./" .. name)
+	local changes = staged and diff(staged) or {}
+	if #changes == 0 then
+		-- Then what is staged. A file with a merge conflict has no staged version either.
+		local committed = read_object(dir, "HEAD:./" .. name)
+		if committed or staged then
+			changes = diff(committed or "")
 		end
 	end
 
 	local hunks = {}
-	-- Parse @@ -old_start,old_count +new_start,new_count @@ headers
-	for line in output:gmatch("[^\n]+") do
-		local new_start, new_count = line:match("^@@ %-%d+,?%d* %+(%d+),?(%d*) @@")
-		if new_start then
-			new_start = tonumber(new_start)
-			new_count = tonumber(new_count) or 1
-			if new_count == 0 then
-				new_count = 1 -- Deletion shows as 0 lines, treat as 1 for jumping
-			end
-			table.insert(hunks, {
-				start = new_start,
-				vend = new_start + new_count - 1,
-				type = "change",
-			})
-		end
+	for _, change in ipairs(changes) do
+		local _, old_count, new_start, new_count = unpack(change)
+		-- Deleted lines leave none, so the line before them stands for them
+		local start = math.max(new_start, 1)
+		table.insert(hunks, {
+			start = start,
+			vend = start + math.max(new_count, 1) - 1,
+			type = old_count == 0 and "add" or new_count == 0 and "delete" or "change",
+		})
 	end
 
 	return #hunks > 0 and hunks or nil
@@ -98,7 +119,7 @@ local function get_hunk_type(hunk)
 end
 
 --- Collects git hunks (changed regions) as targets.
---- Supports gitsigns.nvim if available, falls back to git diff parsing.
+--- Supports gitsigns.nvim if available, falls back to comparing with git.
 --- @return thread A coroutine generator yielding target-like objects
 function M.run()
 	return coroutine.create(function(ctx, cfg, motion_state)
@@ -118,20 +139,22 @@ function M.run()
 		end
 
 		for _, hunk in ipairs(hunks) do
-			local start_line = hunk.start or (hunk.added and hunk.added.start) or 1
-			local end_line = hunk.vend or hunk["end"] or start_line
+			-- Gitsigns has line 0 for lines deleted at the top
+			local start_line = math.max(hunk.start or (hunk.added and hunk.added.start) or 1, 1)
+			local end_line = math.max(hunk.vend or hunk["end"] or start_line, start_line)
 
 			-- Get first non-blank column on the start line for better positioning
 			local line_text = vim.api.nvim_buf_get_lines(bufnr, start_line - 1, start_line, false)[1] or ""
 			local first_col = line_text:find("%S") or 1
 			first_col = first_col - 1 -- Convert to 0-indexed
 
+			local last_line = vim.api.nvim_buf_get_lines(bufnr, end_line - 1, end_line, false)[1] or ""
 			local hunk_type = get_hunk_type(hunk)
 
 			coroutine.yield({
 				text = line_text,
 				start_pos = { row = start_line - 1, col = first_col }, -- 0-indexed
-				end_pos = { row = end_line - 1, col = #line_text },
+				end_pos = { row = end_line - 1, col = #last_line },
 				type = "git_hunk",
 				metadata = {
 					hunk_type = hunk_type,
@@ -145,7 +168,7 @@ end
 
 M.metadata = {
 	label = "Git Hunks Collector",
-	description = "Collects git changed regions (hunks) as jump targets. Supports gitsigns.nvim or falls back to git diff.",
+	description = "Collects git changed regions (hunks) as jump targets. Supports gitsigns.nvim or falls back to git.",
 }
 
 return M

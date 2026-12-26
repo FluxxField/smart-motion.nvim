@@ -29,7 +29,7 @@ local M = {}
 
 --- Helper: Convert "first_char" to "SmartMotionFirstChar"
 local function highlight_key_to_group(key)
-	return "SmartMotion" .. key:gsub("_(%l)", string.upper)
+	return "SmartMotion" .. ("_" .. key):gsub("_(%l)", string.upper)
 end
 
 ---@param group string
@@ -60,6 +60,8 @@ function M.setup(cfg)
 	apply_highlights(cfg)
 
 	local highlight_config = cfg.highlight or {}
+	-- Colors the user gave, by group. The config names the group from here on.
+	local colors = {}
 
 	-- Process each user-defined highlight.
 	for key, value in pairs(highlight_config) do
@@ -68,6 +70,8 @@ function M.setup(cfg)
 		if type(value) == "table" then
 			-- User gave colors directly — override everything.
 			apply_highlight(default_group, value)
+			colors[default_group] = value
+			cfg.highlight[key] = default_group
 		elseif type(value) == "string" then
 			-- User referenced an external/custom group.
 			local ok = pcall(vim.api.nvim_get_hl_by_name, value, true)
@@ -98,9 +102,9 @@ function M.setup(cfg)
 	vim.api.nvim_create_autocmd("ColorScheme", {
 		group = vim.api.nvim_create_augroup("SmartMotionHighlights", { clear = true }),
 		callback = function()
-			local reloaded_cfg = require("smart-motion.config").validated
-			if reloaded_cfg then
-				M.setup(reloaded_cfg)
+			apply_highlights(cfg)
+			for group, opts in pairs(colors) do
+				apply_highlight(group, opts)
 			end
 		end,
 	})

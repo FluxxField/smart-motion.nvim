@@ -354,6 +354,8 @@ Works in operator-pending: >]] indents to labeled function
 | `fn` | o | **Function name**: select function name (works with operators: `dfn`, `cfn`, `yfn`) |
 | `saa` | n | **Swap arguments**: pick two, swap positions |
 
+A function or class without a body, like an empty Lua function, gets no label for `if` or `ic`. In C a class is a struct with a body, in Go a struct or interface type.
+
 ```
 In: calculate(first, second, third)
 Press daa → labels appear on arguments → select "second" → becomes: calculate(first, third)
@@ -418,7 +420,7 @@ Navigate git changed regions. Works best with [gitsigns.nvim](https://github.com
 Press ]g → labels appear on all changed regions → select one → jump there
 ```
 
-Without gitsigns, falls back to parsing `git diff` output directly.
+Without gitsigns, the buffer is compared with the staged version of the file (or with the last commit when those are the same), so lines that are not saved yet count too.
 
 ---
 

@@ -97,6 +97,19 @@ local filter_entries = {
 			},
 		},
 	},
+	filter_words_in_direction = {
+		run = utils.module_wrapper(merge({
+			require("smart-motion.filters.filter_visible_lines").run,
+			require("smart-motion.filters.filter_words_in_direction").run,
+		})),
+		metadata = {
+			label = "Words In Direction",
+			description = "Visible words on the side of the cursor that the direction of the motion says.",
+			merged = true,
+			module_names = { "filter_visible", "filter_words_in_direction" },
+			motion_state = { scope = "visible" },
+		},
+	},
 	filter_words_around_cursor = {
 		run = utils.module_wrapper(merge({
 			require("smart-motion.filters.filter_visible_lines").run,
