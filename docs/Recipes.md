@@ -12,6 +12,8 @@ Each stage is a swappable module. By changing one part, you get a completely dif
 
 Let's start with `w` (jump to the next word) and transform it, one piece at a time, into completely different motions.
 
+![dw, one part at a time](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/parts.svg)
+
 ### Starting point: forward word jump
 
 ```lua
@@ -30,6 +32,8 @@ require("smart-motion").motions.register("gw", {
 ```
 
 This collects visible lines, extracts word boundaries, filters to only those after the cursor, shows labels at the start of each word, and jumps when you pick one.
+
+![w labels every word, and a label takes you there](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/jump-word.svg)
 
 ### Step 1: Swap the filter -- you just built `b`
 
@@ -107,6 +111,8 @@ require("smart-motion").motions.register("gd", {
 
 Same targets, same labels. But instead of jumping, it deletes the selected word.
 
+![dw labels every word, and the label of a word deletes it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-word.svg)
+
 ### Step 5: Swap the extractor to live search -- search-and-destroy
 
 ```lua
@@ -147,6 +153,8 @@ require("smart-motion").motions.register("gx", {
 ```
 
 One option. Now targets appear across every visible window.
+
+![Labels in every window](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/windows.svg)
 
 ### The takeaway
 
