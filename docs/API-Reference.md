@@ -473,6 +473,7 @@ return "rerun"
 | `label_keys` | string | Replace label pool with these characters |
 | `exclude_label_keys` | string | Remove these characters from label pool (case-insensitive) |
 | `skip_label_keys` | string | Keys that take the target at the cursor while labels show. The action then reads the key. They are never labels |
+| `jump_on_other_keys` | boolean | A key that is no label takes the first target, and then does what it always does, as in `ea`. Without it, the key cancels. Never after an operator |
 
 The first two are set via preset overrides as `keys` / `exclude_keys` (automatically routed to these motion_state fields).
 

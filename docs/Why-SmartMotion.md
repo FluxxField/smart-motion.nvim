@@ -61,9 +61,17 @@ Hop, leap and flash also work after an operator, but through their own keys: you
 
 ### 2. Flow State
 
+Labels or no labels is an old argument. Labels are the quickest way to a word across the screen, and they slow you down on the way to the next one. SmartMotion does not settle it with a setting or a second set of keys. What you press next settles it, every time:
+
+- **A label** goes to its target.
+- **A motion key** walks on without labels.
+- **Any other key** that is not a label goes on from the first target, so `eaing` adds "ing" to a word and `wx` deletes a character, as in Vim.
+
 Select a target, then press any motion key within 300ms for instant movement, no labels. Hold `w` and it flows word-by-word like native Vim. Chain different motions: `w` → `j` → `b` → `w`, all without hints.
 
 This solves a real problem: other motion plugins force a choice between precision (labels) and speed (native feel). You can't have both. SmartMotion gives you both: labels when you need to aim, instant movement when you're flowing through code.
+
+The idea is simple: while you keep moving, SmartMotion skips the labels and takes the next target. [How that works in detail](Advanced-Features.md#flow-state).
 
 The 300ms window resets on every motion, so you can chain indefinitely. And you can chain *different* motions: word jump into line jump and back, all without seeing hints. Searches still ask for their text and show labels, and so does every operator: what you delete is always something you picked.
 
