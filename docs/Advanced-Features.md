@@ -6,44 +6,107 @@ Deep dive into SmartMotion's advanced capabilities.
 
 ## Flow State
 
-Flow state makes rapid motion chaining feel native.
+Labels are the quickest way to a word across the screen, and in the way when you only want the next one. Flow state is a simple answer to that: **while you keep moving, SmartMotion skips the labels and takes the next target.**
 
-### How It Works
-
-1. Trigger a motion (`w`). Labels appear
-2. Press a label, or press `w` again within 300ms to take the first target
-3. Within 300ms, press another motion key (`w`, `b`, `j`, etc.). It goes to its first target at once, without labels
-4. Keep going: `w w w w`
+So you can hold `w`, and it walks through the text like Vim's own `w`. `b`, `e`, `j` and `k` do the same. Pause, and the labels are back for when you want to aim.
 
 ![After a label, w and j just move](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/flow.svg)
 
-While labels are shown, a label always picks its own target, however fast you press it. Only repeating the motion key takes the first one. Cancelling with `Esc`, or with a key that is not a label, ends flow, so the next motion shows labels again.
+### What You Press Decides
 
-### Why It Matters
+Labels come up at once after `w`. What you press next says what you meant:
 
-Without flow state, every motion waits for you to read and press a label. In flow state, the next motion goes to its first target.
+| After `w`, press | What happens |
+|------------------|--------------|
+| A label | You go to that word. You are in flow now |
+| `w` again | You take one step, to the next word. You are in flow now |
+| Another key that is no label, like `x` | You take one step, and the key does its normal job there: [more below](#keys-that-are-no-label) |
+| `Esc` | You stay where you are |
 
-**Result:** Jumping word-to-word-to-word feels as fast as native vim motions.
+In flow, `w`, `b`, `e`, `j`, `k`, `]]` and the others move at once, without labels. Every step gives you another 300ms for the next one. Pause for longer, and the next motion shows labels again.
+
+This is what that looks like with real times:
+
+```
+time     you press    what happens
+0 ms     w            labels come up
+900 ms   j            j is a label: you go to that word
+1050 ms  w            150 ms later: next word, no labels
+1180 ms  b            130 ms later: back a word, no labels
+1300 ms  j            120 ms later: a line down, no labels
+2000 ms  w            700 ms later: labels come up
+```
+
+At 900 ms you took your time to read the label, and that is fine. The clock starts again when you pick one. And the two `j`s are not the same: with labels on the screen `j` is a label, and in flow it is the motion.
+
+Holding a key down is the same thing: the key repeats, so you walk until you let go. The first press shows the labels, and from the second on you stop where Vim stops. That is why a motion never uses its own key as a label.
+
+### Under the Hood
+
+Skip the labels, take the next target. To know when, SmartMotion keeps one number: the time of your last motion. There is no mode to enter or leave, and no timer that runs.
+
+1. **A motion starts.** SmartMotion compares the time with that number, and then stores the new time.
+2. **It finds the targets.** This part is always the same. The collector, extractor, modifier and filter of the motion run, and give a list of places to go.
+3. **300ms or more since the last motion?** The visualizer draws the labels, and SmartMotion waits for a key. The key you press stores the time again.
+4. **Less than 300ms?** It skips the labels and the waiting, and takes the closest target.
+5. **The action runs.** For `w` it moves the cursor.
+
+A few things follow from that:
+
+- **You can mix motions.** The number belongs to the plugin and not to a key, so `w` → `j` → `b` is one walk.
+- **Your own motions flow too.** They run through the same steps, so there is nothing to add.
+- **You never wait for it.** Labels do not hold off for 300ms to see whether you go on, like a mapping does with `timeoutlen`.
+- **`Esc` during labels clears the number,** so the next motion shows labels, however fast you press it.
+
+The code is in `core/flow_state.lua` (the number) and `core/engine/init.lua` (the choice).
+
+### What Never Skips Labels
+
+Flow can only move you. These always ask, also in the middle of a walk:
+
+- **Operators.** `dw` right after a jump shows its labels, so it never deletes something you did not pick.
+- **Searches.** `f`, `t`, `s` and `S` need their text first.
+
+A count wins over flow as well: `3w` goes three words.
+
+### Keys That Are No Label
+
+`ea` in Vim is "append to this word". Here `e` shows labels, and `a` is none of them, so SmartMotion goes to the end of the word and then lets `a` do its work. The same goes for `wx`, `bcwwname`, `jA;`, `w.` and everything else that starts with a key that is no label, also in visual mode (`vec`) and for your own mappings.
+
+- **Which motions:** `w` `b` `e` `ge` `j` `k` `f` `F` `t` `T` `;` `,`. For your own motions, set [`jump_on_other_keys`](API-Reference.md#label-customization-fields).
+- **Not after an operator.** `dw` changes text, so a key that is no label cancels it.
+- **Keys that are labels stay labels.** With the default `keys`, those are `f` `j` `d` `k` `s` `l` `e` `i` `r` `u` `g` `h` `t` `y` `n` `m`. So `bi` goes to the word labelled `i`. Once you are in flow there are no labels, and `wwi` inserts.
+
+To free a key for this, take it out of the labels of a motion:
+
+```lua
+presets = {
+  words = {
+    b = { exclude_keys = "i" }, -- bi inserts in front of the word
+  },
+}
+```
+
+To have such a key only cancel the motion, as in v2.0:
+
+```lua
+presets = {
+  words = {
+    e = { options = { jump_on_other_keys = false } },
+  },
+}
+```
 
 ### Configuration
 
 ```lua
 flow_state_timeout_ms = 300  -- default
-flow_state_timeout_ms = 500  -- more forgiving
-flow_state_timeout_ms = 150  -- for speed demons
-flow_state_timeout_ms = 0    -- disable
+flow_state_timeout_ms = 500  -- more time between two steps
+flow_state_timeout_ms = 150  -- labels come back sooner
+flow_state_timeout_ms = 0    -- no flow: every motion shows labels
 ```
 
-### Supported Motions
-
-Flow state works between any registered motions. Common flows:
-
-- `w` → `w` → `w` (hop forward through words)
-- `w` → `b` (forward then back)
-- `j` → `w` (down to line, then to word)
-- `]]` → `]]` (function to function)
-
-Flow only moves. An operator always shows its labels, so `dw` right after a jump never deletes something you did not pick. Motions that search for text (`f`, `t`, `s`, `S`) always ask for their text and show labels, also in flow. A count also wins over flow: `3w` goes three words.
+If labels come up while you are still walking, make it longer. If you miss them when you want to aim, make it shorter.
 
 ---
 
@@ -175,6 +238,7 @@ SmartMotion has several ways to "skip" or modify label selection:
 |--------|-----|----------|
 | **Flow state** | Press motion key quickly after a previous motion | Chaining motions (`w` → `w` → `j`) |
 | **Repeat motion key** | Press motion key during labels (`dww`) | Acting on cursor target |
+| **Any other key** | Press a key that is no label after a motion (`ea`, `wx`) | Editing at the next word or line |
 | **Select first target** | Press `<CR>` during labels | Picking the first target |
 | **Multi-select** | Press `*` during labels | Acting on several targets |
 | **Toggle hint position** | Press configured key during labels | Reading obscured text |

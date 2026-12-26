@@ -111,7 +111,7 @@ end
 T["flow"]["ends when a motion is cancelled"] = function()
 	local cases = {
 		{ { "w", "<Esc>", "w" }, 0 },
-		{ { "w", "x", "w" }, 0 },
+		{ { "w", "<BS>", "w" }, 0 },
 		{ { "w", "w", "s", "<Esc>", "w" }, 4 },
 		{ { "w", "w", "s", "t", "<C-c>", "w" }, 4 },
 		{ { "w", "w", "d", "<Esc>", "w" }, 4 },
@@ -130,7 +130,7 @@ end
 
 T["flow"]["the motion key can complete a label of two characters"] = function()
 	-- Three targets and two keys: ff, fw, wf
-	expect.equality(type_in_flow({ "w", "f", "w" }, { config = { keys = "fw" } }).cursor, { 1, 8 })
+	expect.equality(type_in_flow({ "gUw", "f", "w" }, { config = { keys = "fw" } }).lines, { "ONE TWO three four" })
 end
 
 -- =============================================================================

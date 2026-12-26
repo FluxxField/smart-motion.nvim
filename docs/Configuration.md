@@ -309,7 +309,7 @@ use_background_highlights = true
 
 ## Flow State
 
-Flow state enables rapid motion chaining:
+While you keep moving, SmartMotion skips the labels and takes the next target, so you can hold `w` like in Vim:
 
 ```lua
 flow_state_timeout_ms = 300  -- default
@@ -321,6 +321,8 @@ flow_state_timeout_ms = 300  -- default
 1. Trigger a motion, then press a label or repeat the motion key
 2. Within the timeout, press another motion key
 3. It goes to its first target at once, without labels
+
+A key that is no label goes on from the first target too, so `ea` appends to the word. See [Keys That Are No Label](Advanced-Features.md#keys-that-are-no-label).
 
 **Adjust timing:**
 ```lua

@@ -197,6 +197,7 @@
 ---@field allow_quick_action? boolean The operator key again takes the target at the cursor
 ---@field skip_label_keys? string Keys that take the target at the cursor while labels show, and then go to the action
 ---@field pass_other_keys? boolean A key that is no label does what it does in Vim
+---@field jump_on_other_keys? boolean A key that is no label takes the first target, and then does what it does in Vim
 ---@field expansion_enabled? boolean The selection can grow with the expansion_keys
 ---@field count_select? integer Which target a count asks for
 ---@field count_overflow? "last" | "buffer_start" | "buffer_end" What an operator uses when there are fewer targets than the count

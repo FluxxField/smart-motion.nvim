@@ -56,9 +56,23 @@ What you know from Vim goes on working:
 | `"ayw` | Registers work as always. |
 | `>j`, `gUw`, `=]]`, `gqj` | So do Vim's other operators, from the cursor to the label. |
 
-Moving on is quick too. Right after a label, `w`, `b`, `j` and the others move without labels for as long as you keep going, so you can aim first and then walk:
+## Labels only when you want them
+
+Labels are great for a word across the screen, and in the way for the next one. SmartMotion does not make you choose. The key you press after a motion says what you meant:
+
+| Press | What you meant |
+|-------|----------------|
+| `w` and a label | That word, over there. |
+| `w` `w` `w`, or hold `w` | Just walking, like Vim's own `w`. |
+| `eaing`, `wx`, `jA;` | A quick edit. A key that is no label goes on from the next word or line, as in Vim. |
+
+The walking part is called **flow state**. You can aim first, and then walk the rest:
 
 ![After a label, w and j just move](assets/flow.svg)
+
+The idea is simple: while you keep moving, SmartMotion skips the labels and takes the next target. Keep moving means within 300ms of your last motion, whichever key that was. So you can hold `w` and it works like in Vim, `w`, `j` and `b` are one walk, and a pause brings the labels back. Operators always show their labels, so flow can move you, but never delete something you did not pick. [More about flow state](https://github.com/FluxxField/smart-motion.nvim/wiki/Advanced-Features#flow-state).
+
+What still differs from Vim: a key that is a label picks its label. Right after a first `b`, the `i` of `bi` does. [How to free a key](https://github.com/FluxxField/smart-motion.nvim/wiki/Advanced-Features#keys-that-are-no-label).
 
 ## What else it can do
 
