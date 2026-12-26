@@ -17,7 +17,7 @@ M.PARTS = { "collector", "extractor", "modifier", "filter", "visualizer", "actio
 
 --- The cases of `when`, in the order the engine applies them
 M.MOTION_CASES = { "filetype", "normal", "visual", "operator_pending", "insert", "count" }
-M.TEXTOBJECT_CASES = { "filetype", "inside", "around", "surround" }
+M.TEXTOBJECT_CASES = { "filetype", "inside", "around", "surround", "count" }
 
 --- By the names a keymap uses (the older form had these) and what mode() returns
 local CASE_BY_MODE = {

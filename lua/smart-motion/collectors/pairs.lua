@@ -106,33 +106,44 @@ end
 
 M.scan = scan_pairs
 
---- The pair around the cursor, when a part of it is outside the window.
+--- The pairs around the cursor that are partly outside the window.
 --- @param ctx SmartMotionContext
 --- @param start_line integer
 --- @param end_line integer
 --- @param open_char string
 --- @param close_char string
---- @return table[] List of one pair data object, or none
-local function pair_beyond_window(ctx, start_line, end_line, open_char, close_char)
+--- @param levels integer How many pairs around the cursor to look at, going out
+--- @return table[] List of pair data objects
+local function pairs_beyond_window(ctx, start_line, end_line, open_char, close_char, levels)
 	if open_char == close_char then
 		return {}
 	end
 
-	local open, close = vim.api.nvim_win_call(ctx.winid or 0, function()
+	return vim.api.nvim_win_call(ctx.winid or 0, function()
+		local results = {}
+		local view = vim.fn.winsaveview()
 		local col = vim.api.nvim_win_get_cursor(0)[2]
 		local char = vim.api.nvim_get_current_line():sub(col + 1, col + 1)
-		local function search(flags, own_char)
-			flags = flags .. (char == own_char and "c" or "")
-			local pos = vim.fn.searchpairpos("\\V" .. open_char, "", "\\V" .. close_char, flags, "", 0, 50)
-			return pos[1] > 0 and { row = pos[1] - 1, col = pos[2] - 1 } or nil
-		end
-		return search("bnW", open_char), search("nW", close_char)
-	end)
 
-	if open and close and (open.row < start_line or close.row > end_line) then
-		return { pair_data(ctx.bufnr, open, close, open_char, close_char) }
-	end
-	return {}
+		for level = 1, levels do
+			local function search(flags, own_char)
+				flags = flags .. (level == 1 and char == own_char and "c" or "")
+				local pos = vim.fn.searchpairpos("\\V" .. open_char, "", "\\V" .. close_char, flags, "", 0, 50)
+				return pos[1] > 0 and { row = pos[1] - 1, col = pos[2] - 1 } or nil
+			end
+
+			local open, close = search("bnW", open_char), search("nW", close_char)
+			if not open or not close then
+				break
+			end
+			if open.row < start_line or close.row > end_line then
+				table.insert(results, pair_data(ctx.bufnr, open, close, open_char, close_char))
+			end
+			vim.api.nvim_win_set_cursor(0, { open.row + 1, open.col })
+		end
+		vim.fn.winrestview(view)
+		return results
+	end)
 end
 
 --- Finds pairs with treesitter, and then the ones it knows nothing about, like in comments and strings.
@@ -191,7 +202,8 @@ function M.run()
 
 			if not results then
 				results = scan_pairs(ctx.bufnr, start_line, end_line, pair[1], pair[2])
-				vim.list_extend(results, pair_beyond_window(ctx, start_line, end_line, pair[1], pair[2]))
+				local levels = motion_state.count_select or 1
+				vim.list_extend(results, pairs_beyond_window(ctx, start_line, end_line, pair[1], pair[2], levels))
 			end
 
 			for _, result in ipairs(results) do

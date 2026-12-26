@@ -34,4 +34,21 @@ T["search"] = function()
 	end
 end
 
+T["a second setup can turn it off"] = function()
+	local result = helpers.press("/two<CR>j", {
+		lines = { "one two", "two" },
+		cursor = { 1, 0 },
+		config = { native_search = true },
+		before = [[
+			local function has_key()
+				return next(vim.fn.maparg("<C-s>", "c", false, true)) ~= nil
+			end
+			assert(has_key())
+			require("smart-motion").setup({ native_search = false })
+			assert(not has_key())
+		]],
+	})
+	expect.equality(result.cursor, { 2, 2 })
+end
+
 return T

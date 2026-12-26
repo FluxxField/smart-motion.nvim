@@ -2,7 +2,7 @@ local utils = require("smart-motion.actions.utils")
 local ranges = require("smart-motion.ranges")
 
 ---@type SmartMotionActionModuleEntry
-local M = {}
+local M = { changes_text = true }
 
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig

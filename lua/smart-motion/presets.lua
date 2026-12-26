@@ -59,6 +59,10 @@ local PAIR_CASES = {
 	surround = { options = { pair_scope = "surround", is_surround = true } },
 }
 
+-- A count takes the object that many levels out, as in Vim: d2i(
+local ENCLOSING = { selection = "select_enclosing" }
+local NESTED_PAIR_CASES = vim.tbl_extend("error", { count = ENCLOSING }, PAIR_CASES)
+
 -- Vim patterns for the objects preset
 local NOT_IN_NAME = [[\w\@1<!]]
 local NUMBER = [[\%(0[xX]\x\+\|0[bB][01_]\+\|\d[0-9_]*\%(\.\d[0-9_]*\)\=\%([eE][+-]\=\d\+\)\=\)]]
@@ -771,7 +775,7 @@ function presets.surround(exclude)
 				pair_chars = { { open, close } },
 				is_textobject = true,
 			},
-			when = PAIR_CASES,
+			when = open == close and PAIR_CASES or NESTED_PAIR_CASES,
 			default = "around",
 		}
 
@@ -795,7 +799,7 @@ function presets.surround(exclude)
 		options = {
 			is_textobject = true,
 		},
-		when = PAIR_CASES,
+		when = NESTED_PAIR_CASES,
 		default = "around",
 	}
 
@@ -1111,6 +1115,7 @@ function presets.treesitter(exclude)
 
 	local class_node_types = {
 		"class_declaration",
+		"abstract_class_declaration",
 		"class_definition",
 		"struct_item",
 		"struct_definition",
@@ -1300,6 +1305,7 @@ function presets.treesitter(exclude)
 				is_textobject = true,
 			},
 			when = {
+				count = ENCLOSING,
 				inside = { options = { ts_inner_body = true } },
 				surround = {
 					collector = "function_calls",
@@ -1324,7 +1330,7 @@ function presets.treesitter(exclude)
 				ts_class_definitions = true,
 				is_textobject = true,
 			},
-			when = { inside = { options = { ts_inner_body = true } } },
+			when = { count = ENCLOSING, inside = { options = { ts_inner_body = true } } },
 			default = "around",
 		},
 		a = {

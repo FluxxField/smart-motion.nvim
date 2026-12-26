@@ -75,9 +75,7 @@ function M.setup(user_config)
 	end)
 
 	-- Native search label overlay
-	if validated_config.native_search ~= false then
-		require("smart-motion.search").setup(validated_config)
-	end
+	require("smart-motion.search").setup(validated_config)
 
 	vim.api.nvim_create_user_command("SmartMotionKeys", function(command)
 		require("smart-motion.actions.key_list").run(command.args)

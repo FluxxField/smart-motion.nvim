@@ -1,4 +1,7 @@
+local edit = require("smart-motion.utils.edit")
 local registers = require("smart-motion.utils.registers")
+
+local CURSOR_NS = vim.api.nvim_create_namespace("smart_motion_cursor")
 
 local M = {}
 
@@ -6,11 +9,57 @@ local M = {}
 --- @param actions SmartMotionActionModuleEntry[]
 --- @return SmartMotionActionModuleEntry
 function M.merge(actions)
+	local function any(field)
+		return vim.iter(actions):any(function(action)
+			return action[field] == true
+		end)
+	end
+	local changes_text, restores_cursor = any("changes_text"), any("restores_cursor")
+
 	return function(ctx, cfg, motion_state)
-		for _, action in ipairs(actions) do
-			action.run(ctx, cfg, motion_state)
+		-- Before anything else, so that the cursor and the registers stay as they are too
+		if changes_text and not edit.is_allowed(motion_state.selected_jump_target.metadata.bufnr) then
+			return
+		end
+
+		local function run()
+			for _, action in ipairs(actions) do
+				action.run(ctx, cfg, motion_state)
+			end
+		end
+		if restores_cursor then
+			M.with_cursor_mark(ctx, run)
+		else
+			run()
 		end
 	end
+end
+
+--- Where the cursor was, in text that can have moved since. Only while the function of with_cursor_mark runs.
+--- @type integer?
+local cursor_mark = nil
+
+--- @param ctx SmartMotionContext
+--- @param run fun()
+function M.with_cursor_mark(ctx, run)
+	cursor_mark = vim.api.nvim_buf_set_extmark(ctx.bufnr, CURSOR_NS, ctx.cursor_line, ctx.cursor_col, { strict = false })
+	local ok, err = pcall(run)
+	vim.api.nvim_buf_del_extmark(ctx.bufnr, CURSOR_NS, cursor_mark)
+	cursor_mark = nil
+	if not ok then
+		error(err, 0)
+	end
+end
+
+--- Put the cursor back where it was before the action.
+--- @param ctx SmartMotionContext
+function M.restore_cursor(ctx)
+	local row, col = ctx.cursor_line, ctx.cursor_col
+	if cursor_mark then
+		row, col = unpack(vim.api.nvim_buf_get_extmark_by_id(ctx.bufnr, CURSOR_NS, cursor_mark, {}))
+	end
+	vim.api.nvim_set_current_win(ctx.winid)
+	vim.api.nvim_win_set_cursor(ctx.winid, { math.min(row + 1, vim.api.nvim_buf_line_count(ctx.bufnr)), col })
 end
 
 --- Resolves what an action covers, using the motion's range module.

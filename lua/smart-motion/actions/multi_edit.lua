@@ -83,28 +83,10 @@ function M.run(action_type)
 		return
 	end
 
-	if action_type == "delete" then
-		-- Delete each selected target (reverse order for position stability)
-		for _, target in ipairs(selected) do
-			local bufnr = (target.metadata and target.metadata.bufnr) or ctx.bufnr
-			vim.api.nvim_buf_set_text(bufnr,
-				target.start_pos.row, target.start_pos.col,
-				target.end_pos.row, target.end_pos.col, { "" })
-		end
-	elseif action_type == "yank" then
-		-- Collect all selected texts and yank them (newline-separated)
-		-- Targets are in reverse order, so reverse to get natural order for yank
-		local texts = {}
-		for i = #selected, 1, -1 do
-			local target = selected[i]
-			local bufnr = (target.metadata and target.metadata.bufnr) or ctx.bufnr
-			local text = vim.api.nvim_buf_get_text(bufnr,
-				target.start_pos.row, target.start_pos.col,
-				target.end_pos.row, target.end_pos.col, {})
-			table.insert(texts, table.concat(text, "\n"))
-		end
-		vim.fn.setreg('"', table.concat(texts, "\n"))
-	end
+	motion_state.selected_jump_targets = selected
+	motion_state.selected_jump_target = selected[#selected]
+	motion_state.resolved_action_name = action_type
+	require("smart-motion.core.multi_action").run(ctx, cfg, motion_state)
 end
 
 return M

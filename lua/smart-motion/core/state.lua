@@ -56,6 +56,7 @@ local INPUT_FIELDS = {
 	is_searching_mode = true,
 	is_repeating = true,
 	surround_pair = true,
+	typed_name = true,
 }
 
 local RESULT_FIELDS = {

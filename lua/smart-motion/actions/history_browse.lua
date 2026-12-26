@@ -2,6 +2,7 @@
 --- Triggered by `g.`: browse all history entries, pick one to jump back to.
 --- Uses nui.nvim for proper split layout if available, falls back to simple popup.
 local consts = require("smart-motion.consts")
+local edit = require("smart-motion.utils.edit")
 
 local M = {}
 
@@ -155,6 +156,10 @@ function M._execute_action(action_mode, entry)
 	local start_row, start_col = range.start_pos.row, range.start_pos.col
 	local end_row, end_col = range.end_pos.row, range.end_pos.col
 
+	if action_mode ~= "yank" and not edit.is_allowed(bufnr) then
+		return
+	end
+
 	if action_mode == "yank" then
 		if target.type == "lines" then
 			local lines = vim.api.nvim_buf_get_lines(bufnr, start_row, end_row + 1, false)
@@ -182,16 +187,13 @@ function M._execute_action(action_mode, entry)
 			local lines = vim.api.nvim_buf_get_lines(0, start_row, end_row + 1, false)
 			vim.fn.setreg('"', table.concat(lines, "\n"), "l")
 			vim.api.nvim_buf_set_lines(0, start_row, end_row + 1, false, { "" })
-			vim.api.nvim_win_set_cursor(0, { start_row + 1, 0 })
+			start_col = 0
 		else
 			local text = vim.api.nvim_buf_get_text(0, start_row, start_col, end_row, end_col, {})
 			vim.fn.setreg('"', table.concat(text, "\n"), "c")
 			vim.api.nvim_buf_set_text(0, start_row, start_col, end_row, end_col, { "" })
-			vim.api.nvim_win_set_cursor(0, { start_row + 1, start_col })
 		end
-		-- Past the last character, only `startinsert!` types at the end of the line
-		local at_line_end = start_col >= #vim.api.nvim_get_current_line()
-		vim.cmd(at_line_end and "startinsert!" or "startinsert")
+		edit.start_insert(0, { row = start_row, col = start_col })
 	end
 end
 

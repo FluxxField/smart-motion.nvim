@@ -11,9 +11,10 @@ local M = {}
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local target = motion_state.selected_jump_target
-	local linewise = target.type == TARGET_TYPES.LINES
+	-- The inside of a tag can end with a line break
+	local opts = { linewise = target.type == TARGET_TYPES.LINES, inclusive = target.type == "pairs" }
 
-	if not visual.select(target.start_pos, target.end_pos, { linewise = linewise }) then
+	if not visual.select(target.start_pos, target.end_pos, opts) then
 		vim.api.nvim_win_set_cursor(0, { target.start_pos.row + 1, target.start_pos.col })
 	end
 end

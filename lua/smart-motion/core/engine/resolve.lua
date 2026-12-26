@@ -106,10 +106,12 @@ function M.run(ctx, cfg, input)
 		vim.list_extend(layers, borrow(ctx, motion, input.borrowed))
 	end
 
-	-- After an operator the count belongs to the motion: d3w counts words
+	-- After an operator the count belongs to the motion: d3w counts words, and d2i( pairs
 	local counted, counted_parts = motion, form.PARTS
-	if motion.infer then
-		local borrowed = input.borrowed or {}
+	local borrowed = input.borrowed or {}
+	if borrowed.textobject then
+		counted, counted_parts = borrowed.textobject, FROM_TEXTOBJECT
+	elseif motion.infer then
 		counted, counted_parts = not borrowed.textobject_key and borrowed.composable, FROM_MOTION
 	end
 	local case

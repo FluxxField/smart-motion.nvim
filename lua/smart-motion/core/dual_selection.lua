@@ -59,6 +59,7 @@ function M.run(ctx, cfg, motion_state, opts)
 	-- Highlight first pick so user sees what they selected
 	local first_bufnr = first.metadata and first.metadata.bufnr or ctx.bufnr
 	vim.api.nvim_buf_set_extmark(first_bufnr, consts.ns_id, first.start_pos.row, first.start_pos.col, {
+		end_row = first.end_pos.row,
 		end_col = first.end_pos.col,
 		hl_group = cfg.highlight.hint or "SmartMotionHint",
 	})

@@ -1239,6 +1239,8 @@ function M._setup_autocmds()
 	})
 end
 
+local is_set_up = false
+
 --- Initialize history persistence: apply config, load from disk, set up autocmds.
 ---@param cfg SmartMotionConfig
 function M.setup(cfg)
@@ -1249,6 +1251,12 @@ function M.setup(cfg)
 	if cfg.max_pins and type(cfg.max_pins) == "number" and cfg.max_pins >= 1 then
 		M.max_pins = cfg.max_pins
 	end
+
+	-- Loading replaces what is there, like what happened since an earlier setup
+	if is_set_up then
+		M._save()
+	end
+	is_set_up = true
 
 	M._load()
 	M._load_global_pins()

@@ -100,6 +100,7 @@ io.stdout:write("RESULT" .. vim.json.encode({
 	lines = vim.api.nvim_buf_get_lines(0, 0, -1, false),
 	cursor = vim.api.nvim_win_get_cursor(0),
 	register = vim.fn.getreg('"'),
+	messages = vim.fn.execute("messages"),
 }))
 ]]
 

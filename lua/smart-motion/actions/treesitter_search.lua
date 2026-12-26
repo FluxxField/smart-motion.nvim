@@ -224,7 +224,8 @@ local function pick(ctx, cfg)
 		elseif char == input.ENTER then -- Enter - proceed to selection immediately
 			break
 		elseif input.is_backspace(char) then
-			motion_state.search_text = motion_state.search_text:sub(1, -2)
+			local text = motion_state.search_text
+			motion_state.search_text = vim.fn.strcharpart(text, 0, vim.fn.strchars(text) - 1)
 		else
 			motion_state.search_text = motion_state.search_text .. char
 		end

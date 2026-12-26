@@ -57,6 +57,17 @@ local handler_entries = {
 		},
 	},
 
+	select_enclosing = {
+		run = function(ctx, cfg, motion_state)
+			require("smart-motion.core.targets").select_enclosing(ctx, motion_state)
+			return true
+		end,
+		metadata = {
+			label = "Select Enclosing",
+			description = "Selects the target around the cursor that a count asks for, counting from the smallest",
+		},
+	},
+
 	select_first = {
 		run = function(ctx, cfg, motion_state)
 			-- Without one in this window, the first of all targets is already selected

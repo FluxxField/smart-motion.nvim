@@ -58,7 +58,9 @@ function M.build_special_pair(special_type, name)
 		return nil
 	end
 	if special_type == "tag" then
-		return { open = "<" .. name .. ">", close = "</" .. name .. ">", pad = false }
+		-- People also type the brackets
+		local tag = name:gsub("^<", ""):gsub(">$", "")
+		return { open = "<" .. tag .. ">", close = "</" .. (tag:match("^%S+") or "") .. ">", pad = false }
 	elseif special_type == "function_call" then
 		return { open = name .. "(", close = ")", pad = false }
 	end

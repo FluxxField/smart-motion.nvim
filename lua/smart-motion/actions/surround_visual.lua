@@ -1,3 +1,4 @@
+local edit = require("smart-motion.utils.edit")
 local surround_add = require("smart-motion.actions.surround_add")
 
 ---@type SmartMotionActionModuleEntry
@@ -10,6 +11,9 @@ local function block_ranges(bufnr)
 	local first_col, last_col = vim.fn.virtcol("'<", true), vim.fn.virtcol("'>", true)
 	local left = math.min(first_col[1], last_col[1])
 	local right = math.max(first_col[2], last_col[2])
+	if vim.o.selection == "exclusive" then
+		right = math.max(math.max(first_col[1], last_col[1]) - 1, math.min(first_col[2], last_col[2]))
+	end
 	local to_line_end = vim.fn.winsaveview().curswant == vim.v.maxcol
 	local first, last = vim.fn.line("'<"), vim.fn.line("'>")
 
@@ -38,6 +42,9 @@ function M.run()
 	vim.cmd("normal! \27")
 
 	local bufnr = vim.api.nvim_get_current_buf()
+	if not edit.is_allowed(bufnr) then
+		return
+	end
 	local mode = vim.fn.visualmode()
 	local ranges = mode == "\22" and block_ranges(bufnr)
 		or { surround_add.range_between_marks(bufnr, "<", ">", mode == "V") }

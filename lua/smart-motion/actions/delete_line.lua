@@ -1,5 +1,5 @@
 ---@type SmartMotionActionModuleEntry
-local M = {}
+local M = { changes_text = true }
 
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig

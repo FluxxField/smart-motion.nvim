@@ -38,16 +38,27 @@ function M.select(start_pos, end_pos, opts)
 		vim.api.nvim_win_set_cursor(0, { end_pos.row + 1, 0 })
 		return true
 	end
+	-- Only visual mode can have the cursor on a line break, so the start gets there from the other end
+	if start_pos.col > 0 and start_pos.col >= #vim.api.nvim_get_current_line() then
+		vim.api.nvim_win_set_cursor(0, { start_pos.row + 1, start_pos.col })
+		vim.cmd("normal! o")
+	end
 
 	local row, col = end_pos.row, end_pos.col
-	-- Treesitter ends a node with a line break at the start of the next line
-	if col == 0 and row > start_pos.row and not (opts and opts.inclusive) then
+	local inclusive, exclusive_selection = opts and opts.inclusive, vim.o.selection == "exclusive"
+	local ends_at_line_start = col == 0 and row > start_pos.row
+	if ends_at_line_start and not inclusive then
+		-- Treesitter ends a node with a line break at the start of the next line
 		row = row - 1
-		col = #vim.api.nvim_buf_get_lines(0, row, row + 1, false)[1]
+		col = #vim.fn.getline(row + 1) - (exclusive_selection and 0 or 1)
+	elseif ends_at_line_start and not exclusive_selection and vim.fn.getline(row + 1) ~= "" then
+		-- Up to and with the line break
+		row = row - 1
+		col = #vim.fn.getline(row + 1)
+	elseif not exclusive_selection then
+		col = col - 1
 	end
-	if vim.o.selection ~= "exclusive" then
-		col = math.max(col - 1, 0)
-	end
+	col = math.max(col, 0)
 	vim.api.nvim_win_set_cursor(0, { row + 1, col })
 	return true
 end

@@ -1,3 +1,4 @@
+local edit = require("smart-motion.utils.edit")
 local pair_defs = require("smart-motion.utils.pair_defs")
 local consts = require("smart-motion.consts")
 local highlight = require("smart-motion.core.highlight")
@@ -27,7 +28,10 @@ function M.range_between_marks(bufnr, start_mark, end_mark, linewise)
 	-- The end mark is on the first byte of the last character, or past the end of the line after `$`
 	local line = vim.api.nvim_buf_get_lines(bufnr, last[1] - 1, last[1], false)[1]
 	local end_col = #line
-	if last[2] < #line then
+	local is_visual = end_mark == ">"
+	if is_visual and vim.o.selection == "exclusive" and not vim.deep_equal(first, last) then
+		end_col = math.min(last[2], #line)
+	elseif last[2] < #line then
 		end_col = last[2] + 1 + vim.str_utf_end(line, last[2] + 1)
 	end
 
@@ -99,6 +103,21 @@ function M.ask(bufnr, ranges, motion_state)
 	return pair
 end
 
+--- Put a pair around every selected target. A target of whole lines gets it on lines of its own.
+---@param motion_state SmartMotionMotionState
+---@param pair { open: string, close: string, pad: boolean }
+function M.wrap_targets(motion_state, pair)
+	-- Several targets are in reverse order, so wrapping one does not move the next
+	local selected = motion_state.selected_jump_targets
+	for _, each in ipairs(selected and #selected > 0 and selected or { motion_state.selected_jump_target }) do
+		if not edit.is_allowed(each.metadata.bufnr) then
+			return
+		end
+		local range = { start_pos = each.start_pos, end_pos = each.end_pos, linewise = each.type == "lines" }
+		M.wrap(each.metadata.bufnr, range, pair)
+	end
+end
+
 --- Surround add: after target is selected, prompt for delimiter and wrap.
 --- Used by both `gza` (standalone) and `ys` (infer operator) flows.
 --- Supports multi-target via motion_state.selected_jump_targets.
@@ -115,15 +134,13 @@ function M.run(ctx, cfg, motion_state)
 	-- Clear hint labels before showing the selected target
 	highlight.clear(ctx, cfg, motion_state)
 
-	local pair = M.ask(target.metadata.bufnr, { target }, motion_state)
-	if not pair then
+	if not edit.is_allowed(target.metadata.bufnr) then
 		return
 	end
 
-	-- Several targets are in reverse order, so wrapping one does not move the next
-	local selected = motion_state.selected_jump_targets
-	for _, each in ipairs(selected and #selected > 0 and selected or { target }) do
-		M.wrap(each.metadata.bufnr, { start_pos = each.start_pos, end_pos = each.end_pos }, pair)
+	local pair = M.ask(target.metadata.bufnr, { target }, motion_state)
+	if pair then
+		M.wrap_targets(motion_state, pair)
 	end
 end
 
@@ -152,6 +169,9 @@ end
 ---@param motion_type "line"|"char"|"block"
 function M.operatorfunc(motion_type)
 	local bufnr = vim.api.nvim_get_current_buf()
+	if not edit.is_allowed(bufnr) then
+		return
+	end
 	local range = M.range_between_marks(bufnr, "[", "]", motion_type == "line")
 
 	if not operation.is_repeating then

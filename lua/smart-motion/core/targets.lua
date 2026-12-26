@@ -243,28 +243,40 @@ function M.is_before_cursor(ctx, target)
 	return pos.row < ctx.cursor_line or (pos.row == ctx.cursor_line and pos.col < ctx.cursor_col)
 end
 
+--- Lists the targets that contain the cursor, the smallest first.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+---@return Target[]
+local function targets_around_cursor(ctx, motion_state)
+	-- Targets around the cursor are nested, so the one that starts last is the smallest
+	return vim.tbl_filter(function(target)
+		local start_pos, end_pos = target.start_pos, target.end_pos
+		-- On a delimiter, the cursor is in the pair, also when the target is only the inside
+		if target.metadata.open_pos and target.metadata.close_pos then
+			start_pos, end_pos = target.metadata.open_pos.start, target.metadata.close_pos["end"]
+		end
+		local starts_before = start_pos.row < ctx.cursor_line
+			or (start_pos.row == ctx.cursor_line and start_pos.col <= ctx.cursor_col)
+		local ends_after = end_pos.row > ctx.cursor_line
+			or (end_pos.row == ctx.cursor_line and end_pos.col > ctx.cursor_col)
+
+		return starts_before and ends_after
+	end, sort_by_position(motion_state.jump_targets or {}, true))
+end
+
 --- Returns the smallest target that contains the cursor.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState
 ---@return Target|nil
 function M.get_target_around_cursor(ctx, motion_state)
-	local sorted = sort_by_position(motion_state.jump_targets or {}, true)
-	-- The inside of a pair ends at the closing delimiter, and that still counts as in the pair
-	local last_col_offset = motion_state.pair_scope == "inside" and 0 or 1
+	return targets_around_cursor(ctx, motion_state)[1]
+end
 
-	-- Targets around the cursor are nested, so the one that starts last is the smallest
-	for _, target in ipairs(sorted) do
-		local start_pos, end_pos = target.start_pos, target.end_pos
-		local starts_here = start_pos.row == ctx.cursor_line and start_pos.col == ctx.cursor_col
-		local reaches_cursor = end_pos.row > ctx.cursor_line
-			or (end_pos.row == ctx.cursor_line and end_pos.col - last_col_offset >= ctx.cursor_col)
-
-		if reaches_cursor and (starts_here or M.is_before_cursor(ctx, target)) then
-			return target
-		end
-	end
-
-	return nil
+--- Selects the target that a count asks for, going out from the cursor. With too few there is none, as in Vim.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+function M.select_enclosing(ctx, motion_state)
+	motion_state.selected_jump_target = targets_around_cursor(ctx, motion_state)[motion_state.count_select]
 end
 
 --- Returns the target the cursor is in, or else the next one, or else the one before it.

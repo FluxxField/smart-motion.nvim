@@ -1096,4 +1096,30 @@ T["global pins"]["a pin in a file that is not written yet stays saved"] = functi
 	expect.equality(saved_letters(), { "A", "B" })
 end
 
+-- =============================================================================
+-- A second setup, like after a change to the settings
+-- =============================================================================
+
+T["a second setup keeps what happened since the first"] = function()
+	local result = helpers.run_child(
+		[[
+			local input = vim.json.decode(vim.env.SMART_MOTION_PRESS)
+			vim.opt.runtimepath:prepend(input.root)
+			vim.env.XDG_DATA_HOME = vim.fn.tempname()
+			vim.cmd.edit(vim.fn.tempname() .. ".txt")
+			vim.api.nvim_buf_set_lines(0, 0, -1, false, { "one two" })
+			vim.cmd("silent write")
+
+			require("smart-motion").setup({ presets = { words = true } })
+			vim.api.nvim_feedkeys("wf", "tx", false)
+			local history = require("smart-motion.core.history")
+			local before = #history.entries
+			require("smart-motion").setup({ presets = { words = true } })
+			io.stdout:write("RESULT" .. vim.json.encode({ before = before, after = #history.entries }))
+		]],
+		{}
+	)
+	expect.equality(result, { before = 1, after = 1 })
+end
+
 return T

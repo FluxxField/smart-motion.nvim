@@ -1,5 +1,5 @@
 ---@type SmartMotionActionModuleEntry
-local M = {}
+local M = { changes_text = true }
 
 --- Changes text with Vim's own `c`. Vim only repeats typed text (`.`) when its own operator made the change.
 ---@param ctx SmartMotionContext

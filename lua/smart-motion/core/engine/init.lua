@@ -81,8 +81,9 @@ end
 --- Used by i/a keymaps in visual and operator-pending modes.
 --- @param textobject SmartMotionTextobjectEntry
 --- @param textobject_key string "inside" or "around"
-function M.run_textobject(textobject, textobject_key)
-	run(setup.run_with_textobject(textobject, textobject_key))
+--- @param count? integer
+function M.run_textobject(textobject, textobject_key, count)
+	run(setup.run_with_textobject(textobject, textobject_key, count))
 end
 
 return M

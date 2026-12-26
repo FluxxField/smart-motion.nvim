@@ -23,11 +23,7 @@ function M.run(ctx, cfg, motion_state)
 		return
 	end
 
-	-- Several targets are in reverse order, so wrapping one does not move the next
-	local selected = motion_state.selected_jump_targets
-	for _, each in ipairs(selected and #selected > 0 and selected or { target }) do
-		surround_add.wrap(each.metadata.bufnr, { start_pos = each.start_pos, end_pos = each.end_pos }, pair)
-	end
+	surround_add.wrap_targets(motion_state, pair)
 end
 
 return M

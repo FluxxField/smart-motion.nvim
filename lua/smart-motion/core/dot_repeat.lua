@@ -15,6 +15,8 @@ local visual = require("smart-motion.utils.visual")
 local OPERATORFUNC = "v:lua.require'smart-motion.core.dot_repeat'.operatorfunc"
 local SELECT_KEYS = "<Cmd>lua require('smart-motion.core.dot_repeat').select()<CR>"
 
+local REGISTER_KEYS = "<Cmd>lua require('smart-motion.core.dot_repeat').register_now()<CR>"
+
 local M = {}
 
 ---@class SmartMotionLastChange
@@ -104,6 +106,24 @@ function M.run_action(ctx, cfg, motion_state, action)
 		last_change = change
 		register(ctx.register)
 	end
+end
+
+---@type string?
+local register_to_use = nil
+
+--- Make a change that went on in insert mode the last one again. Vim repeats only the typing by itself.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+function M.register_after_insert(ctx, motion_state)
+	if last_change and last_change.input == motion_state.input then
+		register_to_use = ctx.register
+		-- Vim takes back what an autocommand does to `.`, so this has to be a key, ahead of the next ones
+		vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(REGISTER_KEYS, true, false, true), "in", false)
+	end
+end
+
+function M.register_now()
+	register(register_to_use)
 end
 
 --- Find what the last change applies to at the current cursor position.
@@ -225,7 +245,7 @@ function M.select()
 	end
 
 	-- `c` needs something to select, so give an empty range (ci( on "()") a space to replace
-	if vim.deep_equal(start_pos, end_pos) then
+	if vim.deep_equal(start_pos, end_pos) and vim.bo.modifiable then
 		keep_registers()
 		vim.api.nvim_buf_set_text(0, start_pos.row, start_pos.col, start_pos.row, start_pos.col, { " " })
 		end_pos = { row = start_pos.row, col = start_pos.col + 1 }
