@@ -4,8 +4,15 @@ local line_window = require("smart-motion.utils.line_window")
 local M = {}
 
 local CLOSING_WORDS = {
-	["end"] = true, endif = true, endfor = true, endwhile = true, endfunction = true, endtry = true,
-	fi = true, done = true, esac = true,
+	["end"] = true,
+	endif = true,
+	endfor = true,
+	endwhile = true,
+	endfunction = true,
+	endtry = true,
+	fi = true,
+	done = true,
+	esac = true,
 }
 
 --- Whether a line does nothing but close a block, like `})` or `end`. `} else {` also opens one.

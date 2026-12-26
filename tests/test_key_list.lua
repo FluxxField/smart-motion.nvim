@@ -40,7 +40,10 @@ end
 T["lists what is turned on"] = function()
 	local all, few, own = unpack(helpers.type_all({
 		open({ "g/" }),
-		open({ "g/" }, { config = { presets = { misc = { gmd = false } }, expansion_keys = { ["+"] = "", L = "expand_forward" } } }),
+		open(
+			{ "g/" },
+			{ config = { presets = { misc = { gmd = false } }, expansion_keys = { ["+"] = "", L = "expand_forward" } } }
+		),
 		open({ "g/" }, { before = "vim.keymap.set('n', 'w', 'W', { desc = 'My own' })" }),
 	}))
 	for _, line in ipairs({

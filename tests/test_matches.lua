@@ -26,7 +26,10 @@ local function extract(extractor, line, motion_state)
 		if not target then
 			return found
 		end
-		assert(line:sub(target.start_pos.col + 1, target.end_pos.col) == target.text, "position does not match the text")
+		assert(
+			line:sub(target.start_pos.col + 1, target.end_pos.col) == target.text,
+			"position does not match the text"
+		)
 		table.insert(found, target.text)
 	end
 end

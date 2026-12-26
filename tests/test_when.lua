@@ -28,12 +28,15 @@ end
 
 --- Registers a words motion with the given fields, and resolves it
 local function run(fields, mode, count)
-	motions().register_motion("Q", vim.tbl_extend("force", {
-		collector = "lines",
-		extractor = "words",
-		visualizer = "hint_start",
-		action = "jump",
-	}, fields))
+	motions().register_motion(
+		"Q",
+		vim.tbl_extend("force", {
+			collector = "lines",
+			extractor = "words",
+			visualizer = "hint_start",
+			action = "jump",
+		}, fields)
+	)
 	return resolve({ motion = motions().by_name.Q, motion_key = "Q", count = count }, mode)
 end
 
@@ -101,7 +104,9 @@ end
 
 T["count"]["changes any part, with the options of that part"] = function()
 	local ms = run({
-		when = { count = { extractor = "lines", visualizer = "hint_end", range = "until_word", options = { flag = 1 } } },
+		when = {
+			count = { extractor = "lines", visualizer = "hint_end", range = "until_word", options = { flag = 1 } },
+		},
 	}, "n", 3)
 	expect.equality({ ms.motion.extractor, ms.motion.range, ms.flag }, { "lines", "until_word", 1 })
 	-- hint_end itself says where the hint goes
@@ -180,7 +185,8 @@ T["older form"] = MiniTest.new_set()
 local function same_plan(old, new)
 	local function plan(ms)
 		local copy = vim.deepcopy(ms.plan)
-		copy.motion = { copy.motion.collector, copy.motion.extractor or 0, copy.motion.filter or 0, copy.motion.range or 0 }
+		copy.motion =
+			{ copy.motion.collector, copy.motion.extractor or 0, copy.motion.filter or 0, copy.motion.range or 0 }
 		return copy
 	end
 	expect.equality(plan(old()), plan(new()))
@@ -223,7 +229,9 @@ T["older form"]["filetype_overrides"] = function()
 	same_plan(function()
 		return run({
 			metadata = {
-				motion_state = { filetype_overrides = { gitcommit = { extractor = "lines", motion_state = { flag = 1 } } } },
+				motion_state = {
+					filetype_overrides = { gitcommit = { extractor = "lines", motion_state = { flag = 1 } } },
+				},
 			},
 		})
 	end, function()
@@ -269,7 +277,10 @@ T["changing a preset"]["options win over the preset, and the rest stays"] = func
 end
 
 T["changing a preset"]["a case can be changed or switched off"] = function()
-	expect.equality(preset_w({ when = { operator_pending = { options = { exclude_target = false } } } }, "no").exclude_target, false)
+	expect.equality(
+		preset_w({ when = { operator_pending = { options = { exclude_target = false } } } }, "no").exclude_target,
+		false
+	)
 	expect.equality(preset_w({ when = { operator_pending = false } }, "no").exclude_target, nil)
 	expect.equality(preset_w({ when = { count = false } }, "n", 3).count_select, nil)
 	expect.equality(preset_w({ count_passthrough = false }, "n", 3).count_select, nil)
@@ -285,21 +296,30 @@ T["mistakes"]["a case that does not exist is reported with the ones that do"] = 
 	local shown = messages(function()
 		run({ when = { insid = {} } })
 	end)
-	expect.equality({ shown:find("insid", 1, true) ~= nil, shown:find("operator_pending", 1, true) ~= nil }, { true, true })
+	expect.equality(
+		{ shown:find("insid", 1, true) ~= nil, shown:find("operator_pending", 1, true) ~= nil },
+		{ true, true }
+	)
 end
 
 T["mistakes"]["a field that does nothing in a case is reported"] = function()
 	local shown = messages(function()
 		run({ when = { visual = { exclude_target = true } } })
 	end)
-	expect.equality({ shown:find("exclude_target", 1, true) ~= nil, shown:find("options", 1, true) ~= nil }, { true, true })
+	expect.equality(
+		{ shown:find("exclude_target", 1, true) ~= nil, shown:find("options", 1, true) ~= nil },
+		{ true, true }
+	)
 end
 
 T["mistakes"]["none of the presets has one"] = function()
 	helpers.cleanup()
-	expect.equality(messages(function()
-		helpers.setup_plugin({ presets = PRESETS })
-	end), "")
+	expect.equality(
+		messages(function()
+			helpers.setup_plugin({ presets = PRESETS })
+		end),
+		""
+	)
 end
 
 return T

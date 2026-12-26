@@ -4,25 +4,6 @@ local ranges = require("smart-motion.ranges")
 ---@type SmartMotionActionModuleEntry
 local M = {}
 
---- The screen column Vim keeps the cursor in when it changes lines.
----@param ctx SmartMotionContext
----@return integer
-local function wanted_column(ctx)
-	local first, last = unpack(vim.fn.virtcol({ ctx.cursor_line + 1, ctx.cursor_col + 1 }, true))
-	local line = vim.api.nvim_buf_get_lines(ctx.bufnr, ctx.cursor_line, ctx.cursor_line + 1, false)[1]
-	return line:sub(ctx.cursor_col + 1, ctx.cursor_col + 1) == "\t" and last or first
-end
-
---- Vim's d takes whole lines when only blanks are left before and after the text it deletes.
---- Applied to counts, which promise what Vim does.
----@return boolean
-local function leaves_only_blanks(bufnr, start_row, start_col, end_row, end_col)
-	local last_line = vim.api.nvim_buf_get_lines(bufnr, end_row, end_row + 1, false)[1]
-	return end_row > start_row
-		and ranges.starts_line(bufnr, { row = start_row, col = start_col })
-		and last_line:find("^%s*$", end_col + 1) ~= nil
-end
-
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionConfig
 ---@param motion_state SmartMotionMotionState
@@ -39,9 +20,10 @@ function M.run(ctx, cfg, motion_state)
 		return
 	end
 
-	local want_col = wanted_column(ctx)
+	local want_col = ranges.wanted_column(ctx)
+	-- A count promises what Vim does
 	if motion_state.count_select and not linewise then
-		linewise = leaves_only_blanks(bufnr, start_row, start_col, end_row, end_col)
+		linewise = ranges.leaves_only_blanks(bufnr, range)
 	end
 
 	local text, regtype

@@ -18,7 +18,8 @@ function M.run(ctx, cfg, motion_state, target)
 		end
 	else
 		if hint_position == HINT_POSITION.END then
-			if target.end_pos.col - 1 < cursor_col then
+			-- An empty line at the cursor starts there, so it is not before it
+			if target.end_pos.col - 1 < cursor_col and target.start_pos.col < cursor_col then
 				return target
 			end
 		elseif hint_position == HINT_POSITION.START then

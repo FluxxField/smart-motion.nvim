@@ -38,16 +38,19 @@ local HERE = { "a one", "a two", "a three", "a four" }
 local THERE = { "b one", "b two", "b goal b", "b four" }
 
 local function press(keys, opts)
-	return helpers.run_child(SPLIT_SCRIPT, vim.tbl_extend("force", {
-		config = vim.tbl_extend("force", vim.deepcopy(helpers.test_config), {
-			presets = { search = true, delete = true, yank = true, change = true },
-			search_timeout_ms = 20,
-		}),
-		keys = keys,
-		here = HERE,
-		there = THERE,
-		cursor = { 1, 2 },
-	}, opts or {}))
+	return helpers.run_child(
+		SPLIT_SCRIPT,
+		vim.tbl_extend("force", {
+			config = vim.tbl_extend("force", vim.deepcopy(helpers.test_config), {
+				presets = { search = true, delete = true, yank = true, change = true },
+				search_timeout_ms = 20,
+			}),
+			keys = keys,
+			here = HERE,
+			there = THERE,
+			cursor = { 1, 2 },
+		}, opts or {})
+	)
 end
 
 local T = MiniTest.new_set()
@@ -78,6 +81,12 @@ end
 T["in the same file, d still goes from the cursor through the match"] = function()
 	local result = press("dsthree<CR>f", { there = false })
 	expect.equality(result.here, { "a ", "a four" })
+end
+
+T["one label for a match shown in two windows"] = function()
+	-- The first two labels are f and d. With one match there is no d.
+	expect.equality(press("dsthree<CR>dx", { there = false }).here, { "a ne", "a two", "a three", "a four" }) -- x at the cursor
+	expect.equality(press("sthree<CR>d", { there = false }).cursor, { 1, 2 })
 end
 
 return T

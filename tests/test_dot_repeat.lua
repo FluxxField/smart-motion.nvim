@@ -181,7 +181,10 @@ T["counts"]["every repeat looks at the text again"] = function()
 end
 
 T["counts"]["a count is gone for the next motion without one"] = function()
-	expect.equality(press("d2wdwf", { "one two three four five" }, { 1, 0 }), press("dwf", { "three four five" }, { 1, 0 }))
+	expect.equality(
+		press("d2wdwf", { "one two three four five" }, { 1, 0 }),
+		press("dwf", { "three four five" }, { 1, 0 })
+	)
 end
 
 T["searches"]["nothing happens without a match"] = function()
@@ -189,7 +192,10 @@ T["searches"]["nothing happens without a match"] = function()
 end
 
 T["searches"]["ct does not type anything without a match"] = function()
-	expect.equality(press("ctxxfnew <Esc>G0.", { "one xx two", "three four" }, { 1, 0 }), { "new xx two", "three four" })
+	expect.equality(
+		press("ctxxfnew <Esc>G0.", { "one xx two", "three four" }, { 1, 0 }),
+		{ "new xx two", "three four" }
+	)
 	-- and does not run it as commands either
 	expect.equality(press("ctxxfdd<Esc>G0.", { "one xx two", "three four" }, { 1, 0 }), { "ddxx two", "three four" })
 end
@@ -220,10 +226,7 @@ T["textobjects"]["outside any pair it takes the next one"] = function()
 end
 
 T["textobjects"]["di( empties the parentheses around the cursor"] = function()
-	expect.equality(
-		press("di(fG$h.", { "f(ab)", "g(cd) h(ef)" }, { 1, 2 }, WITH_PAIRS),
-		{ "f()", "g(cd) h()" }
-	)
+	expect.equality(press("di(fG$h.", { "f(ab)", "g(cd) h(ef)" }, { 1, 2 }, WITH_PAIRS), { "f()", "g(cd) h()" })
 end
 
 T["turned around while picking"] = function()

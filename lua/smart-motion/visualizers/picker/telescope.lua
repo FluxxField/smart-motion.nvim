@@ -18,7 +18,13 @@ local function previewer()
 			vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, vim.api.nvim_buf_get_lines(entry.bufnr, 0, -1, false))
 			require("telescope.previewers.utils").highlighter(bufnr, vim.bo[entry.bufnr].filetype, {})
 			vim.api.nvim_buf_clear_namespace(bufnr, namespace, 0, -1)
-			vim.api.nvim_buf_set_extmark(bufnr, namespace, entry.lnum - 1, 0, { line_hl_group = "TelescopePreviewLine" })
+			vim.api.nvim_buf_set_extmark(
+				bufnr,
+				namespace,
+				entry.lnum - 1,
+				0,
+				{ line_hl_group = "TelescopePreviewLine" }
+			)
 
 			vim.schedule(function()
 				if vim.api.nvim_win_is_valid(winid) and vim.api.nvim_win_get_buf(winid) == bufnr then

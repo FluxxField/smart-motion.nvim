@@ -7,7 +7,8 @@ local input = require("smart-motion.core.input")
 local pipeline = require("smart-motion.core.engine.pipeline")
 local module_loader = require("smart-motion.utils.module_loader")
 local selection = require("smart-motion.core.selection")
-local get_target_at_cursor = require("smart-motion.core.targets").get_target_at_cursor
+local state = require("smart-motion.core.state")
+local target_utils = require("smart-motion.core.targets")
 
 local EXIT_TYPE = consts.EXIT_TYPE
 
@@ -37,18 +38,28 @@ local function find_once(ctx, cfg, motion_state)
 
 	local targets = motion_state.jump_targets or {}
 	-- What is meant without a label can be something else than the targets, like the word for ysw
-	local at_cursor = motion_state.skip_label_keys and get_target_at_cursor(ctx, cfg, motion_state)
-	if #targets == 0 then
-		motion_state.selected_jump_target = at_cursor or nil
-		return at_cursor and EXIT_TYPE.AUTO_SELECT or EXIT_TYPE.EARLY_EXIT
+	local at_cursor = motion_state.skip_label_keys and target_utils.get_target_at_cursor(ctx, cfg, motion_state)
+	local quick_target = target_utils.get_quick_target(ctx, cfg, motion_state)
+	if #targets == 0 and at_cursor then
+		motion_state.selected_jump_target = at_cursor
+		return EXIT_TYPE.AUTO_SELECT
+	elseif #targets == 0 and quick_target then
+		-- dww on the last word. The second w is still to come, so wait for it.
+		motion_state.jump_targets = { quick_target }
+		state.finalize_motion_state(ctx, cfg, motion_state)
+		return draw(ctx, cfg, motion_state) or EXIT_TYPE.CONTINUE_TO_SELECTION
+	elseif #targets == 0 then
+		return EXIT_TYPE.EARLY_EXIT
 	end
 
 	if motion_state.multi_select_budget then
 		return draw(ctx, cfg, motion_state) or EXIT_TYPE.CONTINUE_TO_MULTI_SELECTION
 	end
 
+	-- With a choice between the target and what is at the cursor, the user has to make it
+	local meant = at_cursor or quick_target or targets[1]
 	local can_auto_select = cfg.auto_select_target and not motion_state.is_list
-	if #targets == 1 and can_auto_select and (at_cursor or targets[1]) == targets[1] then
+	if #targets == 1 and can_auto_select and meant == targets[1] then
 		motion_state.selected_jump_target = targets[1]
 		return EXIT_TYPE.AUTO_SELECT
 	end

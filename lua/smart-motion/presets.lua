@@ -25,6 +25,11 @@ local WORD_END_COUNT = {
 }
 
 ---@type SmartMotionCase
+local WORD_END_BACK_COUNT = {
+	options = { empty_line_is_word = true, count_overflow = "buffer_start" },
+}
+
+---@type SmartMotionCase
 local LINE_COUNT = {
 	range = "lines_to_target",
 	options = { count_overflow = "last" },
@@ -60,7 +65,8 @@ local NUMBER = [[\%(0[xX]\x\+\|0[bB][01_]\+\|\d[0-9_]*\%(\.\d[0-9_]*\)\=\%([eE][
 local SIGN = [=[\%([[:alnum:]_)\]]\@1<!-\)\=]=] -- The minus of a - 1 belongs to the subtraction
 local UNIT = [[\%(%\|\a\+\)\=]]
 -- Brackets only in pairs, and no punctuation at the end, because that belongs to the text around it
-local URL = [=[\a[[:alnum:]+.-]*://\%([^][:space:]"'<>`()[]\|([^()[:space:]]*)\)*\%([^][:space:]"'<>`()[.,;:!?]\|([^()[:space:]]*)\)]=]
+local URL =
+	[=[\a[[:alnum:]+.-]*://\%([^][:space:]"'<>`()[]\|([^()[:space:]]*)\)*\%([^][:space:]"'<>`()[.,;:!?]\|([^()[:space:]]*)\)]=]
 
 --- Whether the user turned a key of a preset off: `{ gs = false }`, or a list of keys, `{ "gs" }`.
 ---@param overrides? table What the user wrote for the preset
@@ -147,7 +153,7 @@ function presets.words(exclude)
 			action = "jump_centered",
 			map = true,
 			modes = { "n", "x", "o" },
-			when = { count = {} },
+			when = { count = WORD_END_BACK_COUNT },
 			metadata = {
 				label = "Jump to End of Word before cursor",
 				description = "Jumps to the end of a visible word target using labels before the cursor",

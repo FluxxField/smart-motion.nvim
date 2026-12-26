@@ -26,7 +26,10 @@ T["dR deletes only the syntax that was picked"] = function()
 end
 
 T["dR works for text before the cursor"] = function()
-	expect.equality(press("dRzed<CR>ff", { cursor = { 4, 3 } }).lines, { "local a = 1", "local b = 2", "print", "tail()" })
+	expect.equality(
+		press("dRzed<CR>ff", { cursor = { 4, 3 } }).lines,
+		{ "local a = 1", "local b = 2", "print", "tail()" }
+	)
 end
 
 T["yR yanks the syntax and leaves the text alone"] = function()

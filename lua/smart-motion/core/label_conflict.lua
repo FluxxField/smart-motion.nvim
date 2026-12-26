@@ -54,12 +54,9 @@ function M.filter_keys(keys, conflicts)
 		end
 	end
 
-	log.debug(string.format(
-		"Label conflict filter: %d keys -> %d keys (excluded %d)",
-		#keys,
-		#filtered,
-		#keys - #filtered
-	))
+	log.debug(
+		string.format("Label conflict filter: %d keys -> %d keys (excluded %d)", #keys, #filtered, #keys - #filtered)
+	)
 
 	return filtered
 end

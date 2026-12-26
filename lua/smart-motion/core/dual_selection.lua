@@ -41,10 +41,12 @@ function M.run(ctx, cfg, motion_state, opts)
 		remaining = opts.filter_second(all_targets, first)
 	else
 		remaining = vim.tbl_filter(function(t)
-			return not (t.start_pos.row == first.start_pos.row
+			return not (
+				t.start_pos.row == first.start_pos.row
 				and t.start_pos.col == first.start_pos.col
 				and t.end_pos.row == first.end_pos.row
-				and t.end_pos.col == first.end_pos.col)
+				and t.end_pos.col == first.end_pos.col
+			)
 		end, all_targets)
 	end
 
@@ -69,9 +71,7 @@ function M.run(ctx, cfg, motion_state, opts)
 	hints.run(ctx, cfg, motion_state)
 	selection.wait_for_hint_selection(ctx, cfg, motion_state)
 
-	local second = motion_state.selected_jump_target
-		and vim.deepcopy(motion_state.selected_jump_target)
-		or nil
+	local second = motion_state.selected_jump_target and vim.deepcopy(motion_state.selected_jump_target) or nil
 
 	highlight.clear(ctx, cfg, motion_state)
 	vim.cmd("redraw")

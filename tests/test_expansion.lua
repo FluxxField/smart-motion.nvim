@@ -232,8 +232,14 @@ local function check(cases, before, config)
 				config = vim.tbl_extend("force", {
 					auto_select_target = true,
 					presets = {
-						words = true, search = true, delete = true, change = true, yank = true,
-						lines = true, surround = true, treesitter = true,
+						words = true,
+						search = true,
+						delete = true,
+						change = true,
+						yank = true,
+						lines = true,
+						surround = true,
+						treesitter = true,
 					},
 				}, config or {}),
 			},

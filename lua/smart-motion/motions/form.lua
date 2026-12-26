@@ -22,9 +22,15 @@ M.TEXTOBJECT_CASES = { "filetype", "inside", "around", "surround" }
 --- By the names a keymap uses (the older form had these) and what mode() returns
 local CASE_BY_MODE = {
 	n = "normal",
-	v = "visual", x = "visual", s = "visual",
-	V = "visual", S = "visual", ["\22"] = "visual", ["\19"] = "visual",
-	o = "operator_pending", no = "operator_pending",
+	v = "visual",
+	x = "visual",
+	s = "visual",
+	V = "visual",
+	S = "visual",
+	["\22"] = "visual",
+	["\19"] = "visual",
+	o = "operator_pending",
+	no = "operator_pending",
 	i = "insert",
 }
 
@@ -145,7 +151,10 @@ function M.mistakes(when, cases)
 			table.insert(
 				found,
 				("`when.%s.%s` does nothing. Rules go in `when.%s.options`, and parts are: %s"):format(
-					name, field, name, table.concat(M.PARTS, ", ")
+					name,
+					field,
+					name,
+					table.concat(M.PARTS, ", ")
 				)
 			)
 		end

@@ -197,11 +197,7 @@ local function pick(ctx, cfg)
 	-- Helper: redraw screen then display the search prompt in the message area.
 	local function redraw_with_prompt()
 		vim.cmd("redraw")
-		vim.api.nvim_echo(
-			{ { "Treesitter Search: ", "Comment" }, { motion_state.search_text or "" } },
-			false,
-			{}
-		)
+		vim.api.nvim_echo({ { "Treesitter Search: ", "Comment" }, { motion_state.search_text or "" } }, false, {})
 	end
 
 	-- Show initial prompt

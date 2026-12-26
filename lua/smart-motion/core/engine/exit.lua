@@ -1,5 +1,6 @@
 local consts = require("smart-motion.consts")
 local selection = require("smart-motion.core.selection")
+local operator_pending = require("smart-motion.core.operator_pending")
 local module_loader = require("smart-motion.utils.module_loader")
 
 local EXIT_TYPE = consts.EXIT_TYPE
@@ -43,7 +44,7 @@ end
 ---@param motion_state SmartMotionMotionState
 function M.act(ctx, cfg, motion_state)
 	local action = module_loader.get_module(ctx, cfg, motion_state, "action")
-	if ctx.mode and ctx.mode:find("o") and not motion_state.is_textobject then
+	if operator_pending.is_waiting(ctx) and not motion_state.is_textobject then
 		require("smart-motion.actions.jump").run(ctx, cfg, motion_state)
 	elseif action and action.run then
 		require("smart-motion.core.dot_repeat").run_action(ctx, cfg, motion_state, action)

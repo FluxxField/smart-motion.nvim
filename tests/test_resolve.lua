@@ -35,7 +35,11 @@ local function motion_with(fields)
 		run = registry("extractors").get_by_name("words").run,
 		metadata = { motion_state = { flag = "module", module_only = true } },
 	})
-	return vim.tbl_extend("force", { collector = "lines", extractor = "flagged", visualizer = "hint_start" }, fields or {})
+	return vim.tbl_extend(
+		"force",
+		{ collector = "lines", extractor = "flagged", visualizer = "hint_start" },
+		fields or {}
+	)
 end
 
 T["order"] = MiniTest.new_set()

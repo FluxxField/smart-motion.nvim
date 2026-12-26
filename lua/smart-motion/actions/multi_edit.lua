@@ -87,9 +87,14 @@ function M.run(action_type)
 		-- Delete each selected target (reverse order for position stability)
 		for _, target in ipairs(selected) do
 			local bufnr = (target.metadata and target.metadata.bufnr) or ctx.bufnr
-			vim.api.nvim_buf_set_text(bufnr,
-				target.start_pos.row, target.start_pos.col,
-				target.end_pos.row, target.end_pos.col, { "" })
+			vim.api.nvim_buf_set_text(
+				bufnr,
+				target.start_pos.row,
+				target.start_pos.col,
+				target.end_pos.row,
+				target.end_pos.col,
+				{ "" }
+			)
 		end
 	elseif action_type == "yank" then
 		-- Collect all selected texts and yank them (newline-separated)
@@ -98,9 +103,14 @@ function M.run(action_type)
 		for i = #selected, 1, -1 do
 			local target = selected[i]
 			local bufnr = (target.metadata and target.metadata.bufnr) or ctx.bufnr
-			local text = vim.api.nvim_buf_get_text(bufnr,
-				target.start_pos.row, target.start_pos.col,
-				target.end_pos.row, target.end_pos.col, {})
+			local text = vim.api.nvim_buf_get_text(
+				bufnr,
+				target.start_pos.row,
+				target.start_pos.col,
+				target.end_pos.row,
+				target.end_pos.col,
+				{}
+			)
 			table.insert(texts, table.concat(text, "\n"))
 		end
 		vim.fn.setreg('"', table.concat(texts, "\n"))

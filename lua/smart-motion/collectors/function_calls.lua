@@ -70,14 +70,8 @@ local function scan_calls_pattern(bufnr, start_line, end_line)
 					local open_col_end = e -- exclusive, after the "("
 
 					-- Get content between parens
-					local content_lines = vim.api.nvim_buf_get_text(
-						bufnr,
-						line_num,
-						open_col_end,
-						close_row,
-						close_col,
-						{}
-					)
+					local content_lines =
+						vim.api.nvim_buf_get_text(bufnr, line_num, open_col_end, close_row, close_col, {})
 					local content = table.concat(content_lines, "\n")
 
 					table.insert(results, {
@@ -130,8 +124,7 @@ function M.run()
 			end
 		end
 
-		local results = ts_results and #ts_results > 0 and ts_results
-			or scan_calls_pattern(bufnr, start_line, end_line)
+		local results = ts_results and #ts_results > 0 and ts_results or scan_calls_pattern(bufnr, start_line, end_line)
 
 		for _, result in ipairs(results) do
 			coroutine.yield(result)
@@ -167,7 +160,8 @@ function M._collect_ts_calls(node, bufnr, start_line, end_line, results)
 			for child in node:iter_children() do
 				local child_type = child:type()
 				-- Function name (various node types across languages)
-				if child_type == "identifier"
+				if
+					child_type == "identifier"
 					or child_type == "field_expression"
 					or child_type == "member_expression"
 					or child_type == "method"
@@ -176,10 +170,7 @@ function M._collect_ts_calls(node, bufnr, start_line, end_line, results)
 					func_name = vim.treesitter.get_node_text(child, bufnr)
 				end
 				-- Arguments
-				if child_type == "arguments"
-					or child_type == "argument_list"
-					or child_type == "call_body"
-				then
+				if child_type == "arguments" or child_type == "argument_list" or child_type == "call_body" then
 					args_node = child
 				end
 			end

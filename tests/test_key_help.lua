@@ -60,7 +60,11 @@ T["shows what can follow"] = function()
 		{ "ysi", { "( ) b Parentheses", "w " } },
 		{ "vi", { "( ) b Parentheses", "i Indentation" } },
 		{ "gUa", { "( ) b Parentheses" } },
-		{ "ysiw<CR>", { "+ add the next one", "v grow to a label", "; grow to the syntax around it", "* pick more" }, { "undo", "back to" } },
+		{
+			"ysiw<CR>",
+			{ "+ add the next one", "v grow to a label", "; grow to the syntax around it", "* pick more" },
+			{ "undo", "back to" },
+		},
 		{ "vS", { "( ( word )", ") b (word)", "t <name>word</name>", "f name(word)" } },
 		{ "gs*jk<CR>", { "d x delete", "S surround" } },
 	})

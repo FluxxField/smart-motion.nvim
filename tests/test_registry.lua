@@ -79,13 +79,17 @@ T["registry"]["register_many skips duplicates without override"] = function()
 	local reg = make_registry("test")
 
 	reg.register("dup", {
-		run = function() return "first" end,
+		run = function()
+			return "first"
+		end,
 		metadata = { label = "First" },
 	})
 
 	reg.register_many({
 		dup = {
-			run = function() return "second" end,
+			run = function()
+				return "second"
+			end,
 			metadata = { label = "Second" },
 		},
 	})
@@ -99,13 +103,17 @@ T["registry"]["register_many with override replaces"] = function()
 	local reg = make_registry("test")
 
 	reg.register("dup", {
-		run = function() return "first" end,
+		run = function()
+			return "first"
+		end,
 		metadata = { label = "First" },
 	})
 
 	reg.register_many({
 		dup = {
-			run = function() return "second" end,
+			run = function()
+				return "second"
+			end,
 			metadata = { label = "Second" },
 		},
 	}, { override = true })

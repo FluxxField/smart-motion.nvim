@@ -232,7 +232,9 @@ function M._get_preview_lines(entry, num_lines)
 	local target = entry.target
 	if not target or not target.start_pos then
 		local lines = {}
-		for i = 1, num_lines do table.insert(lines, "") end
+		for i = 1, num_lines do
+			table.insert(lines, "")
+		end
 		return lines, 0
 	end
 
@@ -246,7 +248,9 @@ function M._get_preview_lines(entry, num_lines)
 	local ok, raw_lines = pcall(vim.api.nvim_buf_get_lines, bufnr, start_line, end_line, false)
 	if not ok or #raw_lines == 0 then
 		local lines = {}
-		for i = 1, num_lines do table.insert(lines, "") end
+		for i = 1, num_lines do
+			table.insert(lines, "")
+		end
 		return lines, 0
 	end
 
@@ -270,14 +274,18 @@ end
 ---@param haystack string
 ---@return boolean
 function M._fuzzy_match(needle, haystack)
-	if needle == "" then return true end
+	if needle == "" then
+		return true
+	end
 	needle = needle:lower()
 	haystack = haystack:lower()
 	local ni = 1
 	for hi = 1, #haystack do
 		if haystack:sub(hi, hi) == needle:sub(ni, ni) then
 			ni = ni + 1
-			if ni > #needle then return true end
+			if ni > #needle then
+				return true
+			end
 		end
 	end
 	return false
@@ -314,11 +322,13 @@ function M._format_pin(label, pin)
 
 	local filepath = pin.filepath or ""
 	local filename = vim.fn.fnamemodify(filepath, ":t")
-	if filename == "" then filename = "[no file]" end
+	if filename == "" then
+		filename = "[no file]"
+	end
 
 	local row = target.start_pos and (target.start_pos.row + 1) or 0
 
-	return string.format(' %s  * %-27s %s:%d', label, '"' .. text .. '"', filename, row)
+	return string.format(" %s  * %-27s %s:%d", label, '"' .. text .. '"', filename, row)
 end
 
 --- Formats a history entry for display.
@@ -337,14 +347,24 @@ function M._format_entry(label, entry, frecency_bar)
 
 	local filepath = entry.filepath or ""
 	local filename = vim.fn.fnamemodify(filepath, ":t")
-	if filename == "" then filename = "[no file]" end
+	if filename == "" then
+		filename = "[no file]"
+	end
 
 	local row = target.start_pos and (target.start_pos.row + 1) or 0
 	local elapsed = os.time() - (entry.metadata and entry.metadata.time_stamp or os.time())
 	local time_str = M._format_time(elapsed)
 
-	return string.format(' %s  %-3s %-22s %s %s:%d  %s',
-		label, motion_key, '"' .. text .. '"', frecency_bar, filename, row, time_str)
+	return string.format(
+		" %s  %-3s %-22s %s %s:%d  %s",
+		label,
+		motion_key,
+		'"' .. text .. '"',
+		frecency_bar,
+		filename,
+		row,
+		time_str
+	)
 end
 
 --- Runs the history browser with nui.nvim layout.
@@ -361,7 +381,9 @@ function M.run()
 	end
 
 	local cfg = config.validated
-	if not cfg then return end
+	if not cfg then
+		return
+	end
 
 	-- Check for nui.nvim
 	local ok_popup, Popup = pcall(require, "nui.popup")
@@ -390,7 +412,9 @@ function M.run()
 	local max_score = 0
 	for _, entry in ipairs(sorted_entries) do
 		local score = history._frecency_score(entry)
-		if score > max_score then max_score = score end
+		if score > max_score then
+			max_score = score
+		end
 	end
 
 	-- Layout dimensions
@@ -412,7 +436,9 @@ function M.run()
 
 		local pin_idx = 1
 		for _, pin in ipairs(history.pins) do
-			if pin_idx > 9 then break end
+			if pin_idx > 9 then
+				break
+			end
 			if M._fuzzy_match(search_text, M._get_searchable_text(pin)) then
 				local label = tostring(pin_idx)
 				table.insert(pin_items, {
@@ -426,7 +452,9 @@ function M.run()
 
 		local entry_idx = 1
 		for _, entry in ipairs(sorted_entries) do
-			if entry_idx > #available_keys then break end
+			if entry_idx > #available_keys then
+				break
+			end
 			if M._fuzzy_match(search_text, M._get_searchable_text(entry)) then
 				local label = available_keys[entry_idx]
 				local score = history._frecency_score(entry)
@@ -446,8 +474,12 @@ function M.run()
 	-- Initial build
 	local pin_items, entry_items = build_items()
 	local all_items = {}
-	for _, item in ipairs(pin_items) do table.insert(all_items, item) end
-	for _, item in ipairs(entry_items) do table.insert(all_items, item) end
+	for _, item in ipairs(pin_items) do
+		table.insert(all_items, item)
+	end
+	for _, item in ipairs(entry_items) do
+		table.insert(all_items, item)
+	end
 
 	if #all_items == 0 then
 		vim.notify("No matching history entries", vim.log.levels.INFO)
@@ -554,7 +586,9 @@ function M.run()
 			lines, highlight_line = M._get_preview_lines(current_entry, preview_height)
 		else
 			lines = {}
-			for i = 1, preview_height do table.insert(lines, "") end
+			for i = 1, preview_height do
+				table.insert(lines, "")
+			end
 			highlight_line = -1
 		end
 
@@ -564,7 +598,9 @@ function M.run()
 		if current_entry and current_entry.filepath then
 			local ft = vim.filetype.match({ filename = current_entry.filepath })
 			if ft then
-				pcall(function() vim.bo[preview_popup.bufnr].filetype = ft end)
+				pcall(function()
+					vim.bo[preview_popup.bufnr].filetype = ft
+				end)
 			end
 		end
 
@@ -603,7 +639,10 @@ function M.run()
 		for i, line_text in ipairs(lines) do
 			local is_separator = false
 			for _, sep_idx in ipairs(separator_indices) do
-				if i == sep_idx then is_separator = true break end
+				if i == sep_idx then
+					is_separator = true
+					break
+				end
 			end
 
 			if not is_separator then
@@ -625,9 +664,11 @@ function M.run()
 	local function update_hint()
 		local hint
 		if mode == "action" then
-			hint = " [" .. (action_key or "?"):upper() .. "] press label to " ..
-				(action_key == "d" and "delete" or action_key == "y" and "yank" or "change") ..
-				"   Esc cancel"
+			hint = " ["
+				.. (action_key or "?"):upper()
+				.. "] press label to "
+				.. (action_key == "d" and "delete" or action_key == "y" and "yank" or "change")
+				.. "   Esc cancel"
 		elseif mode == "search" then
 			hint = " /" .. search_text .. "█   Backspace clear   Enter done   Esc cancel"
 		else
@@ -641,8 +682,12 @@ function M.run()
 	local function refresh()
 		pin_items, entry_items = build_items()
 		all_items = {}
-		for _, item in ipairs(pin_items) do table.insert(all_items, item) end
-		for _, item in ipairs(entry_items) do table.insert(all_items, item) end
+		for _, item in ipairs(pin_items) do
+			table.insert(all_items, item)
+		end
+		for _, item in ipairs(entry_items) do
+			table.insert(all_items, item)
+		end
 
 		if cursor_pos > #all_items then
 			cursor_pos = math.max(1, #all_items)
@@ -685,7 +730,6 @@ function M.run()
 				cleanup()
 				return
 			end
-
 		elseif char == "\r" or char == "\n" then -- Enter
 			if mode == "search" then
 				mode = "normal"
@@ -696,39 +740,32 @@ function M.run()
 				M._navigate(selected)
 				return
 			end
-
 		elseif char == "j" and mode == "normal" then
 			if cursor_pos < #all_items then
 				cursor_pos = cursor_pos + 1
 				refresh()
 			end
-
 		elseif char == "k" and mode == "normal" then
 			if cursor_pos > 1 then
 				cursor_pos = cursor_pos - 1
 				refresh()
 			end
-
 		elseif char == "/" and mode == "normal" then
 			mode = "search"
 			search_text = ""
 			refresh()
-
 		elseif (char == "d" or char == "y" or char == "c") and mode == "normal" then
 			mode = "action"
 			action_key = char
 			refresh()
-
 		elseif (char == "\b" or char == "\127") and mode == "search" then
 			if #search_text > 0 then
 				search_text = search_text:sub(1, -2)
 				refresh()
 			end
-
 		elseif mode == "search" and char:match("^[%w%s%p]$") then
 			search_text = search_text .. char
 			refresh()
-
 		else
 			-- Label selection
 			local selected = nil
@@ -742,7 +779,10 @@ function M.run()
 			if selected then
 				if mode == "action" then
 					cleanup()
-					M._execute_action(action_key == "d" and "delete" or action_key == "y" and "yank" or "change", selected.entry)
+					M._execute_action(
+						action_key == "d" and "delete" or action_key == "y" and "yank" or "change",
+						selected.entry
+					)
 					return
 				else
 					cleanup()

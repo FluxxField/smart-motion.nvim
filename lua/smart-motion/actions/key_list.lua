@@ -110,9 +110,11 @@ local function all()
 		end
 	end
 
-	if vim.iter(vim.api.nvim_get_keymap("x")):any(function(map)
-		return map.lhs == "i" and map.desc == "Smart-motion inside text object"
-	end) then
+	if
+		vim.iter(vim.api.nvim_get_keymap("x")):any(function(map)
+			return map.lhs == "i" and map.desc == "Smart-motion inside text object"
+		end)
+	then
 		local where = "after an operator or v"
 		vim.list_extend(items, textobjects("inside", "i", "inside", where, "v"))
 		vim.list_extend(items, textobjects("around", "a", "around", where, "v"))

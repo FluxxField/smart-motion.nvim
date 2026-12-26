@@ -1,7 +1,6 @@
 local exit = require("smart-motion.core.events.exit")
 local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
-local matches = require("smart-motion.utils.matches")
 local state = require("smart-motion.core.state")
 
 local TARGET_TYPES = consts.TARGET_TYPES
@@ -48,6 +47,8 @@ end
 ---@return string? next_step When a module decided it, instead of the engine
 function M.get_targets(ctx, cfg, motion_state, generator)
 	local targets = {}
+	-- A buffer in several windows gives every target again. The current window comes first.
+	local seen = {}
 
 	while true do
 		local ok, data_or_error, next_step = exit.safe(coroutine.resume(generator, ctx, cfg, motion_state))
@@ -61,7 +62,18 @@ function M.get_targets(ctx, cfg, motion_state, generator)
 			break
 		end
 
-		table.insert(targets, M.format_target(ctx, cfg, motion_state, data_or_error))
+		local target = M.format_target(ctx, cfg, motion_state, data_or_error)
+		local is_repeated = false
+		if motion_state.multi_window and target.start_pos and target.end_pos then
+			local start_pos, end_pos = target.start_pos, target.end_pos
+			local place =
+				table.concat({ target.metadata.bufnr, start_pos.row, start_pos.col, end_pos.row, end_pos.col }, ":")
+			is_repeated = seen[place] ~= nil and seen[place] ~= target.metadata.winid
+			seen[place] = seen[place] or target.metadata.winid
+		end
+		if not is_repeated then
+			table.insert(targets, target)
+		end
 
 		if next_step then
 			motion_state.jump_targets = targets
@@ -107,15 +119,26 @@ end
 local function overflow_target(ctx, motion_state, last)
 	local overflow = motion_state.count_overflow
 	if overflow == "last" then
+		-- From inside a closed fold, Vim's k can still go to the top of it
+		local goes_up = motion_state.direction == DIRECTION.BEFORE_CURSOR and ctx.cursor_line > 0
+		if not last and goes_up and vim.fn.foldclosed(ctx.cursor_line + 1) ~= -1 then
+			return M.get_target_under_cursor(ctx, nil, motion_state)
+		end
 		return last
 	end
 
 	local pos
 	if overflow == "buffer_start" then
 		pos = { row = 0, col = 0 }
-		-- Nothing is before it, and Vim refuses to go back from an empty first line
+		-- Nothing is before it, and Vim refuses to go back from an empty first line. ge does too when
+		-- it already got to the first character, as the end of a word.
 		local at_start = ctx.cursor_line == 0 and ctx.cursor_col == 0
-		if at_start or (last and last.text == "" and last.start_pos.row == 0) then
+		local is_end = motion_state.hint_position == consts.HINT_POSITION.END
+		local ends_at_start = last
+			and last.start_pos.row == 0
+			and last.start_pos.col == 0
+			and vim.fn.strchars(last.text) <= (is_end and 1 or 0)
+		if at_start or ends_at_start then
 			return nil
 		end
 	elseif overflow == "buffer_end" then
@@ -148,6 +171,29 @@ local function widen(ctx, motion_state)
 	return more
 end
 
+--- To Vim a closed fold is one line for j and k, and one word for w, b and e, but not for ge.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+---@param sorted Target[] Going away from the cursor
+---@return Target[]
+local function one_per_fold(ctx, motion_state, sorted)
+	local is_ge = motion_state.direction == DIRECTION.BEFORE_CURSOR
+		and motion_state.hint_position == consts.HINT_POSITION.END
+	local is_word_or_line = motion_state.target_type == TARGET_TYPES.WORDS
+		or motion_state.target_type == TARGET_TYPES.LINES
+	if not is_word_or_line or is_ge then
+		return sorted
+	end
+
+	local seen = { [vim.fn.foldclosed(ctx.cursor_line + 1)] = true }
+	return vim.tbl_filter(function(target)
+		local fold = vim.fn.foldclosed(target.start_pos.row + 1)
+		local is_new = fold == -1 or not seen[fold]
+		seen[fold] = true
+		return is_new
+	end, sorted)
+end
+
 --- Selects the target a count asks for, counting away from the cursor.
 --- With too few targets, `count_overflow` says what to do. Without it a jump goes to the last one,
 --- but an operator selects nothing, so a miscount never changes text.
@@ -155,10 +201,8 @@ end
 ---@param motion_state SmartMotionMotionState
 ---@return "rerun"|nil when there are more lines to look at first
 function M.select_by_count(ctx, motion_state)
-	local sorted = sort_by_position(
-		motion_state.jump_targets or {},
-		motion_state.direction == DIRECTION.BEFORE_CURSOR
-	)
+	local sorted = sort_by_position(motion_state.jump_targets or {}, motion_state.direction == DIRECTION.BEFORE_CURSOR)
+	sorted = one_per_fold(ctx, motion_state, sorted)
 	local target = sorted[motion_state.count_select]
 
 	-- A search only looks where it showed matches
@@ -167,9 +211,11 @@ function M.select_by_count(ctx, motion_state)
 	end
 
 	if not target then
-		target = sorted[#sorted]
-		if motion_state.motion.infer then
-			target = overflow_target(ctx, motion_state, target)
+		local last = sorted[#sorted]
+		target = overflow_target(ctx, motion_state, last)
+		-- A jump that cannot go all the way still goes as far as it can
+		if not motion_state.motion.infer and not require("smart-motion.core.operator_pending").is_waiting(ctx) then
+			target = target or last
 		end
 	end
 
@@ -239,8 +285,7 @@ end
 ---@return Target|nil
 function M.get_target_at_cursor(ctx, cfg, motion_state)
 	local from_cursor = motion_state.motion and motion_state.motion.infer and not motion_state.textobject_key
-	return from_cursor and M.get_target_under_cursor(ctx, cfg, motion_state)
-		or M.get_closest_target(ctx, motion_state)
+	return from_cursor and M.get_target_under_cursor(ctx, cfg, motion_state) or M.get_closest_target(ctx, motion_state)
 end
 
 --- Gets a synthetic jump target directly under the cursor.
@@ -265,16 +310,16 @@ function M.get_target_under_cursor(ctx, cfg, motion_state)
 			type = motion_state.target_type,
 		})
 	elseif motion_state.target_type == TARGET_TYPES.WORDS then
-		for matched_text, match_start, match_end in matches(line_content, consts.WORD_PATTERN) do
-			if cursor_col >= match_start and cursor_col < match_end then
+		local words_in = require("smart-motion.extractors.words").words_in
+		for _, word in ipairs(words_in(line_content, motion_state.word_pattern)) do
+			if cursor_col >= word.start_pos and cursor_col < word.end_pos then
 				-- Use cursor position as start (not word start) to mirror native vim
 				-- dw behavior: delete from cursor to end of word, not the full word.
 				-- Full word deletion is covered by native daw/diw.
-				local text_from_cursor = matched_text:sub(cursor_col - match_start + 1)
 				return M.format_target(ctx, cfg, motion_state, {
 					start_pos = { row = cursor_line, col = cursor_col },
-					end_pos = { row = cursor_line, col = match_end },
-					text = text_from_cursor,
+					end_pos = { row = cursor_line, col = word.end_pos },
+					text = word.text:sub(cursor_col - word.start_pos + 1),
 					type = motion_state.target_type,
 				})
 			end
@@ -282,6 +327,20 @@ function M.get_target_under_cursor(ctx, cfg, motion_state)
 	end
 
 	return nil
+end
+
+--- What pressing the motion key again takes, as in dww. Nil when that means nothing for the motion.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionConfig
+---@param motion_state SmartMotionMotionState
+---@return Target|nil
+function M.get_quick_target(ctx, cfg, motion_state)
+	if not motion_state.allow_quick_action then
+		return nil
+	elseif motion_state.is_textobject then
+		return M.get_closest_target(ctx, motion_state)
+	end
+	return M.get_target_under_cursor(ctx, cfg, motion_state)
 end
 
 return M

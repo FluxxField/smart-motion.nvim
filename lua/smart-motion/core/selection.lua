@@ -151,18 +151,13 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 
 	-- Repeat motion key = act on target under cursor (e.g., dww deletes cursor word)
 	if motion_state.motion_key and char == motion_state.motion_key then
-		if motion_state.allow_quick_action then
-			local under_cursor
-			if motion_state.is_textobject then
-				under_cursor = targets.get_closest_target(ctx, motion_state)
-			else
-				under_cursor = targets.get_target_under_cursor(ctx, cfg, motion_state)
-			end
-			if under_cursor then
-				motion_state.selected_jump_target = under_cursor
-				return
-			end
-		elseif motion_state.exclude_label_keys
+		local quick_target = targets.get_quick_target(ctx, cfg, motion_state)
+		if quick_target then
+			motion_state.selected_jump_target = quick_target
+			return
+		elseif
+			not motion_state.allow_quick_action
+			and motion_state.exclude_label_keys
 			and motion_state.exclude_label_keys:lower():find(char:lower(), 1, true)
 		then
 			-- The motion key was excluded from the label pool via exclude_label_keys.

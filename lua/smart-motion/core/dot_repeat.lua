@@ -231,13 +231,10 @@ function M.select()
 		end_pos = { row = start_pos.row, col = start_pos.col + 1 }
 	end
 
-	visual.select(start_pos, end_pos)
+	visual.select(start_pos, end_pos, { inclusive = range.inclusive })
 
-	-- That takes column 0 as the end of the text on the line before. A count can also mean the empty
-	-- line itself, or everything before it with the line break.
-	if end_pos.col == 0 and range.inclusive then
-		vim.api.nvim_win_set_cursor(0, { end_pos.row + 1, 0 })
-	elseif end_pos.col == 0 and range.ends_on_line_before then
+	-- A count can also mean everything before an empty line, with the line break
+	if end_pos.col == 0 and range.ends_on_line_before then
 		vim.cmd("normal! $")
 	end
 end

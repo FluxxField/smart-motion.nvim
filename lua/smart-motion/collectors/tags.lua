@@ -83,14 +83,8 @@ local function scan_tags_pattern(bufnr, start_line, end_line)
 					local open = table.remove(stack, j)
 					local close = tag.data
 					-- Get content between tags
-					local content_lines = vim.api.nvim_buf_get_text(
-						bufnr,
-						open.row,
-						open.col_end,
-						close.row,
-						close.col_start,
-						{}
-					)
+					local content_lines =
+						vim.api.nvim_buf_get_text(bufnr, open.row, open.col_end, close.row, close.col_start, {})
 					local content = table.concat(content_lines, "\n")
 
 					table.insert(results, {
@@ -142,8 +136,7 @@ function M.run()
 			end
 		end
 
-		local results = ts_results and #ts_results > 0 and ts_results
-			or scan_tags_pattern(bufnr, start_line, end_line)
+		local results = ts_results and #ts_results > 0 and ts_results or scan_tags_pattern(bufnr, start_line, end_line)
 
 		for _, result in ipairs(results) do
 			coroutine.yield(result)
@@ -162,9 +155,7 @@ function M._collect_ts_tags(node, bufnr, start_line, end_line, results, cursor_l
 	local node_type = node:type()
 
 	-- HTML element, JSX element, etc.
-	local is_element = node_type == "element"
-		or node_type == "jsx_element"
-		or node_type == "tsx_element"
+	local is_element = node_type == "element" or node_type == "jsx_element" or node_type == "tsx_element"
 
 	if is_element then
 		local open_tag = nil
@@ -172,9 +163,17 @@ function M._collect_ts_tags(node, bufnr, start_line, end_line, results, cursor_l
 
 		for child in node:iter_children() do
 			local child_type = child:type()
-			if child_type == "start_tag" or child_type == "jsx_opening_element" or child_type == "tsx_opening_element" then
+			if
+				child_type == "start_tag"
+				or child_type == "jsx_opening_element"
+				or child_type == "tsx_opening_element"
+			then
 				open_tag = child
-			elseif child_type == "end_tag" or child_type == "jsx_closing_element" or child_type == "tsx_closing_element" then
+			elseif
+				child_type == "end_tag"
+				or child_type == "jsx_closing_element"
+				or child_type == "tsx_closing_element"
+			then
 				close_tag = child
 			end
 		end

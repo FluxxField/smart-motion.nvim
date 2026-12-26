@@ -223,14 +223,22 @@ function M.validate(user_config)
 	--
 	-- Validate search_timeout_ms
 	--
-	if config.search_timeout_ms == nil or type(config.search_timeout_ms) ~= "number" or config.search_timeout_ms < 0 then
+	if
+		config.search_timeout_ms == nil
+		or type(config.search_timeout_ms) ~= "number"
+		or config.search_timeout_ms < 0
+	then
 		config.search_timeout_ms = 500
 	end
 
 	--
 	-- Validate search_idle_timeout_ms
 	--
-	if config.search_idle_timeout_ms == nil or type(config.search_idle_timeout_ms) ~= "number" or config.search_idle_timeout_ms < 0 then
+	if
+		config.search_idle_timeout_ms == nil
+		or type(config.search_idle_timeout_ms) ~= "number"
+		or config.search_idle_timeout_ms < 0
+	then
 		config.search_idle_timeout_ms = 2000
 	end
 
@@ -245,14 +253,22 @@ function M.validate(user_config)
 	--
 	-- Validate yank_highlight_duration
 	--
-	if config.yank_highlight_duration == nil or type(config.yank_highlight_duration) ~= "number" or config.yank_highlight_duration < 0 then
+	if
+		config.yank_highlight_duration == nil
+		or type(config.yank_highlight_duration) ~= "number"
+		or config.yank_highlight_duration < 0
+	then
 		config.yank_highlight_duration = 150
 	end
 
 	--
 	-- Validate history_max_age_days
 	--
-	if config.history_max_age_days == nil or type(config.history_max_age_days) ~= "number" or config.history_max_age_days < 1 then
+	if
+		config.history_max_age_days == nil
+		or type(config.history_max_age_days) ~= "number"
+		or config.history_max_age_days < 1
+	then
 		config.history_max_age_days = 30
 	end
 
@@ -324,7 +340,13 @@ function M.validate(user_config)
 					-- the lookup against keytrans(getcharstr()) which returns "<M-d>".
 					validated[key] = action
 				else
-					log.warn("selection_keys: skipping invalid entry (key=" .. tostring(key) .. ", action=" .. tostring(action) .. ")")
+					log.warn(
+						"selection_keys: skipping invalid entry (key="
+							.. tostring(key)
+							.. ", action="
+							.. tostring(action)
+							.. ")"
+					)
 				end
 			end
 			config.selection_keys = validated

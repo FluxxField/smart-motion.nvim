@@ -60,8 +60,12 @@ local function run(ctx, cfg, motion_state)
 		module_loader.get_modules(ctx, cfg, motion_state, { "collector", "extractor", "modifier", "filter" })
 
 	local collector_generator
-	if motion_state.multi_window and ctx.windows and #ctx.windows > 1
-		and not (ctx.mode and ctx.mode:find("o")) then
+	if
+		motion_state.multi_window
+		and ctx.windows
+		and #ctx.windows > 1
+		and not require("smart-motion.core.operator_pending").is_waiting(ctx)
+	then
 		collector_generator = create_multi_window_collector(modules.collector, ctx, cfg, motion_state)
 	else
 		collector_generator = modules.collector.run()

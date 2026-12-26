@@ -159,6 +159,25 @@ function ranges.starts_line(bufnr, pos)
 	return pos.col <= #get_line(bufnr, pos.row):match("^%s*")
 end
 
+--- The screen column Vim keeps the cursor in when it changes lines.
+---@param ctx SmartMotionContext
+---@return integer
+function ranges.wanted_column(ctx)
+	local first, last = unpack(vim.fn.virtcol({ ctx.cursor_line + 1, ctx.cursor_col + 1 }, true))
+	local line = vim.api.nvim_buf_get_lines(ctx.bufnr, ctx.cursor_line, ctx.cursor_line + 1, false)[1]
+	return line:sub(ctx.cursor_col + 1, ctx.cursor_col + 1) == "\t" and last or first
+end
+
+--- Vim's d takes whole lines when only blanks are left before and after the text it deletes.
+---@param bufnr integer
+---@param range SmartMotionRange
+---@return boolean
+function ranges.leaves_only_blanks(bufnr, range)
+	return range.end_pos.row > range.start_pos.row
+		and ranges.starts_line(bufnr, range.start_pos)
+		and get_line(bufnr, range.end_pos.row):find("^%s*$", range.end_pos.col + 1) ~= nil
+end
+
 --- The rule Vim has for every exclusive motion that ends at the start of a line (:help exclusive-linewise):
 --- it ends on the line before, and covers whole lines when it also starts at the start of one.
 ---@param bufnr integer
@@ -176,6 +195,26 @@ local function end_on_line_before(bufnr, range)
 		linewise = ranges.starts_line(bufnr, range.start_pos),
 		ends_on_line_before = true,
 	}
+end
+
+--- Going forwards, Vim takes a closed fold as a whole when an operator starts or ends in it.
+---@param ctx SmartMotionContext
+---@param range SmartMotionRange
+---@return SmartMotionRange
+local function with_whole_folds(ctx, range)
+	local start_pos, end_pos = range.start_pos, range.end_pos
+	if range.linewise or is_before(start_pos, cursor_pos(ctx)) then
+		return range
+	end
+
+	local first, last = vim.fn.foldclosed(start_pos.row + 1), vim.fn.foldclosedend(end_pos.row + 1)
+	if first ~= -1 then
+		start_pos = { row = first - 1, col = 0 }
+	end
+	if last ~= -1 and (end_pos.col > 0 or range.inclusive) then
+		end_pos = { row = last - 1, col = #vim.fn.getline(last) }
+	end
+	return vim.tbl_extend("force", range, { start_pos = start_pos, end_pos = end_pos })
 end
 
 --- The name of the range a motion uses. `exclude_target` and `cursor_to_target` are the
@@ -214,7 +253,7 @@ function ranges.resolve(ctx, motion_state)
 	end
 
 	local range = entry.run(ctx, require("smart-motion.config").validated, motion_state)
-	return motion_state.count_select and end_on_line_before(ctx.bufnr, range) or range
+	return motion_state.count_select and end_on_line_before(ctx.bufnr, with_whole_folds(ctx, range)) or range
 end
 
 return ranges

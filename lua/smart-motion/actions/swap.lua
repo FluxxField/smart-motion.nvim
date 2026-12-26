@@ -104,26 +104,36 @@ function M.run()
 
 	-- Read text from both targets
 	local first_text = vim.api.nvim_buf_get_text(
-		ctx.bufnr, first.start_pos.row, first.start_pos.col,
-		first.end_pos.row, first.end_pos.col, {})
+		ctx.bufnr,
+		first.start_pos.row,
+		first.start_pos.col,
+		first.end_pos.row,
+		first.end_pos.col,
+		{}
+	)
 	local second_text = vim.api.nvim_buf_get_text(
-		ctx.bufnr, second.start_pos.row, second.start_pos.col,
-		second.end_pos.row, second.end_pos.col, {})
+		ctx.bufnr,
+		second.start_pos.row,
+		second.start_pos.col,
+		second.end_pos.row,
+		second.end_pos.col,
+		{}
+	)
 
 	-- Order: a is earlier, b is later (replace later first for position stability)
 	local a, b = first, second
 	local a_text, b_text = first_text, second_text
-	if a.start_pos.row > b.start_pos.row
-		or (a.start_pos.row == b.start_pos.row and a.start_pos.col > b.start_pos.col) then
+	if
+		a.start_pos.row > b.start_pos.row
+		or (a.start_pos.row == b.start_pos.row and a.start_pos.col > b.start_pos.col)
+	then
 		a, b = b, a
 		a_text, b_text = b_text, a_text
 	end
 
 	-- Replace b (later position) with a's text, then a (earlier position) with b's text
-	vim.api.nvim_buf_set_text(ctx.bufnr,
-		b.start_pos.row, b.start_pos.col, b.end_pos.row, b.end_pos.col, a_text)
-	vim.api.nvim_buf_set_text(ctx.bufnr,
-		a.start_pos.row, a.start_pos.col, a.end_pos.row, a.end_pos.col, b_text)
+	vim.api.nvim_buf_set_text(ctx.bufnr, b.start_pos.row, b.start_pos.col, b.end_pos.row, b.end_pos.col, a_text)
+	vim.api.nvim_buf_set_text(ctx.bufnr, a.start_pos.row, a.start_pos.col, a.end_pos.row, a.end_pos.col, b_text)
 end
 
 return M

@@ -104,12 +104,18 @@ T["diagnostics"]["filters by severity"] = function()
 	local ns = vim.api.nvim_create_namespace("test_diag_sev")
 	vim.diagnostic.set(ns, bufnr, {
 		{
-			lnum = 0, col = 0, end_lnum = 0, end_col = 4,
+			lnum = 0,
+			col = 0,
+			end_lnum = 0,
+			end_col = 4,
 			message = "Warning",
 			severity = vim.diagnostic.severity.WARN,
 		},
 		{
-			lnum = 1, col = 0, end_lnum = 1, end_col = 4,
+			lnum = 1,
+			col = 0,
+			end_lnum = 1,
+			end_col = 4,
 			message = "Error",
 			severity = vim.diagnostic.severity.ERROR,
 		},
