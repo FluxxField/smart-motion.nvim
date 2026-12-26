@@ -129,4 +129,54 @@ T["color table"]["does not stop a motion"] = function()
 	expect.equality(result.cursor, { 1, 4 })
 end
 
+-- =============================================================================
+-- The dimmed text
+-- =============================================================================
+
+T["dim"] = MiniTest.new_set({
+	hooks = {
+		post_case = function()
+			vim.o.background = "dark"
+			vim.cmd.colorscheme("default")
+		end,
+	},
+})
+
+T["dim"]["is halfway between the text and the background"] = function()
+	vim.api.nvim_set_hl(0, "Normal", { fg = "#E0C0A0", bg = "#204060" })
+
+	helpers.setup_plugin()
+	expect.equality(fg("SmartMotionDim"), 0x808080)
+
+	helpers.setup_plugin({ use_background_highlights = true })
+	expect.equality(fg("SmartMotionDim"), 0x808080)
+end
+
+T["dim"]["follows a colorscheme change"] = function()
+	helpers.setup_plugin()
+
+	-- Black on white, with bright red comments.
+	vim.cmd.colorscheme("zellner")
+
+	expect.equality(fg("SmartMotionDim"), 0x7F7F7F)
+end
+
+T["dim"]["works without a background color"] = function()
+	vim.api.nvim_set_hl(0, "Normal", { fg = "#E0E0E0" })
+	helpers.setup_plugin()
+	expect.equality(fg("SmartMotionDim"), 0x707070)
+
+	vim.o.background = "light"
+	vim.api.nvim_set_hl(0, "Normal", { fg = "#202020" })
+	helpers.setup_plugin()
+	expect.equality(fg("SmartMotionDim"), 0x8F8F8F)
+end
+
+T["dim"]["works without any colors"] = function()
+	vim.api.nvim_set_hl(0, "Normal", {})
+	helpers.setup_plugin()
+
+	expect.equality(fg("SmartMotionDim"), 0x7F7F7F)
+end
+
 return T

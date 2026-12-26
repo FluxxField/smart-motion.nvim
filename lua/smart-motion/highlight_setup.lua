@@ -6,7 +6,6 @@ local default_highlights = {
 	SmartMotionHintDim = { fg = "#C05AA0", bg = "none" },
 	SmartMotionTwoCharHint = { fg = "#2FD0FF", bg = "none" },
 	SmartMotionTwoCharHintDim = { fg = "#2F80A0", bg = "none" },
-	SmartMotionDim = { fg = "#555555", bg = "none" },
 	SmartMotionSearchPrefix = { fg = "#BBBBBB", bg = "none" },
 	SmartMotionSearchPrefixDim = { fg = "#888888", bg = "none" },
 	SmartMotionSelected = { fg = "#FAFAFA", bg = "#2FD0FF", bold = true },
@@ -17,7 +16,6 @@ local background_highlights = {
 	SmartMotionHintDim = { fg = "#C05AA0", bg = "none" },
 	SmartMotionTwoCharHint = { fg = "#FAFAFA", bg = "#2FD0FF", bold = true },
 	SmartMotionTwoCharHintDim = { fg = "#2F80A0", bg = "none" },
-	SmartMotionDim = { fg = "#555555", bg = "none" },
 	SmartMotionSearchPrefix = { fg = "#E0E0E0", bg = "#333333" },
 	SmartMotionSearchPrefixDim = { fg = "#AAAAAA", bg = "#1F1F1F" },
 	SmartMotionSelected = { fg = "#FAFAFA", bg = "#2FD0FF", bold = true },
@@ -36,6 +34,24 @@ local function apply_highlight(group, opts)
 	vim.api.nvim_set_hl(0, group, opts)
 end
 
+--- Halfway between the colorscheme's text and its background, so dimmed text is softer than the rest
+--- but readable on any background. A colorscheme without a background shows the terminal's.
+---@return string
+local function dim_color()
+	local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+	local is_dark = vim.o.background == "dark"
+	local text = normal.fg or (is_dark and 0xFFFFFF or 0x000000)
+	local background = normal.bg or (is_dark and 0x000000 or 0xFFFFFF)
+
+	local mixed = {}
+	for _, shift in ipairs({ 16, 8, 0 }) do
+		local sum = bit.band(bit.rshift(text, shift), 0xFF) + bit.band(bit.rshift(background, shift), 0xFF)
+		table.insert(mixed, math.floor(sum / 2))
+	end
+
+	return ("#%02x%02x%02x"):format(unpack(mixed))
+end
+
 --- Ensure all default highlight groups exist.
 local function apply_highlights(cfg)
 	local highlights = default_highlights
@@ -47,6 +63,8 @@ local function apply_highlights(cfg)
 	for group, opts in pairs(highlights) do
 		apply_highlight(group, opts)
 	end
+
+	apply_highlight("SmartMotionDim", { fg = dim_color(), bg = "none" })
 end
 
 --- Sets up highlights for SmartMotion.
