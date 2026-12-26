@@ -28,6 +28,7 @@
 ---@field search_idle_timeout_ms? number
 ---@field key_help_delay_ms? number | false -- How long to wait before the list of keys shows. False: never
 ---@field yank_highlight_duration? number
+---@field picker? "auto" | "snacks" | "telescope" | "fzf-lua" | "select" -- What the picker visualizer opens
 ---@field history_max_age_days? number
 ---@field selection_keys? false | table<string, string>
 ---@field expansion_keys? false | table<string, SmartMotionExpansionAction>

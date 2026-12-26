@@ -25,8 +25,8 @@ function M.run()
 		end
 
 		for idx, entry in ipairs(entries) do
-			-- Skip invalid entries (bufnr = 0 means no file)
-			if entry.bufnr and entry.bufnr > 0 and entry.lnum and entry.lnum > 0 then
+			-- Other visible buffers get their turn: the pipeline runs this once for each window
+			if entry.bufnr == ctx.bufnr and entry.lnum > 0 then
 				-- Get the line text for display
 				local line_text = ""
 				local ok, lines = pcall(vim.api.nvim_buf_get_lines, entry.bufnr, entry.lnum - 1, entry.lnum, false)

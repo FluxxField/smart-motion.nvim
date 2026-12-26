@@ -6,7 +6,7 @@ The goal is to make targets discoverable.
 ## How It Works
 
 1. It receives structured jump targets.
-2. It renders hints, either as inline text, floating windows, or telescope lists.
+2. It renders hints, either as inline text, floating windows, the quickfix list or a picker.
 3. It passes the selected target to the action.
 
 ---

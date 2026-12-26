@@ -47,7 +47,8 @@ local function find_once(ctx, cfg, motion_state)
 		return draw(ctx, cfg, motion_state) or EXIT_TYPE.CONTINUE_TO_MULTI_SELECTION
 	end
 
-	if #targets == 1 and cfg.auto_select_target and (at_cursor or targets[1]) == targets[1] then
+	local can_auto_select = cfg.auto_select_target and not motion_state.is_list
+	if #targets == 1 and can_auto_select and (at_cursor or targets[1]) == targets[1] then
 		motion_state.selected_jump_target = targets[1]
 		return EXIT_TYPE.AUTO_SELECT
 	end
@@ -130,14 +131,15 @@ local function find_while_typing(ctx, cfg, motion_state)
 			if motion_state.search_text == "" then
 				highlight.clear(ctx, cfg, motion_state)
 				highlight.dim_background(ctx, cfg, motion_state)
-			elseif #(motion_state.jump_targets or {}) > 0 then
+			elseif #(motion_state.jump_targets or {}) > 0 and not motion_state.is_list then
 				next_step = draw(ctx, cfg, motion_state) or next_step
 			end
 			vim.cmd("redraw")
 		end
 
 		if next_step then
-			return next_step
+			-- A list takes over from the search, so it opens when there is nothing more to type
+			return motion_state.is_list and draw(ctx, cfg, motion_state) or next_step
 		end
 	end
 end

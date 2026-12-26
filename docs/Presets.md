@@ -764,6 +764,19 @@ The list is made from your keymaps and what is registered, so it has your own mo
 
 It uses `vim.ui.select`. With a picker that takes that over (snacks, telescope-ui-select, fzf-lua, mini.pick), you can search by typing. Without one, `:SmartMotionKeys quote delete` shows only the lines with both words.
 
+### Lists (`gQ`, `gT`)
+
+Show targets in a list instead of with labels:
+
+| Quickfix | Picker | Lists |
+|----------|--------|-------|
+| `gQf` | `gTf` | Functions in the buffer |
+| `gQd` | `gTd` | Diagnostics |
+| `gQe` | `gTe` | Errors only |
+| `gQg` | `gTg` | Git changes |
+
+The picker is snacks, Telescope or fzf-lua, whichever you have, and `vim.ui.select` without one of them. Set [`picker`](Configuration.md#picker) to choose. Any motion of your own can use it, see [Show Targets in a Picker](Building-Custom-Motions.md#show-targets-in-a-picker).
+
 ### History Browser (`g.`)
 
 ```

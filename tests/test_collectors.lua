@@ -244,6 +244,19 @@ T["quickfix"]["yields entries from quickfix list"] = function()
 	expect.no_equality(results[1].metadata.qf_idx, nil)
 end
 
+T["quickfix"]["skips entries of other files"] = function()
+	local other = helpers.create_buf({ "a", "b", "c" })
+	local here = helpers.create_buf({ "a", "b", "c" })
+	vim.fn.setqflist({ { bufnr = other, lnum = 2, col = 1 }, { bufnr = here, lnum = 3, col = 1 } })
+
+	local generator = require("smart-motion.collectors.quickfix").run()
+	local _, entry = coroutine.resume(generator, helpers.build_ctx(), {}, {})
+	expect.equality(entry.start_pos.row, 2)
+	local _, after = coroutine.resume(generator)
+	expect.equality(after, nil)
+	vim.fn.setqflist({})
+end
+
 T["quickfix"]["has metadata"] = function()
 	local collector = require("smart-motion.collectors.quickfix")
 	expect.no_equality(collector.metadata, nil)

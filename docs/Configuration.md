@@ -74,6 +74,9 @@ Complete guide to configuring SmartMotion.
   -- Controls spacing when adding or changing surrounds
   surround_pad = "opening",
 
+  -- What the picker visualizer opens: "auto", "snacks", "telescope", "fzf-lua" or "select"
+  picker = "auto",
+
   -- Key-action map for label selection (press key to trigger action)
   selection_keys = {
     ["<CR>"] = "select_first",       -- Enter selects the closest target
@@ -683,6 +686,24 @@ expansion_keys = {
 ```
 
 Motions with `expansion_enabled = true` wait for these keys after the first target: `ys`, `gza`, `gs` and `gS`. Other motions do after `*`. `ds` and `cs` take `*`, but do not grow.
+
+---
+
+## Picker
+
+Motions with `visualizer = "picker"`, like `gTf`, show their targets in a searchable list:
+
+```lua
+picker = "auto"  -- default
+```
+
+**Setting:** `picker`
+
+**Type:** `"auto"` | `"snacks"` | `"telescope"` | `"fzf-lua"` | `"select"`
+
+**Default:** `"auto"`: snacks if its picker is enabled, then Telescope, then fzf-lua, then `vim.ui.select`
+
+`"select"` is Neovim's own list, which plugins such as mini.pick can take over. When the picker you name is not installed, `"auto"` is used. One motion can have its own: `options = { picker = "telescope" }`.
 
 ---
 

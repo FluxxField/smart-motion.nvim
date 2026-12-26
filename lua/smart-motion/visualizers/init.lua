@@ -1,7 +1,7 @@
 local hints = require("smart-motion.visualizers.hints")
 local pass_through = require("smart-motion.visualizers.pass_through")
 local quickfix = require("smart-motion.visualizers.quickfix")
-local telescope = require("smart-motion.visualizers.telescope")
+local picker = require("smart-motion.visualizers.picker")
 
 local HINT_POSITION = require("smart-motion.consts").HINT_POSITION
 
@@ -49,9 +49,14 @@ local visualizer_entries = {
 		run = quickfix.run,
 		metadata = quickfix.metadata,
 	},
+	picker = {
+		run = picker.run,
+		metadata = picker.metadata,
+	},
+	-- The picker, with Telescope when it is there
 	telescope = {
-		run = telescope.run,
-		metadata = telescope.metadata,
+		run = picker.run,
+		metadata = vim.tbl_deep_extend("force", picker.metadata, { motion_state = { picker = "telescope" } }),
 	},
 }
 

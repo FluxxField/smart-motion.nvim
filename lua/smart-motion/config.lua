@@ -52,6 +52,7 @@ M.defaults = {
 		["*"] = "multi_select",
 	},
 	surround_pad = "opening",
+	picker = "auto",
 	multi_select = {
 		enabled = false,
 		unlimited_on_zero = false,
@@ -261,6 +262,13 @@ function M.validate(user_config)
 	local valid_pad = { opening = true, closing = true }
 	if config.surround_pad ~= false and not valid_pad[config.surround_pad] then
 		config.surround_pad = "opening"
+	end
+
+	--
+	-- Validate picker
+	--
+	if not vim.tbl_contains({ "auto", "snacks", "telescope", "fzf-lua", "select" }, config.picker) then
+		config.picker = "auto"
 	end
 
 	--

@@ -547,16 +547,16 @@ function presets.misc(exclude)
 				description = "List all git changed regions to quickfix",
 			},
 		},
-		-- Telescope output motions: fuzzy find targets
+		-- Picker output motions: fuzzy find targets
 		["gTf"] = {
 			collector = "treesitter",
 			extractor = "pass_through",
-			visualizer = "telescope",
+			visualizer = "picker",
 			action = "jump_centered",
 			map = true,
 			modes = { "n" },
 			metadata = {
-				label = "Functions in Telescope",
+				label = "Functions in a Picker",
 				description = "Fuzzy find functions in the buffer",
 			},
 			options = {
@@ -566,24 +566,24 @@ function presets.misc(exclude)
 		["gTd"] = {
 			collector = "diagnostics",
 			extractor = "pass_through",
-			visualizer = "telescope",
+			visualizer = "picker",
 			action = "jump_centered",
 			map = true,
 			modes = { "n" },
 			metadata = {
-				label = "Diagnostics in Telescope",
+				label = "Diagnostics in a Picker",
 				description = "Fuzzy find diagnostics in the buffer",
 			},
 		},
 		["gTe"] = {
 			collector = "diagnostics",
 			extractor = "pass_through",
-			visualizer = "telescope",
+			visualizer = "picker",
 			action = "jump_centered",
 			map = true,
 			modes = { "n" },
 			metadata = {
-				label = "Errors in Telescope",
+				label = "Errors in a Picker",
 				description = "Fuzzy find error diagnostics",
 			},
 			options = {
@@ -593,12 +593,12 @@ function presets.misc(exclude)
 		["gTg"] = {
 			collector = "git_hunks",
 			extractor = "pass_through",
-			visualizer = "telescope",
+			visualizer = "picker",
 			action = "jump_centered",
 			map = true,
 			modes = { "n" },
 			metadata = {
-				label = "Git Hunks in Telescope",
+				label = "Git Hunks in a Picker",
 				description = "Fuzzy find git changed regions",
 			},
 		},

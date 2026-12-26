@@ -20,7 +20,11 @@ local M = {}
 local function find_targets(ctx, cfg, motion_state)
 	-- Flow picks the closest target. A count asks for a specific one, and a search needs its text first.
 	local in_flow = flow_state.evaluate_flow_at_motion_start()
-	local wants_labels = motion_state.count_select or motion_state.multi_select_budget or motion_state.is_searching_mode
+	-- A list has to be seen.
+	local wants_labels = motion_state.count_select
+		or motion_state.multi_select_budget
+		or motion_state.is_searching_mode
+		or motion_state.is_list
 	if in_flow and not wants_labels then
 		local next_step = pipeline.run(ctx, cfg, motion_state)
 		if next_step then

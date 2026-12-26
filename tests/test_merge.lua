@@ -93,6 +93,43 @@ T["merge_filters"]["merges registered filters"] = function()
 	expect.equality(merged.metadata.merged, true)
 end
 
+--- Where the labels are of a motion over all words with these filters.
+---@param names string[]
+---@return integer[] cols
+local function cols_with(names)
+	helpers.create_buf({ "aa bb cc dd" })
+	helpers.set_cursor(1, 3)
+	local filter = require("smart-motion.merge").merge_filters(names)
+	local words = coroutine.create(function()
+		for _, col in ipairs({ 0, 3, 6, 9 }) do
+			coroutine.yield({ text = "aa", start_pos = { row = 0, col = col }, end_pos = { row = 0, col = col + 2 } })
+		end
+	end)
+	local generator, cols = filter.run(words), {}
+	local state = require("smart-motion.core.state").create_motion_state(filter.metadata.motion_state)
+	while true do
+		local ok, target, next_step = coroutine.resume(generator, helpers.build_ctx(), {}, state)
+		assert(ok, target)
+		if not target then
+			return cols
+		end
+		table.insert(cols, target.start_pos.col)
+		if next_step then
+			return cols
+		end
+	end
+end
+
+T["merge_filters"]["keeps what all filters keep"] = function()
+	expect.equality(cols_with({ "filter_visible", "filter_words_after_cursor" }), { 6, 9 })
+	expect.equality(cols_with({ "filter_words_after_cursor", "filter_words_before_cursor" }), {})
+end
+
+T["merge_filters"]["stops where a filter says so"] = function()
+	expect.equality(cols_with({ "filter_words_after_cursor", "first_target" }), { 6 })
+	expect.equality(cols_with({ "first_target", "filter_visible" }), { 0 })
+end
+
 T["merge_filters"]["errors on unknown filter"] = function()
 	local merge = require("smart-motion.merge")
 

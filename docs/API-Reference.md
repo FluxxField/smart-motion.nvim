@@ -309,7 +309,8 @@ require("smart-motion").textobjects.register("(", {
 | `hint_before` | Label inserted before target (beacon style) |
 | `pass_through` | Shows nothing. For motions that need no labels |
 | `quickfix` | Sends the targets to the quickfix list |
-| `telescope` | Shows the targets in Telescope |
+| `picker` | Shows the targets in a picker, and runs the action on the one you pick |
+| `telescope` | The same, with Telescope if it is installed |
 
 ### Actions
 

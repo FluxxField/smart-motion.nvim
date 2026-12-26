@@ -491,7 +491,8 @@ end
 | `hint_before` | Label inserted before the target |
 | `pass_through` | Shows nothing |
 | `quickfix` | Sends the targets to the quickfix list |
-| `telescope` | Shows the targets in Telescope |
+| `picker` | Shows the targets in a picker, and runs the action on the one you pick |
+| `telescope` | The same, with Telescope if it is installed |
 
 ### Label System
 
@@ -506,7 +507,7 @@ Labels are generated based on:
 local M = {}
 
 function M.run(ctx, cfg, motion_state)
-  -- Could show in a floating window, Telescope, etc.
+  -- Could show in a floating window, a list, etc.
   for i, target in ipairs(motion_state.jump_targets) do
     local label = cfg.keys[i]
     if not label then break end

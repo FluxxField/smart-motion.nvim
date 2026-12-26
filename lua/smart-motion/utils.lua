@@ -124,7 +124,7 @@ function M.module_wrapper(run_fn, opts)
 			end
 
 			while true do
-				local data = exit.protect(coroutine.resume(input_gen, ctx, cfg, motion_state))
+				local data, input_step = exit.protect(coroutine.resume(input_gen, ctx, cfg, motion_state))
 
 				if data == nil then
 					break
@@ -143,7 +143,7 @@ function M.module_wrapper(run_fn, opts)
 						coroutine.yield(yielded_target)
 					end
 				elseif type(result) == "table" then
-					coroutine.yield(result, next_step)
+					coroutine.yield(result, next_step or input_step)
 				end
 			end
 		end)
