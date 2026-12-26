@@ -244,4 +244,15 @@ T["yy shows what it yanked, as long as the settings say"] = function()
 	expect.equality(#vim.api.nvim_buf_get_extmarks(bufnr, ns, 0, -1, {}), 0)
 end
 
+T["remote"] = MiniTest.new_set()
+
+T["remote"]["rdw and ryw reach words on the line of the cursor"] = function()
+	local lines = { "one two three", "four" }
+	-- The nearest word has the first label: four is one line away and two is four columns
+	local result = press("rdwj", lines, { cursor = { 1, 0 } })
+	expect.equality({ result.lines[1], result.cursor, result.register }, { "one  three", { 1, 0 }, "two" })
+	result = press("rywf", lines, { cursor = { 1, 8 } })
+	expect.equality({ result.lines, result.cursor, result.register }, { lines, { 1, 8 }, "two" })
+end
+
 return T
