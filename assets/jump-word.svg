@@ -226,6 +226,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="26.0" y="365" fill="#e6edf3" font-weight="bold">w</text>
 <text x="35.6" y="365" fill="#e6edf3" font-weight="bold">y</text>
 <text x="45.2" y="365" fill="#ff2fd0" font-weight="bold">m</text>
-<text class="say" x="74.8" y="365" fill="#e6edf3">And you are there.</text>
+<text class="say" x="74.8" y="365" fill="#e6edf3">Press its label, and the cursor jumps there.</text>
 </g>
 </svg>

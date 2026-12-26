@@ -128,7 +128,7 @@ local function use(item)
 	if item.run then
 		vim.api.nvim_feedkeys(vim.keycode(item.run), "mt", false)
 	else
-		vim.notify(("SmartMotion: %s works %s"):format(item.key, (item.where:gsub("^visual", "in visual mode"))))
+		vim.notify(("SmartMotion: you can only use %s %s"):format(item.key, (item.where:gsub("^visual", "in visual mode"))))
 	end
 end
 
@@ -143,7 +143,7 @@ function M.run(search)
 		end)
 	end, all())
 	if #items == 0 then
-		return vim.notify(("SmartMotion: no key for '%s'"):format(search or ""))
+		return vim.notify(("SmartMotion: no key found for '%s'"):format(search or ""))
 	end
 
 	local key_width, label_width = 0, 0

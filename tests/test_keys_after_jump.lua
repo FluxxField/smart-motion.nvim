@@ -1,4 +1,4 @@
--- ea, wx, bcw: a key that is no label goes on from the first target, as if there were no labels
+-- ea, wx, bcw: a key that isn't a label moves to the first target and is then left to Vim
 
 local MiniTest = require("mini_test")
 local expect = MiniTest.expect
@@ -178,7 +178,7 @@ T["the motion key again"]["takes one step without new labels, however slowly"] =
 	expect.equality(type_words({ "w", "", "", "", "", "w", "iX" }).lines, { "one Xtwo three four" })
 end
 
-T["the motion key again"]["starts flow, so holding the key keeps walking"] = function()
+T["the motion key again"]["starts flow, so holding the key keeps moving"] = function()
 	expect.equality(type_words({ "w", "", "", "", "", "w", "w", "w" }).cursor, { 1, 14 })
 end
 

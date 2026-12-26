@@ -37,10 +37,10 @@ require("smart-motion").motions.register(name, config)
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `trigger_key` | string | No | Override keybinding (defaults to `name`) |
-| `action_key` | string | No | Override action registry lookup key (defaults to `trigger_key`). Allows custom trigger keys without breaking operator inference. |
+| `action_key` | string | No | Override action registry lookup key (defaults to `trigger_key`). With it, you can use a custom trigger key and the operator still finds its action. |
 | `composable` | boolean | No | If true, this motion can be used as a target for composable operators (`d`, `y`, `c`, `p`) |
-| `selection` | string | No | Which target: a [selection handler](#registries) name. Default `select_by_label` |
-| `range` | string | No | How much an operator covers: a [range](#ranges) name. Default `target` |
+| `selection` | string | No | How the target is picked: the name of a [selection handler](#registries). Default `select_by_label` |
+| `range` | string | No | How much text an operator acts on: the name of a [range](#ranges). Default `target` |
 | `collector` | string | Yes | Collector module name |
 | `extractor` | string | Yes | Extractor module name |
 | `modifier` | string | No | Modifier module name |
@@ -48,10 +48,10 @@ require("smart-motion").motions.register(name, config)
 | `visualizer` | string | Yes | Visualizer module name |
 | `action` | string | Yes | Action module name |
 | `map` | boolean | No | Whether to create a keymap (default: false) |
-| `modes` | string[] | No | Vim modes (default: {"n"}). Use `"x"` for visual mode: `"v"` also takes the key in select mode, where a typed letter should replace the selection |
-| `options` | table | No | The rules of the motion: any [motion state](#motion-state) field that is not a result |
-| `when` | table | No | What differs in some cases (see below) |
-| `infer` | boolean | No | Enable operator inference (reads a second key and infers pipeline from composable motion) |
+| `modes` | string[] | No | Vim modes (default: {"n"}). Use `"x"` for visual mode. `"v"` would also map the key in select mode, where typing a letter should replace the selection |
+| `options` | table | No | The motion's rules (its settings): any [motion state](#motion-state) field that isn't a result |
+| `when` | table | No | Changes that apply only in some cases (see below) |
+| `infer` | boolean | No | Make this an operator: it reads a second key and uses the pipeline of that composable motion |
 | `metadata` | table | No | `label` and `description` |
 
 **Cases of `when`:**
@@ -60,11 +60,11 @@ Each case is written like a motion, with only the parts and `options` that diffe
 
 | Case | When it applies |
 |------|-----------------|
-| `filetype` | By filetype: `filetype = { python = { ... } }` |
+| `filetype` | The buffer has that filetype: `filetype = { python = { ... } }` |
 | `normal`, `visual`, `operator_pending`, `insert` | The motion was started in that mode |
-| `count` | There is a count (`3w`, `d2t)`). It then picks the Nth target instead of showing labels. `{}` changes nothing else. Also `function(ctx, motion, count)` returning a case |
+| `count` | There is a count (`3w`, `d2t)`). The motion then picks the Nth target instead of showing labels. Use `{}` if nothing else should change. Can also be a `function(ctx, motion, count)` that returns a case |
 
-Later ones in this table win. See [When Something Differs](Building-Custom-Motions.md#when-something-differs), which also lists the older ways to write this.
+If several cases apply, the ones lower in this table win. See [Change a Motion for One Case](Building-Custom-Motions.md#change-a-motion-for-one-case), which also lists the older ways to write this.
 
 **Example:**
 
@@ -85,7 +85,7 @@ require("smart-motion").motions.register("gw", {
     multi_window = false,
   },
   when = {
-    -- exclusive in op-pending to match native dw behavior
+    -- after an operator, leave the target out, to match Vim's dw
     operator_pending = { options = { exclude_target = true } },
   },
 })
@@ -122,7 +122,7 @@ require("smart-motion").motions.map_motion("w")
 
 ## Textobject Registration
 
-Text objects (`i`/`a` prefix) live in a separate registry from composable motions. The same key can exist in both registries (`f` composable = 2-char find, `f` textobject = function) because they are consulted in different contexts.
+Text objects (`i`/`a` prefix) are kept in a separate registry from composable motions. The same key can be in both (as a composable motion, `f` is the 2-character find, and as a textobject, it is a function) because SmartMotion looks in each one at different times.
 
 ### register
 
@@ -181,13 +181,13 @@ Returns `true` if a textobject is registered for `key`.
 | `filter` | string | No | Filter module name |
 | `visualizer` | string | No | Visualizer module name |
 | `metadata` | table | No | `label` and `description` |
-| `options` | table | No | The rules of the textobject |
-| `when` | table | No | What differs for `inside` (`i`), `around` (`a`), `surround` (`ds`, `cs`), `count` and `filetype` |
-| `default` | string | No | Which case to use for one that `when` does not have (`"inside"` or `"around"`) |
+| `options` | table | No | The textobject's rules (its settings) |
+| `when` | table | No | Changes that apply only for `inside` (`i`), `around` (`a`), `surround` (`ds`, `cs`), `count` and `filetype` |
+| `default` | string | No | The case to use when `when` has none for what you typed (`"inside"` or `"around"`) |
 
 ### Counts
 
-`count` says what `d2i(` does. The built-in pairs, tags, functions and classes take the one that is that many levels out, without labels:
+The `count` case sets what a count does, as in `d2i(`. With a count, the built-in pair, tag, function and class textobjects pick the one that many levels out from the cursor, without showing labels:
 
 ```lua
 when = {
@@ -195,7 +195,7 @@ when = {
 }
 ```
 
-### Different Parts for One Case
+### Change the Parts for One Case
 
 A case of a textobject can change its parts too, so one key can work in different ways. The `f` textobject uses the `treesitter` collector for `dif`/`daf` (function bodies), and `function_calls` for `dsf`/`csf` (function call expressions):
 
@@ -247,7 +247,7 @@ require("smart-motion").textobjects.register("(", {
 
 | Name | Description |
 |------|-------------|
-| `lines` | Buffer lines around the cursor, as far as the filter can see |
+| `lines` | Buffer lines around the cursor. Skips lines that the filter would drop anyway |
 | `patterns` | Vim regex matches in buffer lines |
 | `treesitter` | Syntax nodes (see Treesitter modes below) |
 | `pairs` | Matching delimiter pairs (treesitter + pattern fallback) |
@@ -320,7 +320,7 @@ require("smart-motion").textobjects.register("(", {
 | `pass_through` | Shows nothing. For motions that need no labels |
 | `quickfix` | Sends the targets to the quickfix list |
 | `picker` | Shows the targets in a picker, and runs the action on the one you pick |
-| `telescope` | The same, with Telescope if it is installed |
+| `telescope` | Like `picker`, but uses Telescope if it is installed |
 
 ### Actions
 
@@ -347,16 +347,16 @@ require("smart-motion").textobjects.register("(", {
 | `remote_delete_line` | Jump, delete line, restore cursor |
 | `surround` | Delete, change or yank the delimiters around a target |
 | `surround_add` | Add delimiters around a target |
-| `surround_paste` | Put the delimiters that `ds` removed last around a target |
+| `surround_paste` | Put the delimiters you last removed with `ds` around a target |
 | `restore` | Restore cursor position |
 | `run_motion` | Re-run from history |
 | `textobject_select` | Set charwise visual selection spanning target range (for text objects) |
 
-> **Note:** Actions with a `key` (shown in parentheses) are resolved by the infer system when composable operators look up their action. For example, pressing `d` + `w` resolves to `delete_jump` because it has `key: "d"`. The non-jump variants (`delete`, `yank`, etc.) are for your own motions that should not move first. The `textobject_select` action is used by treesitter text objects (`af`, `if`, `ac`, `ic`, `aa`, `ia`, `fn`). It sets a visual selection that the pending operator applies to.
+> **Note:** Composable operators find their action by its `key` (shown in parentheses). The part of SmartMotion that does this is called the infer system. For example, `d` + `w` uses `delete_jump` because it has `key: "d"`. The non-jump variants (`delete`, `yank`, etc.) are for your own motions that should not move first. The `textobject_select` action is used by treesitter text objects (`af`, `if`, `ac`, `ic`, `aa`, `ia`, `fn`). It selects the text in visual mode, and the operator you typed then applies to that selection.
 
 ### Ranges
 
-How much an operator covers once a target is selected. `d`, `y`, `c` and custom operators all use them.
+A range sets how much text an operator acts on once you pick a target. `d`, `y`, `c` and custom operators all use ranges.
 
 | Name | Covers |
 |------|--------|
@@ -374,9 +374,9 @@ Every pipeline stage gets the same `motion_state`. Behind it are three tables:
 
 | Table | Holds | Changes |
 |-------|-------|---------|
-| `input` | What the user typed: `motion_key`, `count`, `search_text`, and rules they changed while picking | When the user types. `.` keeps it |
+| `input` | What the user typed: `motion_key`, `count`, `search_text`, and rules they changed while picking | When the user types. Repeating with `.` keeps it |
 | `plan` | The parts of the motion and all its rules, such as `direction` and `max_lines` | Never. A change makes a new plan |
-| `result` | Targets, labels, and what was picked | Every pass starts a new one |
+| `result` | Targets, labels, and what was picked | A new one starts every time the pipeline runs |
 
 Use the fields directly, as in `motion_state.search_text`. The name of a field decides which table it is in, and fields you invent yourself are kept as they are.
 
@@ -406,7 +406,7 @@ return "rerun"
 | `hint_position` | string | `"start"` or `"end"` |
 | `target_type` | string | `"words"`, `"lines"`, `"search"`, `"treesitter"` or `"pairs"` |
 | `max_lines` | integer | Max lines to consider |
-| `scope` | string | How far to look: `"visible"`, `"cursor_line"` or `"max_lines"`. Filters set it, see [How Far to Look](Pipeline-Architecture.md#how-far-to-look) |
+| `scope` | string | How far to look: `"visible"`, `"cursor_line"` or `"max_lines"`. Filters set it, see [Limit Which Lines Are Read](Pipeline-Architecture.md#limit-which-lines-are-read) |
 | `max_labels` | integer | Max hint labels |
 | `total_keys` | integer | Available hint keys count |
 
@@ -428,7 +428,7 @@ return "rerun"
 |-------|------|-------------|
 | `selection_mode` | string | `"first"` or `"second"`: which character of a label is awaited |
 | `selection_first_char` | string | First char of 2-char selection |
-| `allow_quick_action` | boolean | The motion key a second time (`dww`, `ds((`) takes the target at the cursor |
+| `allow_quick_action` | boolean | Pressing the motion key a second time (`dww`, `ds((`) picks the target at the cursor |
 
 ### Search Fields
 
@@ -464,7 +464,7 @@ return "rerun"
 | `ts_yield_children` | boolean | Yield container children |
 | `ts_around_separator` | boolean | Include separators |
 | `ts_inner_body` | boolean | Yield inner body (trims `{`/`}` delimiters) |
-| `is_textobject` | boolean | Bypass op-pending jump override for text objects |
+| `is_textobject` | boolean | For text objects: after an operator, run the action instead of jumping to the target |
 
 ### Label Customization Fields
 
@@ -472,18 +472,18 @@ return "rerun"
 |-------|------|-------------|
 | `label_keys` | string | Replace label pool with these characters |
 | `exclude_label_keys` | string | Remove these characters from label pool (case-insensitive) |
-| `skip_label_keys` | string | Keys that take the target at the cursor while labels show. The action then reads the key. They are never labels |
-| `jump_on_other_keys` | boolean | A key that is no label takes the first target, and then does what it always does, as in `ea`. Without it, the key cancels. Never after an operator |
+| `skip_label_keys` | string | If you press one of these keys while labels show, SmartMotion picks the target at the cursor, and the action reads the key. These keys are never used as labels |
+| `jump_on_other_keys` | boolean | If you press a key that isn't a label, move to the closest target and let Vim handle the key, as in `ea`. Without this option, the key only cancels. Does nothing after an operator |
 
 The first two are set via preset overrides as `keys` / `exclude_keys` (automatically routed to these motion_state fields).
 
-`skip_label_keys` is for actions that ask for a key. `cs` and `ys` use it for the delimiters, so `cs(]` works without a label.
+`skip_label_keys` is for actions that wait for you to type another key. `cs` and `ys` use it for the delimiters, so `cs(]` works without a label.
 
 ### Operator Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `line_key` | string | The key after an operator that means the whole line, like the second `s` of `yss`. Without it, that is the operator itself (`dd`) |
+| `line_key` | string | The key after an operator that means the whole line, like the second `s` of `yss`. If not set, the operator's own key does this, as in `dd` |
 
 ### Multi-Window Fields
 
@@ -509,9 +509,9 @@ The first two are set via preset overrides as `keys` / `exclude_keys` (automatic
 | Field | Type | Description |
 |-------|------|-------------|
 | `object_scope` | string | `"inside"` or `"around"`, for the `indents`, `key_values` and `buffer` collectors |
-| `key_value_part` | string | `"key"` or `"value"`: what the `key_values` collector selects, without it the whole pair |
-| `word_separator` | string | Vim regex. The `words` extractor adds it to a word when it stands between two of them, like `_` |
-| `word_pattern` | string | Custom word regex (default: `\k\+\|\%(\k\@!\S\)\+` — keyword sequences or punctuation sequences, matching native vim `w`) |
+| `key_value_part` | string | `"key"` or `"value"`: what the `key_values` collector selects. If not set, it selects the whole pair |
+| `word_separator` | string | Vim regex. With it, the `words` extractor includes a separator such as `_` in a word: the one after the word, or else the one before it |
+| `word_pattern` | string | Custom word regex (default: `\k\+\|\%(\k\@!\S\)\+`, which matches keyword sequences or punctuation sequences, like Vim's `w`) |
 
 ---
 
@@ -588,7 +588,7 @@ registries.filters.register("my_filter", MyModule)
 -- Get by name
 local filter = registries.filters.get_by_name("my_filter")
 
--- Get by key (used by infer system for action resolution)
+-- Get by key (the infer system uses this to find actions)
 local action = registries.actions.get_by_key("d")  -- returns delete_jump
 ```
 

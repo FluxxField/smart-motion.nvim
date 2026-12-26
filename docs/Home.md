@@ -4,13 +4,13 @@
 
 ![dw labels every word, and the label of a word deletes it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-word.svg)
 
-You always know where you want to go, because you are looking at it. Vim makes you turn that into a count, a search or a row of `w`s. SmartMotion puts a label on every place a key can take you, so you only read the label and press it.
+You always know where you want to go, because you are looking at it. In Vim, you then have to count lines, search, or press `w` until you are there. SmartMotion puts a label on every place a key can take you. You read the label, press it, and you are there.
 
 - **The keys are Vim's.** `w`, `j`, `f`, `dw`, `ci(`, `cs(`. There is no extra jump key to learn.
-- **Operators come for free.** Turn on `w` and turn on `d`, and `dw` has labels. So does every other pair of the two.
-- **Every motion is made of parts.** Change one part, or put your own motion together in a few lines.
+- **Every operator works with every motion.** Turn on `w` and `d`, and `dw` shows labels too. You do not have to set up each combination.
+- **Every motion is made of small parts.** You can swap a part, or build your own motion in a few lines.
 
-New here? [Quick Start](Quick-Start.md) gets you going, and [Why SmartMotion?](Why-SmartMotion.md) helps you decide if it is for you.
+New here? Start with the [Quick Start](Quick-Start.md), and [Why SmartMotion?](Why-SmartMotion.md) helps you decide if it is for you.
 
 ---
 
@@ -18,7 +18,7 @@ New here? [Quick Start](Quick-Start.md) gets you going, and [Why SmartMotion?](W
 
 ### Search
 
-`s`, and type what you see. `S` forgives gaps, so `fn` finds `function`. `/` gets labels too.
+Press `s` and type what you see. `S` is a fuzzy search, so `fn` finds `function`. Vim's own `/` shows labels too.
 
 ![Labels while you type a search](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/search.svg)
 
@@ -30,25 +30,25 @@ Searches, functions, diagnostics, git changes, the quickfix list and marks have 
 
 ### Brackets, Quotes and Tags
 
-`ds`, `cs`, `ys`, and text objects like `di(` and `ca"`, for every pair on the screen and not only the one you are in.
+`ds`, `cs`, `ys`, and text objects like `di(` and `ca"` work on every pair on the screen, not only on the one your cursor is in.
 
 ![cs( labels every pair of parentheses](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/change-pair.svg)
 
 ### Functions, Classes and Arguments
 
-`daf`, `cif`, `yac`, `daa`, and `saa` to swap two arguments.
+`daf` deletes a function, `cif` changes the inside of one, `yac` yanks a class, `daa` deletes an argument, and `saa` swaps two arguments.
 
 ![saa swaps two arguments](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/swap-arguments.svg)
 
 ### Several at Once
 
-After you pick one, `*` picks more, and `+`, `v` and `;` make it bigger.
+After you pick a target, press `*` to pick more of them, or `+`, `v` or `;` to make it bigger.
 
 ![Quotes around three words with one command](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/several-words.svg)
 
 ### Without Learning It All First
 
-Stop halfway, and SmartMotion shows which keys can come next. `g/` searches every key it has.
+Stop halfway through a key combo, and SmartMotion shows which keys can come next. Press `g/` to search all of its keys.
 
 ![di shows the text objects](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/next-keys.svg)
 
@@ -56,11 +56,11 @@ Stop halfway, and SmartMotion shows which keys can come next. `g/` searches ever
 
 ## How It Works
 
-Every key is a list of small parts. This is `dw` and a label, one part at a time:
+Every key is a list of small parts. This is what each part does when you press `dw` and a label:
 
 ![dw, one part at a time](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/parts.svg)
 
-Change one part and you have another motion. This is `w`, but in both directions:
+Change one part, and you get a different motion. This one is like `w`, but it looks in both directions:
 
 ```lua
 require("smart-motion").motions.register("<leader>w", {

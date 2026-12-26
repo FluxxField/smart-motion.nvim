@@ -167,7 +167,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="26.0" y="233" fill="#e6edf3" font-weight="bold">s</text>
 <text x="35.6" y="233" fill="#e6edf3" font-weight="bold">w</text>
 <text x="45.2" y="233" fill="#ff2fd0" font-weight="bold">i</text>
-<text class="say" x="74.8" y="233" fill="#e6edf3">Labels in every window you can see.</text>
+<text class="say" x="74.8" y="233" fill="#e6edf3">The matches in every window get labels.</text>
 </g>
 <g class="frame" style="animation-name:show5;animation-delay:6.6s">
 <rect x="18.0" y="18" width="76.8" height="22" fill="#30363d"/>
@@ -226,6 +226,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="35.6" y="233" fill="#e6edf3" font-weight="bold">w</text>
 <text x="45.2" y="233" fill="#e6edf3" font-weight="bold">i</text>
 <text x="54.8" y="233" fill="#ff2fd0" font-weight="bold">k</text>
-<text class="say" x="84.4" y="233" fill="#e6edf3">Pick one there, and you are there.</text>
+<text class="say" x="84.4" y="233" fill="#e6edf3">Press a label, and the cursor jumps to that window.</text>
 </g>
 </svg>

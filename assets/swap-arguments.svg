@@ -27,7 +27,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="200.4" y="56.1" textLength="9.6" fill="#ff7b72">+</text>
 <text x="219.6" y="56.1" textLength="9.6" fill="#79c0ff">2</text>
 <text x="229.2" y="56.1" textLength="9.6" fill="#e6edf3">)</text>
-<text class="say" x="18.0" y="123" fill="#e6edf3">first and last are the wrong way around.</text>
+<text class="say" x="18.0" y="123" fill="#e6edf3">You want to swap the arguments first and last.</text>
 </g>
 <g class="frame" style="animation-name:show2;animation-delay:2.6s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -105,7 +105,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="35.6" y="123" fill="#e6edf3" font-weight="bold">a</text>
 <text x="45.2" y="123" fill="#e6edf3" font-weight="bold">a</text>
 <text x="54.8" y="123" fill="#ff2fd0" font-weight="bold">f</text>
-<text class="say" x="84.4" y="123" fill="#e6edf3">Pick one...</text>
+<text class="say" x="84.4" y="123" fill="#e6edf3">Pick the first argument.</text>
 </g>
 <g class="frame" style="animation-name:show6;animation-delay:9.2s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -128,6 +128,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="45.2" y="123" fill="#e6edf3" font-weight="bold">a</text>
 <text x="54.8" y="123" fill="#e6edf3" font-weight="bold">f</text>
 <text x="64.4" y="123" fill="#ff2fd0" font-weight="bold">f</text>
-<text class="say" x="94.0" y="123" fill="#e6edf3">...and the other. They swap places.</text>
+<text class="say" x="94.0" y="123" fill="#e6edf3">Pick the second one, and they swap places.</text>
 </g>
 </svg>

@@ -12,7 +12,7 @@ SmartMotion has a built-in logging system:
 vim.g.smartmotion_debug = true
 ```
 
-Off by default. Errors and warnings are always shown; this adds the debug messages. Set it before `setup()` to see the messages from startup too.
+Debug logging is off by default. SmartMotion always shows errors and warnings, and this setting adds the debug messages. Set it before `setup()` to see the messages from startup too.
 
 View logs in `:messages`.
 
@@ -47,7 +47,7 @@ Key fields to check:
 - `motion_state.jump_targets`: All collected targets
 - `motion_state.selected_jump_target`: User's selection
 - `motion_state.search_text`: Current search input
-- `motion_state.multi_window`: Multi-window enabled?
+- `motion_state.multi_window`: Whether multi-window is on
 
 ---
 
@@ -63,7 +63,7 @@ Key fields to check:
 
 2. Are targets being collected?
    ```lua
-   -- Register this, then set `action = "print_target"` on your motion for a moment
+   -- Register this, then set `action = "print_target"` on your motion temporarily
    require("smart-motion").actions.register("print_target", {
      run = function(ctx, cfg, motion_state)
        print("Targets:", #motion_state.jump_targets)
@@ -99,13 +99,13 @@ Key fields to check:
 ### Wrong Targets Collected
 
 **Check:**
-1. Collector correct?
+1. Is the collector correct?
    - `"lines"` for text, `"treesitter"` for syntax
 
-2. Extractor correct?
+2. Is the extractor correct?
    - `"words"` vs `"lines"` vs `"live_search"`
 
-3. Filter correct?
+3. Is the filter correct?
    - `"filter_words_after_cursor"` vs `"filter_visible"`
 
 ### Multi-Window Not Working
@@ -144,9 +144,9 @@ Key fields to check:
    :InspectTree
    ```
 
-4. Cross-language compatibility?
+4. Do the node types match your language?
    - Different languages use different node type names
-   - Check treesitter playground for your language
+   - Run `:InspectTree` to see the node types of your file
 
 ---
 
@@ -157,7 +157,7 @@ Key fields to check:
 Replace components one at a time to isolate the issue:
 
 ```lua
--- Test with simplest config
+-- Test with the simplest config
 {
   collector = "lines",
   extractor = "words",
@@ -169,7 +169,7 @@ Replace components one at a time to isolate the issue:
 
 ### 2. Print the Targets
 
-An action is a registered name, so register one that prints and use it in your motion:
+A motion refers to its action by a registered name. Register an action that prints, and use it in your motion:
 
 ```lua
 require("smart-motion").actions.register("print_target", {
@@ -186,7 +186,7 @@ action = "print_target"
 
 ### 3. Check Context
 
-The same way, print `ctx`:
+You can print `ctx` the same way:
 
 ```lua
 run = function(ctx, cfg, motion_state)

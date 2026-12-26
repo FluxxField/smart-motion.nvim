@@ -33,7 +33,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="37.2" y="100.1" textLength="48.0" fill="#79c0ff">print</text>
 <text x="85.2" y="100.1" textLength="67.2" fill="#e6edf3">(color)</text>
 <text x="18.0" y="122.1" textLength="28.8" fill="#ff7b72">end</text>
-<text class="say" x="18.0" y="189" fill="#e6edf3">Put quotes around three words, with one command.</text>
+<text class="say" x="18.0" y="189" fill="#e6edf3">You want to put quotes around three words, with one command.</text>
 </g>
 <g class="frame" style="animation-name:show2;animation-delay:2.6s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -162,7 +162,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="45.2" y="189" fill="#e6edf3" font-weight="bold">i</text>
 <text x="54.8" y="189" fill="#e6edf3" font-weight="bold">w</text>
 <text x="64.4" y="189" fill="#ff2fd0" font-weight="bold">u</text>
-<text class="say" x="94.0" y="189" fill="#e6edf3">Pick one.</text>
+<text class="say" x="94.0" y="189" fill="#e6edf3">Press a label to pick the first word.</text>
 </g>
 <g class="frame" style="animation-name:show7;animation-delay:9.9s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -204,7 +204,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="54.8" y="189" fill="#e6edf3" font-weight="bold">w</text>
 <text x="64.4" y="189" fill="#e6edf3" font-weight="bold">u</text>
 <text x="74.0" y="189" fill="#ff2fd0" font-weight="bold">*</text>
-<text class="say" x="103.6" y="189" fill="#e6edf3">* to pick more. The labels are back.</text>
+<text class="say" x="103.6" y="189" fill="#e6edf3">lets you pick more words. The labels come back.</text>
 </g>
 <g class="frame" style="animation-name:show8;animation-delay:12.5s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -248,7 +248,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="64.4" y="189" fill="#e6edf3" font-weight="bold">u</text>
 <text x="74.0" y="189" fill="#e6edf3" font-weight="bold">*</text>
 <text x="83.6" y="189" fill="#ff2fd0" font-weight="bold">h</text>
-<text class="say" x="113.2" y="189" fill="#e6edf3">Another one...</text>
+<text class="say" x="113.2" y="189" fill="#e6edf3">Pick the second word.</text>
 </g>
 <g class="frame" style="animation-name:show9;animation-delay:15.1s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -294,7 +294,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="74.0" y="189" fill="#e6edf3" font-weight="bold">*</text>
 <text x="83.6" y="189" fill="#e6edf3" font-weight="bold">h</text>
 <text x="93.2" y="189" fill="#ff2fd0" font-weight="bold">y</text>
-<text class="say" x="122.8" y="189" fill="#e6edf3">...and all three are picked.</text>
+<text class="say" x="122.8" y="189" fill="#e6edf3">Pick the third word.</text>
 </g>
 <g class="frame" style="animation-name:show10;animation-delay:17.7s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -359,6 +359,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="93.2" y="189" fill="#e6edf3" font-weight="bold">y</text>
 <text x="102.8" y="189" fill="#e6edf3" font-weight="bold">⏎</text>
 <text x="112.4" y="189" fill="#ff2fd0" font-weight="bold">"</text>
-<text class="say" x="142.0" y="189" fill="#e6edf3">Enter, and " goes around each of them.</text>
+<text class="say" x="142.0" y="189" fill="#e6edf3">Press Enter and ", and each word gets its own quotes.</text>
 </g>
 </svg>

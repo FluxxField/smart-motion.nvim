@@ -163,7 +163,7 @@ function M._execute_action(action_mode, entry)
 
 	local range = require("smart-motion.core.history").locate(bufnr, entry)
 	if not range then
-		vim.notify("SmartMotion: this text is not there any more", vim.log.levels.WARN)
+		vim.notify("SmartMotion: this text no longer exists", vim.log.levels.WARN)
 		return
 	end
 

@@ -94,7 +94,7 @@ local function run_action(ctx, cfg, motion_state, key)
 		motion_state.resolved_action_name = name
 		require("smart-motion.core.multi_action").run(ctx, cfg, motion_state, actions.get_by_name(name))
 	else
-		vim.notify("SmartMotion: several pieces take d, c, y or S", vim.log.levels.WARN)
+		vim.notify("SmartMotion: with several selections you can only press d, c, y or S", vim.log.levels.WARN)
 	end
 end
 

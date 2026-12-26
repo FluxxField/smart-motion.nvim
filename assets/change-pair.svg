@@ -48,7 +48,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="152.4" y="166.1" textLength="48.0" fill="#d2a8ff">floor</text>
 <text x="200.4" y="166.1" textLength="48.0" fill="#e6edf3">(sum)</text>
 <text x="18.0" y="188.1" textLength="28.8" fill="#ff7b72">end</text>
-<text class="say" x="18.0" y="255" fill="#e6edf3">Change the ( ) around 1 + tax, from the top of the file.</text>
+<text class="say" x="18.0" y="255" fill="#e6edf3">You want to change the ( ) around 1 + tax to [ ].</text>
 </g>
 <g class="frame" style="animation-name:show2;animation-delay:2.6s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -193,7 +193,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="35.6" y="255" fill="#e6edf3" font-weight="bold">s</text>
 <text x="45.2" y="255" fill="#e6edf3" font-weight="bold">(</text>
 <text x="54.8" y="255" fill="#ff2fd0" font-weight="bold">k</text>
-<text class="say" x="84.4" y="255" fill="#e6edf3">Its label. The pair is picked, now the new one.</text>
+<text class="say" x="84.4" y="255" fill="#e6edf3">Press its label to pick that pair.</text>
 </g>
 <g class="frame" style="animation-name:show6;animation-delay:9.2s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -237,6 +237,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="45.2" y="255" fill="#e6edf3" font-weight="bold">(</text>
 <text x="54.8" y="255" fill="#e6edf3" font-weight="bold">k</text>
 <text x="64.4" y="255" fill="#ff2fd0" font-weight="bold">]</text>
-<text class="say" x="94.0" y="255" fill="#e6edf3">And it is changed.</text>
+<text class="say" x="94.0" y="255" fill="#e6edf3">Press ], and the pair is changed.</text>
 </g>
 </svg>
