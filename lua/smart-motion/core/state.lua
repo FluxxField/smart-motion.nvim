@@ -56,6 +56,7 @@ local INPUT_FIELDS = {
 	is_searching_mode = true,
 	is_repeating = true,
 	surround_pair = true,
+	typed_name = true,
 }
 
 local RESULT_FIELDS = {
@@ -195,12 +196,14 @@ function M.count_labels(target_count, total_keys)
 		return target_count, 0, 0
 	end
 
-	local needed = target_count - total_keys
-	local sacrificed = math.ceil(math.sqrt(needed))
-	local doubles = needed + sacrificed
-	sacrificed = math.max(sacrificed, math.ceil(math.sqrt(doubles)))
+	-- A key that starts a two-key label is no label itself, and is followed by one of the keys that do the same
+	local sacrificed = 0
+	while sacrificed < total_keys and total_keys - sacrificed + sacrificed ^ 2 < target_count do
+		sacrificed = sacrificed + 1
+	end
 
-	return total_keys - sacrificed, doubles, sacrificed
+	local singles = total_keys - sacrificed
+	return singles, target_count - singles, sacrificed
 end
 
 ---@param motion_state SmartMotionMotionState
@@ -212,12 +215,13 @@ function M.set_label_counts(motion_state, total_keys)
 	motion_state.sacrificed_keys_count = sacrificed
 end
 
---- Counts the targets that were found, and the labels they need.
+--- Counts the targets that were found, and the labels they need. Labels of an earlier search are gone.
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param motion_state SmartMotionMotionState
 function M.finalize_motion_state(ctx, cfg, motion_state)
 	motion_state.jump_target_count = #motion_state.jump_targets
+	motion_state.assigned_hint_labels = {}
 	M.set_label_counts(motion_state, motion_state.total_keys)
 end
 

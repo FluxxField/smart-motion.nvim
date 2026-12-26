@@ -1,4 +1,5 @@
 --- Handles virtual text and hint highlighting.
+local config = require("smart-motion.config")
 local consts = require("smart-motion.consts")
 local log = require("smart-motion.core.log")
 
@@ -8,7 +9,7 @@ local M = {}
 
 --- Clears all SmartMotion highlights in all affected buffers.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.clear(ctx, cfg, motion_state)
 	if motion_state.affected_buffers and next(motion_state.affected_buffers) then
@@ -26,11 +27,10 @@ end
 
 --- Applies a single-character hint label at a given position.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@param target Target
+---@param target SmartMotionTarget
 ---@param label string
----@param options HintOptions
 function M.apply_single_hint_label(ctx, cfg, motion_state, target, label)
 	local row = target.start_pos.row
 	local col = target.start_pos.col
@@ -85,25 +85,24 @@ function M.apply_single_hint_label(ctx, cfg, motion_state, target, label)
 	})
 end
 
---- @class HintOptions
+--- @class SmartMotionHintOptions
 --- @field dim_first_char? boolean
 --- @field dim_second_char? boolean
 
 --- Applies a double-character hint label at a given position.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@param target Target
+---@param target SmartMotionTarget
 ---@param label string
----@param options HintOptions
+---@param options? SmartMotionHintOptions
 function M.apply_double_hint_label(ctx, cfg, motion_state, target, label, options)
 	options = options or {}
 
 	local row = target.start_pos.row
 	local col = target.start_pos.col
 
-	local first_char = label:sub(1, 1)
-	local second_char = label:sub(2, 2)
+	local first_char, second_char = unpack(config.split_chars(label))
 	local prefix = ""
 	local virt_text = {}
 
@@ -164,11 +163,11 @@ end
 
 --- Draws the labels that are assigned already.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.draw_labels(ctx, cfg, motion_state)
 	for label, entry in pairs(motion_state.assigned_hint_labels) do
-		if entry.target and #label == 1 then
+		if entry.target and #config.split_chars(label) == 1 then
 			M.apply_single_hint_label(ctx, cfg, motion_state, entry.target, label)
 		elseif entry.target then
 			M.apply_double_hint_label(ctx, cfg, motion_state, entry.target, label)
@@ -178,7 +177,7 @@ end
 
 --- Dims the background for the entire buffer.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.dim_background(ctx, cfg, motion_state)
 	if not cfg.dim_background or motion_state.dim_background == false then
@@ -198,10 +197,11 @@ function M.dim_background(ctx, cfg, motion_state)
 	for bufnr, _ in pairs(buffers_to_dim) do
 		if vim.api.nvim_buf_is_valid(bufnr) then
 			motion_state.affected_buffers[bufnr] = true
-			local total_lines = vim.api.nvim_buf_line_count(bufnr)
-			for line = 0, total_lines - 1 do
-				vim.api.nvim_buf_add_highlight(bufnr, consts.ns_id, cfg.highlight.dim or "SmartMotionDim", line, 0, -1)
-			end
+			vim.api.nvim_buf_set_extmark(bufnr, consts.ns_id, 0, 0, {
+				end_row = vim.api.nvim_buf_line_count(bufnr),
+				hl_group = cfg.highlight.dim or "SmartMotionDim",
+				strict = false,
+			})
 		end
 	end
 
@@ -210,7 +210,7 @@ end
 
 --- Filters double-character hints to only show those matching the active prefix.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param active_prefix string
 function M.filter_double_hints(ctx, cfg, motion_state, active_prefix)
@@ -220,7 +220,8 @@ function M.filter_double_hints(ctx, cfg, motion_state, active_prefix)
 	M.dim_background(ctx, cfg, motion_state)
 
 	for label, entry in pairs(motion_state.assigned_hint_labels) do
-		if #label == 2 and label:sub(1, 1) == active_prefix then
+		local chars = config.split_chars(label)
+		if #chars == 2 and chars[1] == active_prefix then
 			local target = entry.target
 			if not target then
 				log.error("filter_double_hints: Missing target for label " .. label)

@@ -1,6 +1,6 @@
 local EXIT_TYPE = require("smart-motion.consts").EXIT_TYPE
 
----@type SmartMotionFilterModuleEntry
+---@class SmartMotion.filters.FirstTarget: SmartMotionStepModule
 local M = {}
 
 function M.run(ctx, cfg, motion_state, target)

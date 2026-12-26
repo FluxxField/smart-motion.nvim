@@ -26,6 +26,8 @@ SmartMotion's goal is different: take the best ideas from all of them, unify the
 
 ### 1. Zero-Config Composability
 
+![dw labels every word, and the label of a word deletes it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-word.svg)
+
 This is SmartMotion's core insight. Operators and motions are separate concerns that compose automatically via the inference system.
 
 Enable `words` and `delete` as presets. Now `dw`, `db`, `de`, `dge` all work, no mappings defined. Enable `yank` too. Now `yw`, `yb`, `ye`, `yge` also work. Enable `search`, and now `ds`, `dS`, `df`, `dt` all work too. Every motion preset **multiplies** with every operator preset.
@@ -63,13 +65,19 @@ Select a target, then press any motion key within 300ms for instant movement, no
 
 This solves a real problem: other motion plugins force a choice between precision (labels) and speed (native feel). You can't have both. SmartMotion gives you both: labels when you need to aim, instant movement when you're flowing through code.
 
-The 300ms window resets on every motion, so you can chain indefinitely. And you can chain *different* motions: word jump into line jump and back, all without seeing hints. Searches still ask for their text and show labels.
+The 300ms window resets on every motion, so you can chain indefinitely. And you can chain *different* motions: word jump into line jump and back, all without seeing hints. Searches still ask for their text and show labels, and so does every operator: what you delete is always something you picked.
+
+![After a label, w and j just move](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/flow.svg)
 
 We don't know of another motion plugin that does this.
 
 ### 3. Pipeline-Based Text Objects
 
-`af`, `if`, `ac`, `ic`, `aa`, `ia` are real text objects in operator-pending and visual mode, and `fn` works after an operator. They work with *any* vim operator, not just `d`/`y`/`c`, but `gq`, `=`, `>`, `gU`, `!`, `zf`, anything:
+`af`, `if`, `ac`, `ic`, `aa`, `ia` are real text objects in operator-pending and visual mode, and `fn` works after an operator.
+
+![daf labels every function](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-function.svg)
+
+They work with *any* vim operator, not just `d`/`y`/`c`, but `gq`, `=`, `>`, `gU`, `!`, `zf`, anything:
 
 ```
 daf   → delete around function
@@ -116,21 +124,7 @@ Other motion plugins don't touch this space at all. SmartMotion lets you replace
 
 Every built-in motion uses the same public API you do. The pipeline is open:
 
-```
-Collector (where to look)
-    ↓
-Extractor (what to find)
-    ↓
-Modifier (enrich with metadata)
-    ↓
-Filter (narrow down)
-    ↓
-Visualizer (show to user)
-    ↓
-Selection (user picks)
-    ↓
-Action (do something)
-```
+![dw, one part at a time](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/parts.svg)
 
 Each stage is a swappable module with a global registry. Register custom collectors, extractors, filters, actions. Build motions that don't exist yet:
 
@@ -342,7 +336,7 @@ mini.ai (around/inside text objects)
 nvim-surround (ds/cs/ys + tags/functions/quotes)
 ```
 
-One plugin, one config, and everything composes with everything else. Your pin system knows about your motion history. Your text objects work with flow state. Your surround operations compose with your motions and textobjects. Your operators compose with motions you haven't even thought of yet.
+One plugin, one config, and everything composes with everything else. Your pin system knows about your motion history. Your surround operations compose with your motions and textobjects. Your operators compose with motions you haven't even thought of yet.
 
 This isn't about replacing good plugins for the sake of it. It's about the compound benefits you get when these features share an architecture. A motion recorded in history carries its full context: you can replay it, pin it, or act on it remotely. A text object uses the same labeling system as your search motions. An operator infers its pipeline from any composable motion, including ones you build yourself.
 

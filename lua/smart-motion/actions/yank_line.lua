@@ -1,21 +1,15 @@
----@type SmartMotionActionModuleEntry
+local utils = require("smart-motion.actions.utils")
+
+---@class SmartMotion.actions.YankLine: SmartMotionActionModuleEntry
 local M = {}
 
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
-	local target = motion_state.selected_jump_target
-	local bufnr = target.bufnr
-	local row = target.end_pos.row
-
 	vim.cmd("normal! yy")
 
-	vim.highlight.on_yank({
-		higroup = "IncSearch",
-		timeout = 150,
-		on_visual = false,
-	})
+	utils.flash_yank(vim.api.nvim_get_current_buf(), true)
 end
 
 return M

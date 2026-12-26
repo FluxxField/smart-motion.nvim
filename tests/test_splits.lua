@@ -80,4 +80,10 @@ T["in the same file, d still goes from the cursor through the match"] = function
 	expect.equality(result.here, { "a ", "a four" })
 end
 
+T["one label for a match shown in two windows"] = function()
+	-- The first two labels are f and d. With one match there is no d.
+	expect.equality(press("dsthree<CR>dx", { there = false }).here, { "a ne", "a two", "a three", "a four" }) -- x at the cursor
+	expect.equality(press("sthree<CR>d", { there = false }).cursor, { 1, 2 })
+end
+
 return T

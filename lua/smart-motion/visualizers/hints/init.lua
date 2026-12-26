@@ -1,18 +1,20 @@
 --- Module for hint generation and assignment.
+local config = require("smart-motion.config")
 local expansion = require("smart-motion.core.expansion")
 local highlight = require("smart-motion.core.highlight")
 local label_conflict = require("smart-motion.core.label_conflict")
 local log = require("smart-motion.core.log")
 local state = require("smart-motion.core.state")
+local target_utils = require("smart-motion.core.targets")
 
----@type SmartMotionVisualizerModuleEntry
+---@class SmartMotion.visualizers.Hints: SmartMotionVisualizerModuleEntry
 local M = {}
 
 --- Generates hint labels based on motion state.
 -- Uses single-character labels first, and double-character labels if needed.
 -- If there are more targets than labels, uses all available labels (graceful fallback).
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@return string[] Final ordered list of hint labels.
 function M.generate_hint_labels(ctx, cfg, motion_state)
@@ -66,7 +68,7 @@ end
 
 --- Generates, assigns and applies labels in a single pass.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local targets = motion_state.jump_targets or {}
@@ -98,10 +100,7 @@ function M.run(ctx, cfg, motion_state)
 	exclude_label_keys = exclude_label_keys .. expansion.reserved_keys(cfg, motion_state)
 	local effective_cfg = cfg
 	if motion_state.label_keys then
-		local custom_keys = {}
-		for char in motion_state.label_keys:gmatch(".") do
-			table.insert(custom_keys, char)
-		end
+		local custom_keys = vim.list.unique(config.split_chars(motion_state.label_keys))
 		if #custom_keys > 0 then
 			effective_cfg = vim.tbl_extend("force", {}, cfg)
 			effective_cfg.keys = custom_keys
@@ -110,11 +109,11 @@ function M.run(ctx, cfg, motion_state)
 	end
 	if exclude_label_keys ~= "" then
 		local exclude_set = {}
-		for char in exclude_label_keys:gmatch(".") do
-			exclude_set[char:lower()] = true
+		for _, char in ipairs(config.split_chars(exclude_label_keys)) do
+			exclude_set[vim.fn.tolower(char)] = true
 		end
 		local filtered_keys = vim.tbl_filter(function(key)
-			return not exclude_set[key:lower()]
+			return not exclude_set[vim.fn.tolower(key)]
 		end, effective_cfg.keys)
 		if #filtered_keys < #effective_cfg.keys then
 			if effective_cfg == cfg then
@@ -125,8 +124,9 @@ function M.run(ctx, cfg, motion_state)
 		end
 	end
 
-	-- Filter out conflicting labels when in search mode
-	if motion_state.is_searching_mode and motion_state.search_text and #motion_state.search_text > 0 then
+	-- No labels that can be the next character of the search. After the search too, or the labels would change
+	-- while the user reads them.
+	if motion_state.search_text and #motion_state.search_text > 0 then
 		local filtered_keys = label_conflict.filter_conflicting_labels(effective_cfg.keys, targets, ctx.bufnr)
 		if #filtered_keys < #effective_cfg.keys then
 			if effective_cfg == cfg then
@@ -139,10 +139,11 @@ function M.run(ctx, cfg, motion_state)
 
 	-- Exclude the motion key from labels when quick action is available
 	-- This reserves the motion key for "repeat key = act on cursor target" (e.g., dww)
-	if motion_state.allow_quick_action and motion_state.motion_key and #motion_state.motion_key == 1 then
-		local motion_key_lower = motion_state.motion_key:lower()
+	if target_utils.has_quick_action(motion_state) and motion_state.motion_key then
+		-- A motion key of several characters matches no label
+		local motion_key_lower = vim.fn.tolower(motion_state.motion_key)
 		local filtered_keys = vim.tbl_filter(function(key)
-			return key:lower() ~= motion_key_lower
+			return vim.fn.tolower(key) ~= motion_key_lower
 		end, effective_cfg.keys)
 		if #filtered_keys < #effective_cfg.keys then
 			if effective_cfg == cfg then
@@ -169,13 +170,14 @@ function M.run(ctx, cfg, motion_state)
 			break
 		end
 
-		if #label == 1 then
+		local chars = config.split_chars(label)
+		if #chars == 1 then
 			highlight.apply_single_hint_label(ctx, cfg, motion_state, target, label)
 			motion_state.assigned_hint_labels[label] = { target = target, is_single_prefix = true }
-		elseif #label == 2 then
+		elseif #chars == 2 then
 			highlight.apply_double_hint_label(ctx, cfg, motion_state, target, label)
 			motion_state.assigned_hint_labels[label] = { target = target }
-			motion_state.assigned_hint_labels[label:sub(1, 1)] = { is_double_prefix = true }
+			motion_state.assigned_hint_labels[chars[1]] = { is_double_prefix = true }
 		else
 			log.error("Unexpected hint length for label: '" .. label .. "'")
 		end

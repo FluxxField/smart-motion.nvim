@@ -15,7 +15,8 @@ function M.run()
 	pending = nil
 
 	if found then
-		require("smart-motion.core.engine").run_textobject(found.textobject, found.textobject_key)
+		local count = vim.v.count > 0 and vim.v.count or nil
+		require("smart-motion.core.engine").run_textobject(found.textobject, found.textobject_key, count)
 	end
 end
 

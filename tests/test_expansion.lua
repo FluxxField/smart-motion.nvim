@@ -326,6 +326,32 @@ T["several pieces"]["can be picked without keys to grow"] = function()
 	}, nil, { expansion_keys = false })
 end
 
+T["several pieces"]["keep a label that can be read"] = function()
+	-- one=jj two=jk three=kj
+	local result = helpers.press("ysiw*jkkj<Esc>", {
+		lines = { "one two three" },
+		cursor = { 1, 0 },
+		config = { keys = "jk", presets = { words = true, surround = true } },
+		before = [[
+			vim.o.termguicolors = true
+			local input = require("smart-motion.core.input")
+			local read = input.read
+			input.read = function()
+				vim.cmd.redraw()
+				local seen = ""
+				for _, col in ipairs({ 4, 5, 8, 9 }) do
+					local cell = vim.api.nvim__inspect_cell(1, 0, col)
+					local is_hidden = cell[2].foreground and cell[2].foreground == cell[2].background
+					seen = seen .. (is_hidden and "?" or cell[1])
+				end
+				vim.fn.setreg('"', seen)
+				return read()
+			end
+		]],
+	})
+	MiniTest.expect.equality(result.register, "jkkj")
+end
+
 T["gs"] = MiniTest.new_set()
 
 T["gs"]["selects from one word to another"] = function()

@@ -77,4 +77,56 @@ T["setup"]["uses background highlights when configured"] = function()
 	expect.equality(hl.bold, true)
 end
 
+-- =============================================================================
+-- Color tables from the config
+-- =============================================================================
+
+T["color table"] = MiniTest.new_set()
+
+local RED = { highlight = { hint = { fg = "#FF0000" }, two_char_hint = { fg = "#00FF00" }, dim = { fg = "#0000FF" } } }
+
+local function fg(group)
+	return vim.api.nvim_get_hl(0, { name = group }).fg
+end
+
+T["color table"]["becomes a group that the config names"] = function()
+	helpers.setup_plugin(RED)
+	local highlight = require("smart-motion.config").validated.highlight
+
+	expect.equality(
+		{ highlight.hint, highlight.two_char_hint, highlight.dim },
+		{ "SmartMotionHint", "SmartMotionTwoCharHint", "SmartMotionDim" }
+	)
+	expect.equality({ fg(highlight.hint), fg(highlight.two_char_hint), fg(highlight.dim) }, { 0xFF0000, 0x00FF00, 0x0000FF })
+end
+
+T["color table"]["survives a colorscheme change"] = function()
+	helpers.setup_plugin(RED)
+
+	vim.cmd.colorscheme("default")
+
+	expect.equality(fg("SmartMotionHint"), 0xFF0000)
+end
+
+T["color table"]["is replaced by a second setup"] = function()
+	helpers.setup_plugin(RED)
+
+	helpers.setup_plugin({ highlight = { hint = { fg = "#123456" } } })
+	expect.equality(fg("SmartMotionHint"), 0x123456)
+
+	vim.cmd.colorscheme("default")
+	expect.equality(fg("SmartMotionHint"), 0x123456)
+end
+
+T["color table"]["does not stop a motion"] = function()
+	local result = helpers.type({ "w", "f" }, {
+		lines = { "one two three" },
+		cursor = { 1, 0 },
+		config = vim.tbl_extend("force", { presets = { words = true }, dim_background = true }, RED),
+	})
+
+	expect.equality(result.errmsg, "")
+	expect.equality(result.cursor, { 1, 4 })
+end
+
 return T

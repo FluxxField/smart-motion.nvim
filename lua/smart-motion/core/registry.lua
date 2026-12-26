@@ -2,7 +2,7 @@ local log = require("smart-motion.core.log")
 local utils = require("smart-motion.utils")
 
 ---@param module_type? string
----@return SmartMotionRegistryRegistry
+---@return any A registry, see types.lua for the class of each
 return function(module_type)
 	local registry = {
 		by_key = {},

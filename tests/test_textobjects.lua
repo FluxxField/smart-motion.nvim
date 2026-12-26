@@ -487,4 +487,65 @@ T["module_loader"]["surround_add action is registered"] = function()
 	expect.equality(type(surround_add.run), "function")
 end
 
+-- =============================================================================
+-- A textobject of the user brings its own i and a keymaps
+-- =============================================================================
+
+T["own textobject"] = MiniTest.new_set()
+
+local OWN = [[
+	require("smart-motion").textobjects.register("Z", {
+		collector = "lines",
+		extractor = "words",
+		visualizer = "hint_start",
+	})
+]]
+
+local function with_delete_only(keys)
+	return helpers.press(keys, {
+		lines = { "one two three" },
+		cursor = { 1, 0 },
+		config = { presets = { delete = true } },
+		before = OWN,
+	})
+end
+
+T["own textobject"]["works in visual mode"] = function()
+	expect.equality(with_delete_only("vaZfd").lines, { " two three" })
+end
+
+T["own textobject"]["works after an operator of Vim"] = function()
+	expect.equality(with_delete_only("gUaZf").lines, { "ONE two three" })
+end
+
+local function is_mapped(key, mode)
+	return vim.fn.maparg(key, mode, false, true).callback ~= nil
+end
+
+local function unmap_i_and_a()
+	for _, key in ipairs({ "i", "a" }) do
+		pcall(vim.keymap.del, { "x", "o" }, key)
+	end
+end
+
+T["own textobject"]["can be registered before setup"] = function()
+	helpers.cleanup()
+	unmap_i_and_a()
+
+	assert(loadstring(OWN))()
+	helpers.setup_plugin({ presets = { delete = true } })
+
+	expect.equality({ is_mapped("a", "o"), is_mapped("i", "x") }, { true, true })
+	expect.equality(require("smart-motion.motions").has_textobject("Z"), true)
+end
+
+T["own textobject"]["without one there are no i and a keymaps"] = function()
+	helpers.cleanup()
+	unmap_i_and_a()
+
+	helpers.setup_plugin({ presets = { delete = true, treesitter = false } })
+
+	expect.equality({ is_mapped("a", "o"), is_mapped("i", "x") }, { false, false })
+end
+
 return T

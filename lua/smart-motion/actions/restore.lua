@@ -1,12 +1,11 @@
----@type SmartMotionActionModuleEntry
-local M = {}
+---@class SmartMotion.actions.Restore: SmartMotionActionModuleEntry
+local M = { restores_cursor = true }
 
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
-	vim.api.nvim_set_current_win(ctx.winid)
-	vim.api.nvim_win_set_cursor(ctx.winid, { ctx.cursor_line + 1, ctx.cursor_col })
+	require("smart-motion.actions.utils").restore_cursor(ctx)
 end
 
 return M

@@ -6,9 +6,7 @@ function M.run()
 	if not cfg then
 		return
 	end
-	if vim.fn.mode():match("[vV\22]") then
-		vim.cmd("normal! \27")
-	end
+	require("smart-motion.utils.visual").leave()
 
 	local visual_select = require("smart-motion.actions.visual_select")
 	local ctx = require("smart-motion.core.context").get()

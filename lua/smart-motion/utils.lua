@@ -37,7 +37,7 @@ function M.close_floating_windows()
 end
 
 --- Prepares the motion by gathering context, config, and initializing state.
----@return SmartMotionContext?, SmartMotionConfig?, SmartMotionMotionState?
+---@return SmartMotionContext?, SmartMotionValidConfig?, SmartMotionMotionState?
 function M.prepare_motion()
 	local ctx = context.get()
 	local cfg = config.validated
@@ -59,7 +59,7 @@ end
 
 --- Resets the motion by clearing highlights, closing floating windows, and clearing dynamic state.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.reset_motion(ctx, cfg, motion_state)
 	-- Only add to history if we have a selected target
@@ -84,8 +84,8 @@ function M.reset_motion(ctx, cfg, motion_state)
 	end
 
 	-- Save char state for ;/, repeat if this was an f/F/t/T motion
-	local trigger_key = motion_state.motion and motion_state.motion.trigger_key
-	if trigger_key and vim.tbl_contains({ "f", "F", "t", "T" }, trigger_key) then
+	-- Also after an operator, where the motion key is not the key of the motion that runs
+	if vim.list_contains({ "f", "F", "t", "T" }, motion_state.motion_key) then
 		local search_text = motion_state.search_text
 		if search_text and search_text ~= "" then
 			local char_state = require("smart-motion.search.char_state")
@@ -100,7 +100,7 @@ function M.reset_motion(ctx, cfg, motion_state)
 	M.close_floating_windows()
 
 	-- Reset dynamic parts of the motion state.
-	motion_state = state.reset(motion_state)
+	state.reset(motion_state)
 end
 
 --- Checks if a string is non-empty and non-whitespace.
@@ -124,7 +124,7 @@ function M.module_wrapper(run_fn, opts)
 			end
 
 			while true do
-				local data = exit.protect(coroutine.resume(input_gen, ctx, cfg, motion_state))
+				local data, input_step = exit.protect(coroutine.resume(input_gen, ctx, cfg, motion_state))
 
 				if data == nil then
 					break
@@ -143,7 +143,7 @@ function M.module_wrapper(run_fn, opts)
 						coroutine.yield(yielded_target)
 					end
 				elseif type(result) == "table" then
-					coroutine.yield(result, next_step)
+					coroutine.yield(result, next_step or input_step)
 				end
 			end
 		end)

@@ -7,6 +7,7 @@ local input = require("smart-motion.core.input")
 local key_help = require("smart-motion.core.key_help")
 local matches = require("smart-motion.utils.matches")
 local state = require("smart-motion.core.state")
+local visual = require("smart-motion.utils.visual")
 
 -- What the keys of visual mode do to several pieces
 local ACTIONS = {
@@ -71,14 +72,10 @@ function M._collect_word_targets(ctx)
 end
 
 --- Select a piece in visual mode, and go on with the key that ended the growing.
----@param target Target
+---@param target SmartMotionTarget
 ---@param key string
 local function select_in_visual_mode(target, key)
-	-- An empty line has no character to end on
-	local last = { row = target.end_pos.row, col = math.max(target.end_pos.col - 1, 0) }
-	vim.api.nvim_win_set_cursor(0, { target.start_pos.row + 1, target.start_pos.col })
-	vim.cmd("normal! v")
-	vim.api.nvim_win_set_cursor(0, { last.row + 1, last.col })
+	visual.select(target.start_pos, target.end_pos)
 
 	if key ~= input.ENTER then
 		input.put_back(key, { remap = true })
@@ -87,7 +84,7 @@ end
 
 --- Run the action of an operator key on several pieces. Vim can only select one.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param key string
 local function run_action(ctx, cfg, motion_state, key)
@@ -103,11 +100,11 @@ end
 
 --- Let the user grow what is selected, and then do something with it.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState With a selected target
----@param opts? { stretching?: boolean }
+---@param opts? SmartMotionGrowOpts
 function M.grow(ctx, cfg, motion_state, opts)
-	local key = input.ENTER
+	local key = input.ENTER ---@type string
 	if not motion_state.selected_jump_targets then
 		key = expansion.run(ctx, cfg, motion_state, opts) or key
 	end

@@ -1,4 +1,4 @@
----@type SmartMotionFilterModuleEntry
+---@class SmartMotion.filters.Default: SmartMotionStepModule
 local M = {}
 
 function M.run(ctx, cfg, motion_state, target)

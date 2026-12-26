@@ -7,6 +7,7 @@ local M = {}
 
 ---@class SmartMotionKeyListItem: SmartMotionKeyHelpItem
 ---@field where string When the key works
+---@field first_key? string The first of a series, like the g1 of g1 ... g9
 ---@field run? string What to type to use it right away
 
 local MODES = {
@@ -110,9 +111,7 @@ local function all()
 		end
 	end
 
-	if vim.iter(vim.api.nvim_get_keymap("x")):any(function(map)
-		return map.lhs == "i" and map.desc == "Smart-motion inside text object"
-	end) then
+	if vim.fn.maparg("i", "x", false, true).desc == "Smart-motion inside text object" then
 		local where = "after an operator or v"
 		vim.list_extend(items, textobjects("inside", "i", "inside", where, "v"))
 		vim.list_extend(items, textobjects("around", "a", "around", where, "v"))

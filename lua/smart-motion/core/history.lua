@@ -18,6 +18,9 @@ local M = {
 	entries = {},
 	pins = {},
 	global_pins = {}, -- Cross-project pins keyed by letter A-Z
+	-- Pins as this session last read or wrote them, which tells what it changed itself
+	_synced_pins = {},
+	_synced_global_pins = {},
 	max_size = HISTORY_MAX_SIZE,
 	max_pins = consts.PINS_MAX_SIZE,
 }
@@ -32,7 +35,185 @@ function M._entry_key(entry)
 	return fp .. ":" .. row .. ":" .. col
 end
 
+-- These are named by a message or by their whole line, not by the text they cover
+local NAMED_TARGETS = { diagnostic = true, quickfix = true, mark = true, git_hunk = true }
+-- A word or a pin does not move into the middle of another word
+local WORD_TARGETS = { words = true, pin = true, global_pin = true }
+
+--- Notes the lines of a target whose text does not say what it covers.
+---@param entry table
+local function remember_covered(entry)
+	local target, motion = entry.target, entry.motion
+	-- An operator other than yank has changed them by now
+	local changed = motion and motion.infer and motion.trigger_key ~= "y"
+	if changed or not (target and NAMED_TARGETS[target.type] and target.start_pos) then
+		return
+	end
+
+	local bufnr = target.metadata and target.metadata.bufnr
+	if bufnr and vim.api.nvim_buf_is_valid(bufnr) then
+		local last = (target.end_pos or target.start_pos).row
+		local lines = vim.api.nvim_buf_get_lines(bufnr, target.start_pos.row, last + 1, false)
+		target.covered = #lines > 0 and lines or nil
+	end
+end
+
+--- Whether the lines from `row` (1-based) are exactly `block`.
+local function is_block(lines, row, block)
+	return vim.deep_equal(vim.list_slice(lines, row, row + #block - 1), block)
+end
+
+--- Byte columns of line `row` where the text starts that is split into `parts`, one per line.
+---@return integer[]
+local function columns_of(lines, row, parts)
+	local line, first, columns = lines[row], parts[1], {}
+
+	if #parts == 1 then
+		local from = line:find(first, 1, true)
+		while from do
+			table.insert(columns, from - 1)
+			from = line:find(first, from + 1, true)
+		end
+		return columns
+	end
+
+	local col = #line - #first
+	local last = lines[row + #parts - 1]
+	if
+		col >= 0
+		and line:sub(col + 1) == first
+		and is_block(lines, row + 1, vim.list_slice(parts, 2, #parts - 1))
+		and last
+		and vim.startswith(last, parts[#parts])
+	then
+		columns = { col }
+	end
+	return columns
+end
+
+--- Whether the character next to a text goes on with the same word.
+local function is_glued(outside, edge)
+	local class = vim.fn.charclass(edge)
+	return outside ~= "" and class ~= 0 and vim.fn.charclass(outside) == class
+end
+
+local function is_whole_word(line, col, text)
+	return not is_glued(vim.fn.matchstr(line:sub(1, col), ".$"), text)
+		and not is_glued(line:sub(col + #text + 1), vim.fn.matchstr(text, ".$"))
+end
+
+--- The column closest to `col`. A text that covers `col` counts as there.
+---@return integer?
+local function closest_column(columns, col, length)
+	local closest, closest_distance
+	for _, from in ipairs(columns) do
+		local distance = from <= col and col < from + length and 0 or math.abs(from - col)
+		if not closest or distance < closest_distance then
+			closest, closest_distance = from, distance
+		end
+	end
+	return closest
+end
+
+--- Looks at `row`, then at the rows below and above it, further and further away.
+---@param count integer Number of rows
+---@param row integer 1-based
+---@param matches fun(row: integer): boolean
+---@return integer?
+local function nearest_row(count, row, matches)
+	row = math.max(1, math.min(row, count))
+	for offset = 0, count - 1 do
+		if row + offset <= count and matches(row + offset) then
+			return row + offset
+		end
+		if offset > 0 and row - offset >= 1 and matches(row - offset) then
+			return row - offset
+		end
+	end
+end
+
+--- A 0-based position that is inside its line
+local function position(lines, row, col)
+	return { row = row, col = math.max(0, math.min(col, #(lines[row + 1] or ""))) }
+end
+
+--- Finds where the text of an entry is now, as the buffer may have changed since it was recorded.
+---@param bufnr integer
+---@param entry table
+---@param lines? string[] All lines of the buffer, when the caller has them
+---@return { start_pos: SmartMotionPosition, end_pos: SmartMotionPosition }? range
+function M.locate(bufnr, entry, lines)
+	local target = entry.target
+	local start, stop = target.start_pos, target.end_pos or target.start_pos
+	local text = target.text or ""
+	lines = lines or vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+
+	local block = target.covered
+	if not block and target.type == "lines" then
+		block = vim.split(text, "\n", { plain = true })
+	end
+
+	if block then
+		local row = nearest_row(#lines, start.row + 1, function(row)
+			return is_block(lines, row, block)
+		end)
+		if row then
+			return {
+				start_pos = position(lines, row - 1, start.col),
+				end_pos = position(lines, row - 1 + stop.row - start.row, stop.col),
+			}
+		end
+		return nil
+	end
+
+	if NAMED_TARGETS[target.type] then
+		return nil
+	end
+
+	if text == "" then
+		if start.row < #lines then
+			return { start_pos = position(lines, start.row, start.col), end_pos = position(lines, start.row, start.col) }
+		end
+		return nil
+	end
+
+	local parts = vim.split(text, "\n", { plain = true })
+	local whole = WORD_TARGETS[target.type] and #parts == 1
+	-- A pin is recorded at the cursor, which can be anywhere in its word
+	local is_pin = target.type == "pin" or target.type == "global_pin"
+	local row, col = start.row + 1, nil
+
+	-- Where it was recorded, it counts even as a part of a longer word
+	if not is_pin and lines[row] and vim.tbl_contains(columns_of(lines, row, parts), start.col) then
+		col = start.col
+	else
+		row = nearest_row(#lines, row, function(candidate)
+			local columns = columns_of(lines, candidate, parts)
+			if whole then
+				columns = vim.tbl_filter(function(from)
+					return is_whole_word(lines[candidate], from, text)
+				end, columns)
+			end
+			col = closest_column(columns, start.col, #parts[1])
+			return col ~= nil
+		end)
+	end
+
+	if not row then
+		return nil
+	end
+
+	local end_col = #parts == 1 and col + #text or #parts[#parts]
+	return {
+		start_pos = { row = row - 1, col = col },
+		end_pos = { row = row + #parts - 2, col = end_col },
+	}
+end
+
 function M.add(entry)
+	entry.project = M._current_root()
+	remember_covered(entry)
+
 	-- Store filepath so we can reopen closed buffers later
 	if entry.target and entry.target.metadata and entry.target.metadata.bufnr then
 		local ok, name = pcall(vim.api.nvim_buf_get_name, entry.target.metadata.bufnr)
@@ -47,7 +228,7 @@ function M.add(entry)
 	if trigger_key and #M.entries > 0 then
 		local last_entry = M.entries[1]
 		local last_trigger_key = last_entry.motion and last_entry.motion.trigger_key
-		if last_trigger_key == trigger_key then
+		if last_trigger_key == trigger_key and last_entry.project == entry.project then
 			-- Same motion key as previous — replace it
 			-- Carry forward visit_count from the entry we're replacing
 			entry.visit_count = (last_entry.visit_count or 1)
@@ -120,6 +301,7 @@ function M.toggle_pin()
 	-- Build a pin entry
 	local pin_entry = {
 		filepath = filepath,
+		project = M._current_root(),
 		target = {
 			text = cword,
 			type = "pin",
@@ -278,6 +460,7 @@ function M.set_pin_at(n)
 
 	local pin_entry = {
 		filepath = filepath,
+		project = M._current_root(),
 		target = {
 			text = cword,
 			type = "pin",
@@ -490,15 +673,23 @@ function M.jump_to_global_pin(letter)
 	end
 end
 
---- Saves global pins to disk.
+--- Saves global pins to disk. Other sessions share the file, so only the letters that this one
+--- set or removed are changed in it.
 function M._save_global_pins()
 	local filepath = M._get_global_pins_filepath()
 	local dir = vim.fn.stdpath("data") .. "/smart-motion"
 
 	vim.fn.mkdir(dir, "p")
 
+	local pins = M._read_global_pins() or vim.tbl_extend("force", {}, M.global_pins)
+	for letter in pairs(vim.tbl_extend("keep", M.global_pins, M._synced_global_pins)) do
+		if M.global_pins[letter] ~= M._synced_global_pins[letter] then
+			pins[letter] = M.global_pins[letter]
+		end
+	end
+
 	local serialized = {}
-	for letter, pin in pairs(M.global_pins) do
+	for letter, pin in pairs(pins) do
 		serialized[letter] = M._serialize_pin(pin)
 	end
 
@@ -522,18 +713,21 @@ function M._save_global_pins()
 		f:close()
 	end)
 
-	if not write_ok then
+	if write_ok then
+		M._synced_global_pins = vim.tbl_extend("force", {}, M.global_pins)
+	else
 		log.warn("Failed to save global pins: " .. tostring(err))
 	end
 end
 
---- Loads global pins from disk.
-function M._load_global_pins()
+--- Reads the global pins that are on disk.
+---@return table<string, table>? pins By letter, nil when there is no file that can be read
+function M._read_global_pins()
 	local filepath = M._get_global_pins_filepath()
 
 	local f = io.open(filepath, "r")
 	if not f then
-		return -- No file yet
+		return nil -- No file yet
 	end
 
 	local ok, content = pcall(function()
@@ -546,33 +740,41 @@ function M._load_global_pins()
 		pcall(function()
 			f:close()
 		end)
-		return
+		return nil
 	end
 
 	local decode_ok, data = pcall(vim.fn.json_decode, content)
 	if not decode_ok or type(data) ~= "table" then
 		log.warn("Corrupt global pins file, starting fresh")
-		return
+		return nil
 	end
 
 	if data.version ~= 1 then
 		log.warn("Global pins version mismatch, starting fresh")
-		return
+		return nil
 	end
 
 	if type(data.pins) ~= "table" then
-		return
+		return nil
 	end
 
+	local pins = {}
 	for letter, raw in pairs(data.pins) do
 		if is_valid_global_pin_letter(letter) then
-			local pin = M._deserialize_entry(raw)
-			if pin then
-				-- Stale check: skip if file doesn't exist
-				if pin.filepath and pin.filepath ~= "" and vim.fn.filereadable(pin.filepath) == 1 then
-					M.global_pins[letter] = pin
-				end
-			end
+			pins[letter] = M._deserialize_entry(raw)
+		end
+	end
+
+	return pins
+end
+
+--- Loads global pins from disk.
+function M._load_global_pins()
+	for letter, pin in pairs(M._read_global_pins() or {}) do
+		-- Stale check: skip if file doesn't exist
+		if pin.filepath and pin.filepath ~= "" and vim.fn.filereadable(pin.filepath) == 1 then
+			M.global_pins[letter] = pin
+			M._synced_global_pins[letter] = pin
 		end
 	end
 end
@@ -587,16 +789,27 @@ function M._get_project_root()
 	return vim.fn.getcwd()
 end
 
+local roots = {} -- By working folder, as finding the project runs git
+
+--- The project that what is done now belongs to.
+---@return string
+function M._current_root()
+	local cwd = vim.fn.getcwd()
+	roots[cwd] = roots[cwd] or M._get_project_root()
+	return roots[cwd]
+end
+
 --- Gets the directory for storing history files.
 ---@return string
 function M._get_history_dir()
 	return vim.fn.stdpath("data") .. "/smart-motion/history"
 end
 
---- Gets the filepath for the current project's history file.
+--- Gets the filepath for a project's history file.
+---@param root? string The current project by default
 ---@return string
-function M._get_history_filepath()
-	local root = M._get_project_root()
+function M._get_history_filepath(root)
+	root = root or M._get_project_root()
 	local hash = vim.fn.sha256(root)
 	return M._get_history_dir() .. "/" .. hash .. ".json"
 end
@@ -617,6 +830,7 @@ function M._serialize_entry(entry)
 				metadata = {
 					filetype = target.metadata and target.metadata.filetype or nil,
 				},
+				covered = target.covered,
 			},
 			filepath = entry.filepath,
 			visit_count = entry.visit_count or 1,
@@ -644,6 +858,7 @@ function M._deserialize_entry(data)
 				metadata = {
 					filetype = data.target and data.target.metadata and data.target.metadata.filetype or nil,
 				},
+				covered = data.target and data.target.covered or nil,
 			},
 			filepath = data.filepath,
 			visit_count = data.visit_count or 1,
@@ -683,15 +898,66 @@ function M._serialize_pin(pin)
 	return nil
 end
 
+--- The pins to write for a project. Its file is shared with other sessions, so only what this
+--- one set or removed is changed. The order is this session's as soon as it changed a pin.
+---@param pins table[] This session's
+---@param synced table[] This session's, as last read or written
+---@param on_disk table[]
+---@return table[]
+local function merge_pins(pins, synced, on_disk)
+	local changed = #pins ~= #synced
+	for i, pin in ipairs(pins) do
+		changed = changed or pin ~= synced[i]
+	end
+	if not changed then
+		return on_disk
+	end
+
+	local disk_by_key, seen, merged = {}, {}, {}
+	for _, pin in ipairs(on_disk) do
+		disk_by_key[M._entry_key(pin)] = pin
+	end
+	for _, pin in ipairs(synced) do
+		seen[M._entry_key(pin)] = true
+	end
+
+	for _, pin in ipairs(pins) do
+		local key = M._entry_key(pin)
+		seen[key] = true
+		-- One that this session did not touch is as the file has it, or gone
+		if vim.tbl_contains(synced, pin) then
+			pin = disk_by_key[key]
+		end
+		if pin then
+			table.insert(merged, pin)
+		end
+	end
+
+	for _, pin in ipairs(on_disk) do
+		if not seen[M._entry_key(pin)] then
+			table.insert(merged, pin)
+		end
+	end
+
+	return merged
+end
+
 --- Merges in-memory entries with existing disk entries for concurrent session support.
 --- Returns { entries = ..., pins = ... }
+---@param filepath? string The current project's file by default
+---@param entries? table[] All of this session's by default
+---@param pins? table[] All of this session's by default
+---@param synced? table[] All of this session's by default
 ---@return table
-function M._merge_with_disk()
-	local filepath = M._get_history_filepath()
+function M._merge_with_disk(filepath, entries, pins, synced)
+	filepath = filepath or M._get_history_filepath()
+	entries = entries or M.entries
+	pins = pins or M.pins
+	synced = synced or M._synced_pins
 
 	local f = io.open(filepath, "r")
 	if not f then
-		return { entries = M.entries, pins = M.pins }
+		return { entries = entries, pins = pins }
 	end
 
 	local read_ok, content = pcall(function()
@@ -702,24 +968,24 @@ function M._merge_with_disk()
 
 	if not read_ok or not content or content == "" then
 		pcall(function() f:close() end)
-		return { entries = M.entries, pins = M.pins }
+		return { entries = entries, pins = pins }
 	end
 
 	local decode_ok, data = pcall(vim.fn.json_decode, content)
 	if not decode_ok or type(data) ~= "table" then
-		return { entries = M.entries, pins = M.pins }
+		return { entries = entries, pins = pins }
 	end
 
 	-- Accept version 1 or 2
 	if data.version ~= 1 and data.version ~= 2 then
-		return { entries = M.entries, pins = M.pins }
+		return { entries = entries, pins = pins }
 	end
 
 	-- Merge entries
 	local seen = {}
 	local merged = {}
 
-	for _, entry in ipairs(M.entries) do
+	for _, entry in ipairs(entries) do
 		local key = M._entry_key(entry)
 		if not seen[key] then
 			seen[key] = true
@@ -763,30 +1029,16 @@ function M._merge_with_disk()
 	end
 
 	-- Merge pins
-	local pin_seen = {}
-	local merged_pins = {}
-
-	-- In-memory pins take priority
-	for _, pin in ipairs(M.pins) do
-		local key = M._entry_key(pin)
-		if not pin_seen[key] then
-			pin_seen[key] = true
-			table.insert(merged_pins, pin)
-		end
-	end
-
-	-- Append disk-only pins
+	local merged_pins = pins
 	if data.version == 2 and type(data.pins) == "table" then
+		local on_disk = {}
 		for _, raw in ipairs(data.pins) do
 			local pin = M._deserialize_entry(raw)
 			if pin then
-				local key = M._entry_key(pin)
-				if not pin_seen[key] then
-					pin_seen[key] = true
-					table.insert(merged_pins, pin)
-				end
+				table.insert(on_disk, pin)
 			end
 		end
+		merged_pins = merge_pins(pins, synced, on_disk)
 	end
 
 	-- Trim pins to max
@@ -797,17 +1049,22 @@ function M._merge_with_disk()
 	return { entries = merged, pins = merged_pins }
 end
 
---- Saves all history entries to disk as JSON.
+--- Saves one project's history file.
 --- Merges with existing disk entries to preserve other sessions' history.
-function M._save()
-	local filepath = M._get_history_filepath()
+---@param root string
+---@param entries table[]
+---@param pins table[]
+---@param synced table[]
+---@return boolean saved
+local function save_project(root, entries, pins, synced)
+	local filepath = M._get_history_filepath(root)
 	local dir = M._get_history_dir()
 
 	-- Ensure directory exists
 	vim.fn.mkdir(dir, "p")
 
 	-- Merge with disk for concurrent session support
-	local merged = M._merge_with_disk()
+	local merged = M._merge_with_disk(filepath, entries, pins, synced)
 
 	local serialized_entries = {}
 	for _, entry in ipairs(merged.entries) do
@@ -827,7 +1084,7 @@ function M._save()
 
 	local data = {
 		version = HISTORY_VERSION,
-		project_root = M._get_project_root(),
+		project_root = root,
 		entries = serialized_entries,
 		pins = serialized_pins,
 	}
@@ -835,7 +1092,7 @@ function M._save()
 	local ok, json = pcall(vim.fn.json_encode, data)
 	if not ok then
 		log.warn("Failed to encode history: " .. tostring(json))
-		return
+		return false
 	end
 
 	local write_ok, err = pcall(function()
@@ -850,11 +1107,38 @@ function M._save()
 	if not write_ok then
 		log.warn("Failed to save history: " .. tostring(err))
 	end
+	return write_ok
+end
+
+--- Saves all history entries to disk as JSON, each to the project it was loaded for or made in.
+function M._save()
+	local current = M._current_root()
+	local projects = {}
+	local function project(root)
+		projects[root] = projects[root] or { entries = {}, pins = {}, synced = {} }
+		return projects[root]
+	end
+	project(current)
+
+	-- A project whose pins were all removed is written too
+	for kind, items in pairs({ entries = M.entries, pins = M.pins, synced = M._synced_pins }) do
+		for _, item in ipairs(items) do
+			table.insert(project(item.project or current)[kind], item)
+		end
+	end
+
+	local synced = {}
+	for root, own in pairs(projects) do
+		local saved = save_project(root, own.entries, own.pins, own.synced)
+		vim.list_extend(synced, saved and own.pins or own.synced)
+	end
+	M._synced_pins = synced
 end
 
 --- Loads history entries from disk.
 function M._load()
-	local filepath = M._get_history_filepath()
+	local root = M._current_root()
+	local filepath = M._get_history_filepath(root)
 
 	local f = io.open(filepath, "r")
 	if not f then
@@ -906,6 +1190,7 @@ function M._load()
 				goto continue_entry
 			end
 
+			entry.project = root
 			table.insert(loaded, entry)
 		end
 		::continue_entry::
@@ -928,6 +1213,7 @@ function M._load()
 					goto continue_pin
 				end
 
+				pin.project = root
 				table.insert(loaded_pins, pin)
 			end
 			::continue_pin::
@@ -938,6 +1224,7 @@ function M._load()
 		end
 
 		M.pins = loaded_pins
+		M._synced_pins = vim.list_extend({}, loaded_pins)
 	end
 end
 
@@ -952,8 +1239,10 @@ function M._setup_autocmds()
 	})
 end
 
+local is_set_up = false
+
 --- Initialize history persistence: apply config, load from disk, set up autocmds.
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 function M.setup(cfg)
 	if cfg.history_max_size and type(cfg.history_max_size) == "number" then
 		M.max_size = cfg.history_max_size
@@ -962,6 +1251,12 @@ function M.setup(cfg)
 	if cfg.max_pins and type(cfg.max_pins) == "number" and cfg.max_pins >= 1 then
 		M.max_pins = cfg.max_pins
 	end
+
+	-- Loading replaces what is there, like what happened since an earlier setup
+	if is_set_up then
+		M._save()
+	end
+	is_set_up = true
 
 	M._load()
 	M._load_global_pins()

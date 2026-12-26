@@ -103,4 +103,47 @@ T["filter registry"]["all filters are registered"] = function()
 	end
 end
 
+T["label while typing"] = MiniTest.new_set()
+
+-- The wait for more text is long here, so a label only works when it does not need a pause
+local function search(keys, lines, labels)
+	local result = helpers.press(keys, {
+		lines = lines,
+		cursor = { 1, 0 },
+		config = { search_timeout_ms = 5000, keys = labels, presets = { search = true, delete = true } },
+	})
+	return { result.cursor, result.lines }
+end
+
+T["label while typing"]["is a label, not more text"] = function()
+	local lines = { "one here", "two there", "six hears" }
+	MiniTest.expect.equality(search("shej", lines), { { 2, 5 }, lines })
+	MiniTest.expect.equality(search("Shej", { "one here", "two there" })[1][1], 2)
+	-- d goes up to the end of the match, as with f
+	MiniTest.expect.equality(search("dshej", lines), { { 1, 0 }, { "re", "six hears" } })
+end
+
+T["label while typing"]["stays the same after the typing"] = function()
+	-- d is no label while it can be the next character of width, so the third match has k
+	local lines = { "a width", "b width", "c width" }
+	MiniTest.expect.equality(search("swik", lines), { { 3, 2 }, lines })
+	MiniTest.expect.equality(search("swi<CR>k", lines), { { 3, 2 }, lines })
+end
+
+T["label while typing"]["can have two characters"] = function()
+	local lines = { "one here", "two here", "six here" }
+	-- The labels are jj, jk and kj
+	MiniTest.expect.equality(search("sherejk", lines, "jk"), { { 2, 4 }, lines })
+end
+
+T["label while typing"]["is text when it continues a match"] = function()
+	local lines = { "a j b", "a jf c", "a jfk d" }
+	MiniTest.expect.equality(search("sjf<CR><CR>", lines), { { 2, 2 }, lines })
+end
+
+T["label while typing"]["is needed to stop on a key that matches nothing"] = function()
+	local lines = { "one here", "two here" }
+	MiniTest.expect.equality(search("shereq<BS>j", lines), { { 2, 4 }, lines })
+end
+
 return T

@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Tags: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Pattern-based scanner for HTML/XML tag pairs in visible lines.

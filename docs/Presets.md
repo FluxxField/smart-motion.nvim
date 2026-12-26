@@ -25,7 +25,7 @@ SmartMotion ships with **16 presets** containing **175+ keybindings**. Each pres
 | `quickfix` | `]q` `[q` `]l` `[l` | Quickfix/location list |
 | `marks` | `g'` `gm` | Mark navigation and setting |
 | `surround` | `i(`/`a(` `i{`/`a{` `i[`/`a[` `i<`/`a<` `i"`/`a"` `i'`/`a'` `` i` ``/`` a` `` `iq`/`aq` `it`/`at` `ds` `cs` `ys` `gza` `gzp` `S` | Pair text objects, tags, quotes, function calls, and surround operators |
-| `misc` | `g/` `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` | History, pins, global pins, and multi-cursor |
+| `misc` | `g/` `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` `gQ` `gT` | Key list, history, pins, multi-cursor, and lists |
 
 ---
 
@@ -44,6 +44,8 @@ Navigate by words with home-row hints.
 ```
 Press w → labels appear on all words ahead → press 'f' → cursor jumps to that word
 ```
+
+![w labels every word, and a label takes you there](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/jump-word.svg)
 
 **Works with operators:**
 ```
@@ -98,8 +100,8 @@ Powerful search with multiple modes.
 | `F` | n, o | Cursor line only | **2-char find** backward |
 | `t` | n, o | Cursor line only | **Till** character forward (cursor lands before match) |
 | `T` | n, o | Cursor line only | **Till** character backward (cursor lands after match) |
-| `;` | n, v | Yes | **Repeat** last f/F/t/T (same direction) |
-| `,` | n, v | Yes | **Repeat** last f/F/t/T (reversed direction) |
+| `;` | n, v, o | Yes | **Repeat** last f/F/t/T (same direction) |
+| `,` | n, v, o | Yes | **Repeat** last f/F/t/T (reversed direction) |
 | `gs` | n | Yes | **Visual select**: from one word to another, or several pieces |
 
 ### Live Search (`s`)
@@ -108,7 +110,9 @@ Powerful search with multiple modes.
 Press s → type "func" → labels appear on all "func" matches → press label → jump
 ```
 
-Labels update in real-time. Backspace works. Press ESC to cancel.
+Press a label as soon as you see it, you do not have to wait. A label is never a letter that could go on with your search, and it does not change when you stop typing. Backspace works. Press ESC to cancel.
+
+![Labels while you type a search](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/search.svg)
 
 ### Fuzzy Search (`S`)
 
@@ -162,13 +166,17 @@ Delete operations with visual feedback.
 
 ### Composable Delete (`d`)
 
+![dw labels every word, and the label of a word deletes it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-word.svg)
+
 ```
 Press d → press w → labels appear on words → select target → cursor jumps there, word deleted
 Press d → press ]] → labels appear on functions → select one → text from the cursor to it is deleted
-Press d → press s → live search → type text → labels appear → select → deleted (with `surround` on, ds deletes surrounding pairs instead)
+Press d → press s → live search → type text → labels appear → select → text from the cursor to the end of the match is deleted (with `surround` on, ds deletes surrounding pairs instead)
 ```
 
 Works with ANY composable SmartMotion motion (`w`, `b`, `e`, `j`, `k`, `s`, `S`, `f`, `F`, `t`, `T`). Unknown keys fall through to native vim (`d$`, `d0`, `dG` work as expected).
+
+Registers and counts work as in Vim: `"add`, `"_dww`, `d3w`, `2d2w`.
 
 ### Repeating with `.`
 
@@ -205,7 +213,7 @@ Like native `dt)`, but you pick which match, even if there is only one. This is 
 ### Remote Delete (`rdw`/`rdl`)
 
 ```
-Press rdw → labels appear on words → select one → that word is deleted, cursor stays put
+Press rdw → labels appear on words, before and after the cursor → select one → that word is deleted, cursor stays put
 Press rdl → labels appear on lines → select one → that line is deleted, cursor stays put
 ```
 
@@ -354,14 +362,21 @@ Works in operator-pending: >]] indents to labeled function
 | `fn` | o | **Function name**: select function name (works with operators: `dfn`, `cfn`, `yfn`) |
 | `saa` | n | **Swap arguments**: pick two, swap positions |
 
+A function or class without a body, like an empty Lua function, gets no label for `if` or `ic`. In C a class is a struct with a body, in Go a struct or interface type.
+
 ```
 In: calculate(first, second, third)
 Press daa → labels appear on arguments → select "second" → becomes: calculate(first, third)
 Press vaf → labels appear on functions → select one → entire function visually selected
 Press daf → labels appear on functions → select one → entire function deleted
+Press saa → labels appear on arguments → pick two → they swap places
 Press cfn → labels appear on function names → select one → name deleted, insert mode
 Press gqaf → labels appear on functions → select one → function formatted
 ```
+
+![daf labels every function](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-function.svg)
+
+![saa swaps two arguments](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/swap-arguments.svg)
 
 Text objects compose with **any vim operator** automatically. No explicit mappings needed. `daf`, `yaf`, `cif`, `>af`, `=if`, `gqaf` all work out of the box.
 
@@ -418,7 +433,7 @@ Navigate git changed regions. Works best with [gitsigns.nvim](https://github.com
 Press ]g → labels appear on all changed regions → select one → jump there
 ```
 
-Without gitsigns, falls back to parsing `git diff` output directly.
+Without gitsigns, the buffer is compared with the staged version of the file (or with the last commit when those are the same), so lines that are not saved yet count too.
 
 ---
 
@@ -496,6 +511,8 @@ Press di( → labels appear on ALL () pairs → select one → content inside th
 Press va{ → labels appear on ALL {} pairs → select one → entire pair visually selected
 ```
 
+**A count** goes further out: `d2i(` takes the pair around the pair you are in, without labels. It works for tags, functions and classes too.
+
 **The pair around the cursor** has a label like the others, and two shortcuts: repeat the key (`di((`, `vi""`, `diqq`) or press Enter. If the cursor is not in a pair, you get the next one on screen, or else the one before.
 
 If a pair starts or ends outside the window but the cursor is in it, it counts too.
@@ -567,6 +584,8 @@ Press dsf → labels appear on ALL function calls → press label → unwrapped:
 `q` searches all three quote types simultaneously, so there is no need to remember which kind of quote you're targeting. `t` uses treesitter for HTML/JSX/TSX files with a pattern-based fallback for others. `f` targets function call expressions (name + parens), not function definitions.
 
 ### Change Surround (`cs`)
+
+![cs( labels every pair of parentheses](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/change-pair.svg)
 
 ```
 In: foo(bar, baz)
@@ -664,6 +683,8 @@ Re-wraps a target with the delimiter pair most recently removed by `ds`.
 
 After picking a target with `ys` or `gza`, you can still change what it covers before typing the delimiter:
 
+![A picked word grows to the syntax around it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/grow.svg)
+
 | Key | What it does |
 |-----|--------------|
 | `+` | Add the next target |
@@ -686,6 +707,8 @@ ysiw → pick "foo" → * → pick "qux" → Enter → )  → (foo) bar baz (qux
 ```
 
 For the target you are on, leave out the first label: `ysiw+)` wraps this word and the next.
+
+![Quotes around three words with one command](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/several-words.svg)
 
 After `*`, the same keys grow the piece you picked last, so every piece can have its own size. Press a label again to drop that piece. Pieces that touch become one. This part works for other motions too, such as `dw*`.
 
@@ -763,6 +786,19 @@ Enter    → uses the key: dsq starts, iq selects, d waits for what comes next
 The list is made from your keymaps and what is registered, so it has your own motions and text objects, and leaves out what you turned off or mapped to something else.
 
 It uses `vim.ui.select`. With a picker that takes that over (snacks, telescope-ui-select, fzf-lua, mini.pick), you can search by typing. Without one, `:SmartMotionKeys quote delete` shows only the lines with both words.
+
+### Lists (`gQ`, `gT`)
+
+Show targets in a list instead of with labels:
+
+| Quickfix | Picker | Lists |
+|----------|--------|-------|
+| `gQf` | `gTf` | Functions in the buffer |
+| `gQd` | `gTd` | Diagnostics |
+| `gQe` | `gTe` | Errors only |
+| `gQg` | `gTg` | Git changes |
+
+The picker is snacks, Telescope or fzf-lua, whichever you have, and `vim.ui.select` without one of them. Set [`picker`](Configuration.md#picker) to choose. Any motion of your own can use it, see [Show Targets in a Picker](Building-Custom-Motions.md#show-targets-in-a-picker).
 
 ### History Browser (`g.`)
 

@@ -7,11 +7,15 @@
 ---   insert mode (cw, ct)   the change, with M.select as the motion. `.` repeats both and the text typed.
 local log = require("smart-motion.core.log")
 local module_loader = require("smart-motion.utils.module_loader")
+local registers = require("smart-motion.utils.registers")
 local state = require("smart-motion.core.state")
 local targets = require("smart-motion.core.targets")
+local visual = require("smart-motion.utils.visual")
 
 local OPERATORFUNC = "v:lua.require'smart-motion.core.dot_repeat'.operatorfunc"
 local SELECT_KEYS = "<Cmd>lua require('smart-motion.core.dot_repeat').select()<CR>"
+
+local REGISTER_KEYS = "<Cmd>lua require('smart-motion.core.dot_repeat').register_now()<CR>"
 
 local M = {}
 
@@ -67,12 +71,15 @@ local function describe(ctx, motion_state)
 end
 
 --- Make SmartMotion's operatorfunc the last change Vim knows about.
-local function register()
+---@param typed_register? string
+local function register(typed_register)
 	local first, last, view = vim.fn.getpos("'["), vim.fn.getpos("']"), vim.fn.winsaveview()
 
 	vim.go.operatorfunc = OPERATORFUNC
 	registering = true
-	local ok, err = pcall(vim.cmd, "noautocmd normal! g@l")
+	local ok, err = pcall(function()
+		vim.cmd("noautocmd normal! " .. registers.prefix(typed_register) .. "g@l")
+	end)
 	registering = false
 	if not ok then
 		log.debug("Could not register the change for `.`: " .. tostring(err))
@@ -85,7 +92,7 @@ end
 
 --- Run an action, and if it changes text make `.` repeat it.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param action SmartMotionActionModuleEntry
 function M.run_action(ctx, cfg, motion_state, action)
@@ -99,16 +106,35 @@ function M.run_action(ctx, cfg, motion_state, action)
 		last_change = change
 	elseif vim.api.nvim_buf_get_changedtick(bufnr) ~= before then
 		last_change = change
-		register()
+		register(ctx.register)
 	end
+end
+
+---@type string?
+local register_to_use = nil
+
+--- Make a change that went on in insert mode the last one again. Vim repeats only the typing by itself.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+function M.register_after_insert(ctx, motion_state)
+	if last_change and last_change.input == motion_state.input then
+		register_to_use = ctx.register
+		-- Vim takes back what an autocommand does to `.`, so this has to be a key, ahead of the next ones
+		vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(REGISTER_KEYS, true, false, true), "in", false)
+	end
+end
+
+function M.register_now()
+	register(register_to_use)
 end
 
 --- Find what the last change applies to at the current cursor position.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@return Target?
-local function find_target(ctx, cfg, motion_state)
+---@param change SmartMotionLastChange
+---@return SmartMotionTarget?
+local function find_target(ctx, cfg, motion_state, change)
 	if motion_state.count_select then
 		require("smart-motion.core.engine.pipeline").run(ctx, cfg, motion_state)
 		require("smart-motion.core.selection").run(ctx, cfg, motion_state)
@@ -117,15 +143,15 @@ local function find_target(ctx, cfg, motion_state)
 
 	require("smart-motion.core.engine.pipeline").run(ctx, cfg, motion_state)
 
-	if last_change.nth then
-		return targets.on_side(ctx, motion_state, last_change.before_cursor)[last_change.nth]
+	if change.nth then
+		return targets.on_side(ctx, motion_state, change.before_cursor or false)[change.nth]
 	end
 
 	return targets.get_target_at_cursor(ctx, cfg, motion_state)
 end
 
 --- Set up the last change again for the current cursor position.
----@return SmartMotionContext?, SmartMotionConfig?, SmartMotionMotionState?
+---@return SmartMotionContext?, SmartMotionValidConfig?, SmartMotionMotionState?
 local function resolve_again()
 	if not last_change then
 		return
@@ -148,7 +174,7 @@ local function resolve_again()
 	-- `.` changes text at the cursor, also when the labels were in several windows
 	state.set_rules(motion_state, { multi_window = false })
 
-	motion_state.selected_jump_target = find_target(ctx, cfg, motion_state)
+	motion_state.selected_jump_target = find_target(ctx, cfg, motion_state, last_change) --[[@as SmartMotionTarget]]
 	if motion_state.selected_jump_target then
 		return ctx, cfg, motion_state
 	end
@@ -178,7 +204,8 @@ end
 ---@param motion_state SmartMotionMotionState
 function M.feed_change(ctx, motion_state)
 	fed_range = change_range(ctx, motion_state)
-	vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("c" .. SELECT_KEYS, true, false, true), "ni", false)
+	local keys = vim.api.nvim_replace_termcodes("c" .. SELECT_KEYS, true, false, true)
+	vim.api.nvim_feedkeys(registers.prefix(ctx.register) .. keys, "ni", false)
 end
 
 --- Put the registers back once `c` has deleted the space below, which is not text the user had.
@@ -203,7 +230,7 @@ function M.select()
 
 	if not range then
 		local ctx, _, motion_state = resolve_again()
-		range = motion_state and change_range(ctx, motion_state)
+		range = ctx and motion_state and change_range(ctx, motion_state)
 	end
 
 	if not range then
@@ -216,30 +243,21 @@ function M.select()
 	local start_pos, end_pos = range.start_pos, range.end_pos
 
 	if range.linewise then
-		vim.api.nvim_win_set_cursor(0, { start_pos.row + 1, 0 })
-		vim.cmd("normal! V")
-		vim.api.nvim_win_set_cursor(0, { end_pos.row + 1, 0 })
+		visual.select(start_pos, end_pos, { linewise = true })
 		return
 	end
 
 	-- `c` needs something to select, so give an empty range (ci( on "()") a space to replace
-	if vim.deep_equal(start_pos, end_pos) then
+	if vim.deep_equal(start_pos, end_pos) and vim.bo.modifiable then
 		keep_registers()
 		vim.api.nvim_buf_set_text(0, start_pos.row, start_pos.col, start_pos.row, start_pos.col, { " " })
 		end_pos = { row = start_pos.row, col = start_pos.col + 1 }
 	end
 
-	require("smart-motion.actions.textobject_select").run(
-		{ bufnr = vim.api.nvim_get_current_buf(), winid = 0 },
-		nil,
-		{ selected_jump_target = { start_pos = start_pos, end_pos = end_pos } }
-	)
+	visual.select(start_pos, end_pos, { inclusive = range.inclusive })
 
-	-- That takes column 0 as the end of the text on the line before. A count can also mean the empty
-	-- line itself, or everything before it with the line break.
-	if end_pos.col == 0 and range.inclusive then
-		vim.api.nvim_win_set_cursor(0, { end_pos.row + 1, 0 })
-	elseif end_pos.col == 0 and range.ends_on_line_before then
+	-- A count can also mean everything before an empty line, with the line break
+	if end_pos.col == 0 and range.ends_on_line_before then
 		vim.cmd("normal! $")
 	end
 end

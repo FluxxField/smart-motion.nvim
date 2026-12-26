@@ -52,26 +52,48 @@ M.defaults = {
 		["*"] = "multi_select",
 	},
 	surround_pad = "opening",
+	picker = "auto",
 	multi_select = {
 		enabled = false,
 		unlimited_on_zero = false,
 	},
 }
 
----@type SmartMotionConfig
+--- The settings of the last setup(). There are none before it.
+---@type SmartMotionValidConfig
 M.validated = nil
 
-local function split_string(str)
+--- The characters of a string, which can be more than one byte each.
+---@param str string
+---@return string[]
+function M.split_chars(str)
+	return vim.fn.split(str, "\\zs")
+end
+
+--- A key the way keytrans() writes it, which is what pressed keys are compared with.
+---@param key string
+---@return string
+local function normalize_key(key)
+	return vim.fn.keytrans(vim.api.nvim_replace_termcodes(key, true, true, true))
+end
+
+--- `selection_keys` or `expansion_keys` with normalized keys. Anything else is returned as it is.
+---@param map any
+---@return any
+local function normalize_keys(map)
+	if type(map) ~= "table" then
+		return map
+	end
 	local result = {}
-	for char in str:gmatch(".") do
-		table.insert(result, char)
+	for key, action in pairs(map) do
+		result[type(key) == "string" and normalize_key(key) or key] = action
 	end
 	return result
 end
 
 --- Validates user configuration and applies defaults where needed.
 ---@param user_config? SmartMotionConfig
----@return SmartMotionConfig
+---@return SmartMotionValidConfig
 function M.validate(user_config)
 	log.debug("Validating SmartMotion configuration")
 
@@ -80,7 +102,13 @@ function M.validate(user_config)
 		error("smart-motion: Invalid user config provided")
 	end
 
-	local config = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), user_config or {})
+	-- Normalized before the merge, so that a key of the user replaces the default written otherwise
+	local user = vim.tbl_extend("force", {}, user_config or {})
+	user.selection_keys = normalize_keys(user.selection_keys)
+	user.expansion_keys = normalize_keys(user.expansion_keys)
+
+	---@type table<string, any>
+	local config = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), user)
 
 	-- Validate & Convert keys to table of characters
 	if type(config.keys) ~= "string" or #config.keys == 0 then
@@ -88,7 +116,7 @@ function M.validate(user_config)
 		error("smart-motion: `keys` must be a non-empty string")
 	end
 
-	config.keys = split_string(config.keys)
+	config.keys = vim.list.unique(M.split_chars(config.keys))
 
 	-- Make highlight optional and defensive
 	config.highlight = config.highlight or {}
@@ -264,6 +292,13 @@ function M.validate(user_config)
 	end
 
 	--
+	-- Validate picker
+	--
+	if not vim.tbl_contains({ "auto", "snacks", "telescope", "fzf-lua", "select" }, config.picker) then
+		config.picker = "auto"
+	end
+
+	--
 	-- Validate multi_select
 	--
 	if config.multi_select == nil then
@@ -311,11 +346,8 @@ function M.validate(user_config)
 			local validated = {}
 			for key, action in pairs(config.selection_keys) do
 				if type(key) == "string" and type(action) == "string" then
-					-- Store keys as-is — they are already in notation form (e.g. "<M-d>").
-					-- Do NOT keytrans() them: keytrans escapes "<" to "<lt>", breaking
-					-- the lookup against keytrans(getcharstr()) which returns "<M-d>".
 					validated[key] = action
-				else
+				elseif action ~= false then
 					log.warn("selection_keys: skipping invalid entry (key=" .. tostring(key) .. ", action=" .. tostring(action) .. ")")
 				end
 			end
@@ -323,9 +355,9 @@ function M.validate(user_config)
 		end
 	end
 
-	M.validated = config
+	M.validated = config --[[@as SmartMotionValidConfig]]
 
-	return config
+	return M.validated
 end
 
 return M

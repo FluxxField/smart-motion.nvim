@@ -3,7 +3,7 @@ local merge = require("smart-motion.filters.utils").merge
 
 local first_target = require("smart-motion.filters.first_target")
 
----@type SmartMotionRegistry<SmartMotionFilterModuleEntry>
+---@type SmartMotionFilterRegistry
 local filters = require("smart-motion.core.registry")("filters")
 
 local DIRECTION = require("smart-motion.consts").DIRECTION
@@ -95,6 +95,19 @@ local filter_entries = {
 				scope = "visible",
 				direction = DIRECTION.BEFORE_CURSOR,
 			},
+		},
+	},
+	filter_words_in_direction = {
+		run = utils.module_wrapper(merge({
+			require("smart-motion.filters.filter_visible_lines").run,
+			require("smart-motion.filters.filter_words_in_direction").run,
+		})),
+		metadata = {
+			label = "Words In Direction",
+			description = "Visible words on the side of the cursor that the direction of the motion says.",
+			merged = true,
+			module_names = { "filter_visible", "filter_words_in_direction" },
+			motion_state = { scope = "visible" },
 		},
 	},
 	filter_words_around_cursor = {

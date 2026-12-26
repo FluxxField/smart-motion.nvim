@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Diagnostics: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Collects LSP diagnostics as targets.

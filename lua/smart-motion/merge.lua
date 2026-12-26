@@ -1,5 +1,4 @@
 local registries = require("smart-motion.core.registries")
-local filter_merger = require("smart-motion.filters.utils").merge
 local action_merger = require("smart-motion.actions.utils").merge
 
 --- Deep merges multiple tables (in order) into one.
@@ -54,7 +53,13 @@ local function merge_registry_modules(registry_type, module_names)
 	if registry_type == "filters" then
 		return {
 			metadata = merged_metadata,
-			run = filter_merger(modules),
+			-- Each filter gets what the one before it keeps
+			run = function(generator)
+				for _, mod in ipairs(modules) do
+					generator = mod.run(generator)
+				end
+				return generator
+			end,
 		}
 	elseif registry_type == "actions" then
 		return {

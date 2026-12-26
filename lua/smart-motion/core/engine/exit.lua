@@ -1,5 +1,6 @@
 local consts = require("smart-motion.consts")
 local selection = require("smart-motion.core.selection")
+local operator_pending = require("smart-motion.core.operator_pending")
 local module_loader = require("smart-motion.utils.module_loader")
 
 local EXIT_TYPE = consts.EXIT_TYPE
@@ -9,7 +10,7 @@ local M = {}
 --- Resolve the action name for multi_action dispatch.
 --- Checks the action registry to find the name matching the resolved action module.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param action_module table|nil
 ---@return string|nil
@@ -35,6 +36,19 @@ local function _resolve_action_name(ctx, cfg, motion_state, action_module)
 	end
 
 	return nil
+end
+
+--- Run the action of the motion on the selected target.
+---@param ctx SmartMotionContext
+---@param cfg SmartMotionValidConfig
+---@param motion_state SmartMotionMotionState
+function M.act(ctx, cfg, motion_state)
+	local action = module_loader.get_module(ctx, cfg, motion_state, "action")
+	if operator_pending.is_waiting(ctx) and not motion_state.is_textobject then
+		require("smart-motion.actions.jump").run(ctx, cfg, motion_state)
+	elseif action and action.run then
+		require("smart-motion.core.dot_repeat").run_action(ctx, cfg, motion_state, action)
+	end
 end
 
 function M.run(ctx, cfg, motion_state, exit_type)
@@ -100,11 +114,7 @@ function M.run(ctx, cfg, motion_state, exit_type)
 	end
 
 	if motion_state.selected_jump_target then
-		if ctx.mode and ctx.mode:find("o") and not motion_state.is_textobject then
-			require("smart-motion.actions.jump").run(ctx, cfg, motion_state)
-		elseif modules.action and modules.action.run then
-			require("smart-motion.core.dot_repeat").run_action(ctx, cfg, motion_state, modules.action)
-		end
+		M.act(ctx, cfg, motion_state)
 	end
 end
 

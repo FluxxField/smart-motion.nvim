@@ -11,7 +11,7 @@ local EXIT_TYPE = consts.EXIT_TYPE
 ---@field start_pos integer  -- column start (0-based)
 ---@field end_pos integer    -- column end (exclusive)
 
----@type SmartMotionExtractorModuleEntry
+---@class SmartMotion.extractors.Words: SmartMotionStepModule
 local M = {}
 
 --- Splits a match where Vim's `w` would stop inside it, such as between Japanese scripts.
@@ -35,6 +35,22 @@ local function split_by_class(text, start_col)
 		last_class = class
 	end
 
+	return words
+end
+
+--- The words of a line, split like the motion's targets are.
+---@param line string
+---@param pattern? string The motion's word_pattern
+---@return SmartMotionWordMatch[]
+function M.words_in(line, pattern)
+	local words = {}
+	for text, start_col, end_col in matches(line, pattern or WORD_PATTERN) do
+		if pattern or not text:find("[\128-\255]") then
+			table.insert(words, { text = text, start_pos = start_col, end_pos = end_col })
+		else
+			vim.list_extend(words, split_by_class(text, start_col))
+		end
+	end
 	return words
 end
 
@@ -69,15 +85,11 @@ function M.run(ctx, cfg, motion_state, data)
 			yield_word("", 0, 0)
 		end
 
-		for text, start_col, end_col in matches(line_text, motion_state.word_pattern or WORD_PATTERN) do
+		for _, word in ipairs(M.words_in(line_text, motion_state.word_pattern)) do
 			if separator then
-				yield_word(with_separator(text, start_col, end_col))
-			elseif motion_state.word_pattern or not text:find("[\128-\255]") then
-				yield_word(text, start_col, end_col)
+				yield_word(with_separator(word.text, word.start_pos, word.end_pos))
 			else
-				for _, word in ipairs(split_by_class(text, start_col)) do
-					yield_word(word.text, word.start_pos, word.end_pos)
-				end
+				yield_word(word.text, word.start_pos, word.end_pos)
 			end
 		end
 	end)

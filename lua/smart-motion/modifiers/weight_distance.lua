@@ -1,4 +1,4 @@
----@type SmartMotionModifierModuleEntry
+---@class SmartMotion.modifiers.WeightDistance: SmartMotionStepModule
 local M = {}
 
 function M.run(ctx, cfg, motion_state, target)

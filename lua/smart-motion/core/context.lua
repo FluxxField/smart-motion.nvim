@@ -1,7 +1,6 @@
 --- Module for gathering buffer, window, and cursor context.
 local log = require("smart-motion.core.log")
 
----@type SmartMotionContext
 local M = {}
 
 --- Validates the collected context (for internal debugging).
@@ -30,6 +29,7 @@ function M.get()
 		cursor_col = cursor[2],
 		last_line = vim.api.nvim_buf_line_count(bufnr),
 		mode = vim.fn.mode(true),
+		register = require("smart-motion.utils.registers").typed(),
 	}
 
 	-- Collect all visible non-floating windows in current tabpage
