@@ -124,7 +124,7 @@ T["label while typing"]["is a label, not more text"] = function()
 end
 
 T["label while typing"]["stays the same after the typing"] = function()
-	-- d is no label while it can be the next character of width, so the third match has k
+	-- d can't be a label while it could be the next character of width, so the third match gets k
 	local lines = { "a width", "b width", "c width" }
 	MiniTest.expect.equality(search("swik", lines), { { 3, 2 }, lines })
 	MiniTest.expect.equality(search("swi<CR>k", lines), { { 3, 2 }, lines })

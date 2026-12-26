@@ -61,19 +61,19 @@ Hop, leap and flash also work after an operator, but through their own keys: you
 
 ### 2. Flow State
 
-Labels or no labels is an old argument. Labels are the quickest way to a word across the screen, and they slow you down on the way to the next one. SmartMotion does not settle it with a setting or a second set of keys. What you press next settles it, every time:
+Labels are the quickest way to a word across the screen, but they slow you down when you only want the next one. SmartMotion gives you both, without a setting or a second set of keys. While the labels are showing, it depends on what you press next:
 
-- **A label** goes to its target.
-- **A motion key** walks on without labels.
-- **Any other key** that is not a label goes on from the first target, so `eaing` adds "ing" to a word and `wx` deletes a character, as in Vim.
+- **A label** takes you to its target.
+- **A motion key** moves on to the next target, without labels.
+- **A key that isn't a label** works as in Vim: `ea` adds to the end of the word, and `wx` deletes the first letter of the next one.
 
-Select a target, then press any motion key within 300ms for instant movement, no labels. Hold `w` and it flows word-by-word like native Vim. Chain different motions: `w` → `j` → `b` → `w`, all without hints.
+After that, press any motion key within 300ms, and you move at once, without labels. Hold `w`, and it moves word by word like native Vim. You can also mix motions, such as `w`, `j` and `b`.
 
 This solves a real problem: other motion plugins force a choice between precision (labels) and speed (native feel). You can't have both. SmartMotion gives you both: labels when you need to aim, instant movement when you're flowing through code.
 
 The idea is simple: while you keep moving, SmartMotion skips the labels and takes the next target. [How that works in detail](Advanced-Features.md#flow-state).
 
-The 300ms window resets on every motion, so you can chain indefinitely. And you can chain *different* motions: word jump into line jump and back, all without seeing hints. Searches still ask for their text and show labels, and so does every operator: what you delete is always something you picked.
+The 300ms window resets on every motion, so you can chain indefinitely. And you can chain *different* motions: word jump into line jump and back, all without seeing hints. Searches still need their text first, and operators like `dw` always show labels, so you never delete something you did not pick.
 
 ![After a label, w and j just move](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/flow.svg)
 
@@ -85,7 +85,7 @@ We don't know of another motion plugin that does this.
 
 ![daf labels every function](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-function.svg)
 
-They work with *any* vim operator, not just `d`/`y`/`c`, but `gq`, `=`, `>`, `gU`, `!`, `zf`, anything:
+They work with *any* Vim operator. That is not just `d`, `y` and `c`, but also `gq`, `=`, `>`, `gU`, `!` and `zf`:
 
 ```
 daf   → delete around function
@@ -284,7 +284,7 @@ Flash and leap can be extended too: you can give them your own targets and your 
 
 **Where SmartMotion wins**:
 
-- **Label-based target picking.** With nvim-surround, `ds(` deletes the nearest `()` pair to your cursor. With SmartMotion, `ds(` labels every `()` pair on screen and you pick which one, even if it's not the one surrounding your cursor. The same applies to `cs`. For the one you are in, `ds((` and `cs(]` skip the label.
+- **Label-based target picking.** With nvim-surround, `ds(` deletes the nearest `()` pair to your cursor. With SmartMotion, `ds(` labels every `()` pair on screen and you pick which one, even if it's not the one surrounding your cursor. The same applies to `cs`. For the pair your cursor is in, `ds((` and `cs(]` work without a label.
 - **Target expansion.** After picking a target you can grow it to the next one (`+`), to another label (`v`) or to the syntax around it (`;`), or pick more targets that each get their own pair (`*`). This lets you wrap phrases and expressions without selecting them in visual mode first.
 - **Visual feedback.** SmartMotion highlights selected delimiters during `cs` and highlights the target region during `ys`, so you can see what you're about to change or wrap. nvim-surround highlights these too.
 - **Pipeline composability.** `ys` composes with SmartMotion's full motion and textobject systems: `ysaw` shows labeled words, `ysaf` shows labeled functions. Custom collectors, filters, and visualizers work with surround operations too.

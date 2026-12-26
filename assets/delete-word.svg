@@ -47,7 +47,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="152.4" y="166.1" textLength="48.0" fill="#d2a8ff">floor</text>
 <text x="200.4" y="166.1" textLength="48.0" fill="#e6edf3">(sum)</text>
 <text x="18.0" y="188.1" textLength="28.8" fill="#ff7b72">end</text>
-<text class="say" x="18.0" y="255" fill="#e6edf3">The cursor is at the top. One "never" too many, further down.</text>
+<text class="say" x="18.0" y="255" fill="#e6edf3">You want to delete the extra "never" in the comment.</text>
 </g>
 <g class="frame" style="animation-name:show2;animation-delay:2.6s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -195,7 +195,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <rect x="18" y="237" width="35.2" height="26" rx="5" fill="#484f58"/>
 <text x="26.0" y="255" fill="#e6edf3" font-weight="bold">d</text>
 <text x="35.6" y="255" fill="#ff2fd0" font-weight="bold">w</text>
-<text class="say" x="65.2" y="255" fill="#e6edf3">labels every word ahead. You are looking at the one you want.</text>
+<text class="say" x="65.2" y="255" fill="#e6edf3">labels every word after the cursor. Find the one you want.</text>
 </g>
 <g class="frame" style="animation-name:show4;animation-delay:5.9s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -274,6 +274,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="35.6" y="255" fill="#e6edf3" font-weight="bold">w</text>
 <text x="45.2" y="255" fill="#e6edf3" font-weight="bold">g</text>
 <text x="54.8" y="255" fill="#ff2fd0" font-weight="bold">y</text>
-<text class="say" x="84.4" y="255" fill="#e6edf3">And that word is deleted.</text>
+<text class="say" x="84.4" y="255" fill="#e6edf3">Press its label, and the word is deleted.</text>
 </g>
 </svg>

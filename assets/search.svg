@@ -56,7 +56,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="18.0" y="210.1" textLength="163.2" fill="#8b9198">print(area(3, 4))</text>
 <rect x="18" y="259" width="25.6" height="26" rx="5" fill="#484f58"/>
 <text x="26.0" y="277" fill="#ff2fd0" font-weight="bold">s</text>
-<text class="say" x="55.6" y="277" fill="#e6edf3">Now type what you look at.</text>
+<text class="say" x="55.6" y="277" fill="#e6edf3">starts a search. Type the word you want to go to.</text>
 </g>
 <g class="frame" style="animation-name:show3;animation-delay:5.2s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -95,7 +95,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <rect x="18" y="259" width="35.2" height="26" rx="5" fill="#484f58"/>
 <text x="26.0" y="277" fill="#e6edf3" font-weight="bold">s</text>
 <text x="35.6" y="277" fill="#ff2fd0" font-weight="bold">h</text>
-<text class="say" x="65.2" y="277" fill="#e6edf3">Matches get a label while you type.</text>
+<text class="say" x="65.2" y="277" fill="#e6edf3">The matches get labels while you type.</text>
 </g>
 <g class="frame" style="animation-name:show4;animation-delay:7.8s">
 <rect x="18.0" y="18" width="9.6" height="22" fill="#e6edf3"/>
@@ -120,7 +120,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="26.0" y="277" fill="#e6edf3" font-weight="bold">s</text>
 <text x="35.6" y="277" fill="#e6edf3" font-weight="bold">h</text>
 <text x="45.2" y="277" fill="#ff2fd0" font-weight="bold">e</text>
-<text class="say" x="74.8" y="277" fill="#e6edf3">More letters, fewer matches. A label is never a letter that could come next.</text>
+<text class="say" x="74.8" y="277" fill="#e6edf3">Fewer matches are left. A label is never the next letter of a match.</text>
 </g>
 <g class="frame" style="animation-name:show5;animation-delay:10.4s">
 <text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
@@ -158,6 +158,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="35.6" y="277" fill="#e6edf3" font-weight="bold">h</text>
 <text x="45.2" y="277" fill="#e6edf3" font-weight="bold">e</text>
 <text x="54.8" y="277" fill="#ff2fd0" font-weight="bold">j</text>
-<text class="say" x="84.4" y="277" fill="#e6edf3">Its label, and you are there.</text>
+<text class="say" x="84.4" y="277" fill="#e6edf3">Press its label, and the cursor jumps there.</text>
 </g>
 </svg>

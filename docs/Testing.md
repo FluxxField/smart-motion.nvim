@@ -83,7 +83,7 @@ helpers.create_buf(lines)         -- scratch buffer with content
 helpers.set_cursor(row, col)      -- 1-indexed row, 0-indexed col
 helpers.build_ctx()               -- minimal SmartMotionContext
 helpers.cleanup()                 -- wipe buffers, clear modules
-helpers.press(keys, opts)         -- real keys in a separate Neovim, all at once
+helpers.press(keys, opts)         -- send real keys to a separate Neovim, all at once
 helpers.type(steps, opts)         -- the same, with a pause after each step
 ```
 
@@ -112,7 +112,7 @@ local co = extractor.run(nil, nil, ms, data)
 
 ### Testing Exit Events
 
-Modules return what comes next (`"auto_select"`, `"early_exit"`), so test the returned value. For a module that throws it, wrap the call:
+Modules return a value that says what happens next (`"auto_select"`, `"early_exit"`), so test the returned value. If a module throws that value instead, wrap the call:
 
 ```lua
 local exit = require("smart-motion.core.events.exit")
@@ -148,7 +148,7 @@ os.remove(tmpdir .. "/test.json")
 
 ## CI
 
-Tests run on GitHub Actions for Neovim `v0.13.0` (the oldest that is supported), `stable`, and `nightly` on every push to `master`/`dev` and on pull requests.
+Tests run on GitHub Actions for Neovim `v0.13.0` (the oldest supported version), `stable`, and `nightly` on every push to `master`/`dev` and on pull requests.
 
 ```yaml
 # .github/workflows/test.yml

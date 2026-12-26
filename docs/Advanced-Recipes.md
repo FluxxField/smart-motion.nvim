@@ -8,7 +8,7 @@ This guide covers treesitter-powered motions, custom text objects, composable op
 
 ## Custom Treesitter Motions
 
-The `treesitter` collector walks the syntax tree and yields nodes matching `ts_node_types`. Combined with `pass_through` extractor (since treesitter already produces complete targets) and `filter_visible`, you can jump to any language construct.
+The `treesitter` collector walks the syntax tree and yields nodes matching `ts_node_types`. Add the `pass_through` extractor (treesitter already produces complete targets) and `filter_visible`, and you can jump to any language construct.
 
 ### Jump to if/for/while Statements
 
@@ -108,7 +108,7 @@ options = {
 },
 ```
 
-**What's different:** With `ts_around_separator = true`, the range of each child target is expanded to include the adjacent comma and whitespace. Selecting or deleting a parameter will cleanly remove the separator too, preventing leftover commas.
+**What's different:** With `ts_around_separator = true`, the range of each child target is expanded to include the adjacent comma and whitespace. When you select or delete a parameter, the separator is included, so deleting it leaves no extra comma.
 
 ---
 
@@ -132,7 +132,7 @@ require("smart-motion").motions.register("<leader>t", {
 })
 ```
 
-**How it works:** The `words` extractor uses the custom `word_pattern` regex instead of the default (`\k\+\|\%(\k\@!\S\)\+` — keyword sequences or punctuation sequences). It matches only TODO-style comment tags. The `lines` collector feeds all visible buffer lines, and `multi_window = true` searches across every open split.
+**How it works:** The `words` extractor uses the custom `word_pattern` regex instead of the default (`\k\+\|\%(\k\@!\S\)\+`, which matches keyword sequences or punctuation sequences). It matches only TODO-style comment tags. The `lines` collector feeds all visible buffer lines, and `multi_window = true` searches across every open split.
 
 ### Jump to Only Errors
 
@@ -204,9 +204,9 @@ require("smart-motion").motions.register("al", {
 
 **Key parts:**
 
-1. **`action = "textobject_select"`** -- This action sets a charwise visual selection spanning the entire target range, which the pending operator then applies to.
+1. **`action = "textobject_select"`** -- This action selects the whole target in visual mode, character by character. The operator you typed, such as `d`, then applies to that selection.
 2. **`modes = { "x", "o" }`** -- Text objects must work in visual (`x`) and operator-pending (`o`) modes. They are not registered in normal mode.
-3. **`is_textobject = true`** -- This flag tells the exit system to let the operator-pending selection complete naturally instead of overriding it with a jump.
+3. **`is_textobject = true`** -- After an operator, SmartMotion normally jumps to the target you pick. This flag makes it run the action instead, so the operator gets the selected text.
 
 Once registered, `al` works with every operator: `dal` (delete around loop), `yal` (yank around loop), `gqal` (format around loop), `>al` (indent around loop), and any other operator you can think of.
 
@@ -235,11 +235,11 @@ require("smart-motion").motions.register("il", {
 })
 ```
 
-**What's different:** Adding `ts_inner_body = true` makes the collector yield only the body content of the node. For brace-delimited languages, it trims the `{` and `}` delimiters, giving you just the inner content. `dil` deletes the loop body without touching the loop statement itself.
+**What's different:** Adding `ts_inner_body = true` makes the collector yield only the body content of the node. In languages that use braces, it also trims off the `{` and `}`, so you get only what's inside them. `dil` deletes the loop body without touching the loop statement itself.
 
 ### Making a Text Object Composable
 
-The built-in `fn` text object demonstrates how to make a text object work with the multi-char inference system:
+The built-in `fn` text object shows how to make a text object with a two-character key work after an operator:
 
 ```lua
 require("smart-motion").motions.register("fn", {
@@ -266,17 +266,17 @@ require("smart-motion").motions.register("fn", {
 })
 ```
 
-**How it works:** The `composable = true` flag registers this text object with the multi-char inference system. When you type `dfn` quickly, the infer system reads `f`, sees that `fn` is a longer composable match, waits for `n`, and resolves to the function name text object. If you type `df` and pause, it falls through to the normal find-char motion. This multi-char resolution happens automatically for any composable motion with a multi-character key.
+**How it works:** The `composable = true` flag lets operators use this text object. The part of SmartMotion that reads the keys after an operator is called the infer system. When you type `dfn` quickly, it reads `f`, sees that there is also a longer key, `fn`, waits for `n`, and picks the function name text object. If you type `df` and pause, you get the normal `f` (find character) motion instead. This works for any composable motion with a key longer than one character.
 
 ---
 
 ## Creating Composable Operators
 
-A composable operator is a motion with `infer = true`. It reads a second key, looks up a composable motion, inherits that motion's pipeline, and runs with its own action.
+A composable operator is a motion with `infer = true`. It reads a second key and looks up the composable motion for that key. Then it uses that motion's pipeline with its own action.
 
 ### A "Highlight" Operator
 
-This creates an operator `gh` that composes with every motion to jump and highlight the target:
+This creates an operator `gh` that works with any composable motion. It jumps to the target and highlights it:
 
 ```lua
 -- Step 1: Register the operator motion
@@ -289,7 +289,7 @@ require("smart-motion").motions.register("gh", {
   modes = { "n" },
 })
 
--- Step 2: Register the action with keys = {"gh"} so infer can find it
+-- Step 2: Register the action with keys = {"gh"} so the infer system can find it
 local registries = require("smart-motion.core.registries"):get()
 
 registries.actions.register("highlight_jump", {
@@ -323,15 +323,15 @@ registries.actions.register("highlight_jump", {
 
 **How it works:**
 
-1. You press `gh` -- the operator is triggered, `infer = true` causes it to wait for another key.
+1. You press `gh`. Because of `infer = true`, the operator waits for another key.
 2. You press `w` -- the infer system reads the key and looks up the composable `w` motion.
 3. The `w` motion's pipeline (words extractor, after-cursor filter) overrides the operator's defaults.
 4. The pipeline runs: labels appear on words, you press a label to select a target.
-5. The infer system finds `highlight_jump` via `keys = {"gh"}` (the operator's action key, which is its trigger key unless you set one) and executes it.
+5. The infer system finds `highlight_jump` via `keys = {"gh"}` (the operator's action key, which is the same as its trigger key unless you set `action_key`) and runs it.
 
 Now `ghw`, `ghj`, `ghs`, `ghf`, and every other composable motion automatically works as a highlight operation.
 
-### Action Key Decoupling
+### Use a Different Key for an Operator
 
 If you want a custom trigger key that doesn't match the action key, set both. `action_key` defaults to the trigger key:
 
@@ -348,7 +348,7 @@ require("smart-motion").motions.register("d", {
 })
 ```
 
-**How it works:** The `trigger_key` is the actual keymap that gets created (`<leader>m`). The `action_key` (`"d"`) is what the infer system uses to look up the action (`delete_jump` has `keys = {"d"}`). This lets you bind `<leader>m` + `w` to delete-word, `<leader>m` + `j` to delete-line, and so on, while reusing the existing `delete_jump` action. Double-tap detection also uses `action_key`: pressing `<leader>m` then `d` triggers delete-line.
+**How it works:** The `trigger_key` is the actual keymap that gets created (`<leader>m`). The `action_key` (`"d"`) is what the infer system uses to look up the action (`delete_jump` has `keys = {"d"}`). This lets you bind `<leader>m` + `w` to delete-word, `<leader>m` + `j` to delete-line, and so on, while reusing the existing `delete_jump` action. `action_key` also decides which second key means the whole line, as in `dd`: pressing `<leader>m` then `d` deletes the line.
 
 ---
 
@@ -380,7 +380,7 @@ sm.motions.register("gy", {
 
 **How it works:** When you select a target, the actions run in order: `jump` moves the cursor to the target, then `yank` yanks it. They share the same `motion_state`, so each one knows the selected target.
 
-The built-in `yank_jump` leaves the cursor where it was, like Vim. This one leaves it at the target.
+The built-in `yank_jump` leaves the cursor where it was, like Vim. `jump_and_yank` leaves it at the target.
 
 ### Jump, Yank, and Center
 
@@ -396,23 +396,23 @@ You can chain as many actions as you need.
 
 1. **Use `:InspectTree` to find node types.** Open a buffer in the language you are targeting and run `:InspectTree`. This shows the full treesitter AST with every node type. Copy the exact type names into your `ts_node_types` list.
 
-2. **Node types are cross-language.** Most recipes list node types from multiple languages (Lua, Python, JavaScript, Rust, Go, etc.). Types that do not exist in a particular language are safely ignored, so you can keep broad lists without errors.
+2. **You can mix node types from several languages.** Most recipes list node types from multiple languages (Lua, Python, JavaScript, Rust, Go, etc.). Types that do not exist in a particular language are safely ignored, so you can keep broad lists without errors.
 
 3. **Test with a new key first.** When building a custom motion, bind it to an unused key like `<leader>x` so it does not interfere with existing motions. Move it to your preferred key once it works.
 
-4. **Debug with logging.** If a motion is not producing the targets you expect, enable debug logging with `vim.g.smartmotion_debug = true`. It shows debug messages while the motion runs. [Debugging](Debugging.md) has more ways to look inside.
+4. **Debug with logging.** If a motion is not producing the targets you expect, enable debug logging with `vim.g.smartmotion_debug = true`. It shows debug messages while the motion runs. [Debugging](Debugging.md) has more ways to see what a motion is doing.
 
-5. **Chain recipes from both guides.** The [Recipes guide](Recipes.md) covers filter swaps, extractor changes, and preset overrides. Everything there composes with the techniques in this guide. For example, you can take a treesitter motion from this page and make it bidirectional by applying a filter swap from the Recipes page.
+5. **Combine recipes from both guides.** The [Recipes guide](Recipes.md) covers filter swaps, extractor changes, and preset overrides. You can combine everything there with the techniques in this guide. For example, you can take a treesitter motion from this page and make it bidirectional by applying a filter swap from the Recipes page.
 
 ---
 
 ## Filetype-Aware Motions
 
-The `filetype` case of `when` lets a single motion adapt its pipeline per filetype. Combined with the `patterns` collector, you can target structured text in any buffer — even without a treesitter parser.
+The `filetype` case of `when` lets a single motion adapt its pipeline per filetype. With the `patterns` collector, you can also target structured text in any buffer, even without a treesitter parser.
 
 ### Remote Yank Across Filetypes
 
-One keymap that yanks the "interesting thing" in any buffer:
+This is one keymap that yanks a different kind of target depending on the filetype:
 
 ```lua
 require("smart-motion").motions.register("ry", {
@@ -449,7 +449,7 @@ require("smart-motion").motions.register("ry", {
 })
 ```
 
-**How it works:** In code files, this yanks treesitter identifiers and strings remotely (without moving the cursor). In a fugitive `gitcommit` buffer, it switches to the `patterns` collector and targets modified file paths instead. One keymap, two completely different data sources, same action.
+**How it works:** In code files, this yanks treesitter identifiers and strings remotely (without moving the cursor). In a fugitive `gitcommit` buffer, it switches to the `patterns` collector and targets modified file paths instead. The same keymap and action work with two completely different data sources.
 
 ### Jump to Log File Entries
 
@@ -527,14 +527,14 @@ require("smart-motion").motions.register("]]", {
 })
 ```
 
-**How it works:** Same treesitter collector everywhere, but each language gets the node types that make sense for it. Python includes `class_definition` and `decorated_definition`. Go includes `type_declaration`. SQL uses a raw query instead of node types. Languages without an override use the default `ts_node_types`.
+**How it works:** Every language uses the same treesitter collector, but each one gets the node types that make sense for it. Python includes `class_definition` and `decorated_definition`. Go includes `type_declaration`. SQL uses a raw query instead of node types. Languages without an override use the default `ts_node_types`.
 
 ### Standalone Patterns Motion
 
-The `patterns` collector works independently — no filetype dispatch needed:
+You can also use the `patterns` collector on its own, without any filetype settings:
 
 ```lua
--- Jump to URLs anywhere in the buffer
+-- Jump to URLs on the screen
 require("smart-motion").motions.register("<leader>u", {
   collector = "patterns",
   extractor = "pass_through",
@@ -549,7 +549,7 @@ require("smart-motion").motions.register("<leader>u", {
 })
 ```
 
-**How it works:** The `patterns` collector matches `https://...` URLs across visible buffer lines. No treesitter, no filetype dispatch — just a regex collector with standard pipeline stages.
+**How it works:** The `patterns` collector matches `http://...` and `https://...` URLs on the visible lines. It doesn't use treesitter or filetype settings. It is a regex collector with standard pipeline stages.
 
 ---
 

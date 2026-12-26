@@ -14,10 +14,10 @@
 ---@field keys? string The characters used for labels, the best ones first
 ---@field presets? SmartMotionPresets Which keys SmartMotion maps
 ---@field highlight? SmartMotionHighlights
----@field use_background_highlights? boolean Labels as colored boxes instead of colored letters
+---@field use_background_highlights? boolean Show labels as colored boxes instead of colored letters
 ---@field dim_background? boolean Gray out the text while labels show
----@field auto_select_target? boolean Go there without a label when there is only one target
----@field native_search? boolean Labels for the matches of `/` and `?`
+---@field auto_select_target? boolean Jump right away, without a label, when there is only one target
+---@field native_search? boolean Show labels on the matches of `/` and `?`
 ---@field count_behavior? "target" | "native" What 3w does: jump to the third target, or leave it to Vim
 ---@field flow_state_timeout_ms? number How fast the next motion must follow to jump without labels
 ---@field open_folds_on_jump? boolean
@@ -145,7 +145,7 @@
 ---@field selection? SmartMotionSelectionHandlerName Which target, "select_by_label" by default
 ---@field range? SmartMotionRangeName How much an operator covers, "target" by default
 ---@field action? SmartMotionActionName What to do with the target
----@field options? SmartMotionOptions The rules
+---@field options? SmartMotionOptions The settings of its parts
 
 --- The rules of a motion. Its parts read them from the motion state. A module of your own can have
 --- others, under any name.
@@ -156,7 +156,7 @@
 ---@field target_type? SmartMotionTargetType
 ---@field ignore_whitespace? boolean
 ---@field word_pattern? string Vim regex for what a word is
----@field word_separator? string Vim regex for what is between words. A word takes the separator to the next one with it
+---@field word_separator? string Vim regex for what is between words. A word includes the separator after it, or else the one before it
 ---@field empty_line_is_word? boolean
 ---@field include_word_under_cursor? boolean
 ---@field patterns? string[] Vim regexes for the patterns collector
@@ -165,7 +165,7 @@
 ---@field ts_node_types? string[] Treesitter node types to find
 ---@field ts_child_field? string Find this field of the nodes, like "name"
 ---@field ts_yield_children? boolean Find the named children of the nodes
----@field ts_around_separator? boolean A child takes the separator next to it with it
+---@field ts_around_separator? boolean A child includes the separator next to it
 ---@field ts_inner_body? boolean Only the body of the node
 ---@field ts_class_definitions? boolean Only C structs and Go types that define a struct or interface
 ---@field diagnostic_severity? integer | integer[]
@@ -173,7 +173,7 @@
 ---@field marks_global_only? boolean
 ---@field marks_local_only? boolean
 ---@field object_scope? "inside" | "around" How much of an indented block or a pair of key and value
----@field key_value_part? "key" | "value" Without it both
+---@field key_value_part? "key" | "value" Leave it out to get both
 ---@field pair_chars? string[][] Which pairs to find: { { "(", ")" } }
 ---@field pair_scope? "inside" | "around" | "surround"
 ---@field num_of_char? integer How many characters a search takes
@@ -194,22 +194,22 @@
 ---@field is_list? boolean The visualizer shows a list instead of labels
 ---@field multi_select? SmartMotionMultiSelect
 ---@field auto_select_target? boolean
----@field allow_quick_action? boolean The operator key again takes the target at the cursor
+---@field allow_quick_action? boolean Pressing the operator key again picks the target at the cursor
 ---@field skip_label_keys? string Keys that take the target at the cursor while labels show, and then go to the action
----@field pass_other_keys? boolean A key that is no label does what it does in Vim
----@field jump_on_other_keys? boolean A key that is no label takes the first target, and then does what it does in Vim
+---@field pass_other_keys? boolean If you press a key that isn't a label, let Vim handle it
+---@field jump_on_other_keys? boolean If you press a key that isn't a label, move to the closest target and let Vim handle the key
 ---@field expansion_enabled? boolean The selection can grow with the expansion_keys
 ---@field count_select? integer Which target a count asks for
 ---@field count_overflow? "last" | "buffer_start" | "buffer_end" What an operator uses when there are fewer targets than the count
 ---@field exclude_target? boolean Stop before the target, like t
 ---@field cursor_to_target? boolean From the cursor to the end of the target, like f
 ---@field paste_mode? "before" | "after"
----@field line_key? string After an operator: the key that means the whole line, like the second s of yss
+---@field line_key? string The key that means the whole line after an operator, like the second s of yss
 ---@field skip_jumplist? boolean
 ---@field is_textobject? boolean
 ---@field is_surround? boolean The delimiters are the target, not what they enclose
 ---@field textobject_key? "inside" | "around" | "surround" The motion always takes textobjects, in this case of their `when`
----@field ia_resolve_composable? boolean The i and a of an operator also take motions, like the w of ysiw
+---@field ia_resolve_composable? boolean After this operator, i and a also work with motions, like the w of ysiw
 
 -- =============================================================================
 -- Motions and textobjects
@@ -242,11 +242,11 @@
 
 --- A motion, as you write it.
 ---@class SmartMotionMotionEntry: SmartMotionParts
----@field trigger_key? string The key, when it is not the name
----@field action_key? string The key of its action, when it is not the trigger key
----@field override_action? boolean After an operator its own action runs
----@field composable? boolean Operators can use it: the w of dw
----@field infer? boolean It is an operator: it reads the next key and takes the parts of that motion
+---@field trigger_key? string The key to press, if it is not the same as the name
+---@field action_key? string The key of its action, if it is not the same as the trigger key
+---@field override_action? boolean After an operator, run the action of this motion instead of the operator's
+---@field composable? boolean Operators can use this motion, like the w of dw
+---@field infer? boolean This is an operator: it reads the next key and uses the parts of that motion
 ---@field when? SmartMotionMotionCases What differs in some cases
 ---@field map? boolean Map the key
 ---@field modes? string[] Use "x" for visual mode. "v" also takes the key in select mode

@@ -378,7 +378,7 @@ local function notices_of(fn)
 	return messages
 end
 
-local GONE = "SmartMotion: this text is not there any more"
+local GONE = "SmartMotion: this text no longer exists"
 
 T["actions"] = MiniTest.new_set()
 

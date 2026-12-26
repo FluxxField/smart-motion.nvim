@@ -91,7 +91,7 @@ T["the command searches"] = function()
 		"ds' Delete Surround: Single quotes normal",
 		"dsq Delete Surround: Any quote normal",
 	})
-	expect.equality(none.messages, { "SmartMotion: no key for 'nothinglikeit'" })
+	expect.equality(none.messages, { "SmartMotion: no key found for 'nothinglikeit'" })
 end
 
 T["runs the one you pick"] = function()
@@ -106,7 +106,7 @@ T["runs the one you pick"] = function()
 	expect.equality(textobject.lines, { "one () three" })
 	expect.no_equality(motion.lines, { "one (two) three" })
 	expect.equality(later.lines, { "one (two) three" })
-	expect.equality(later.messages[#later.messages], "SmartMotion: + works after picking a target")
+	expect.equality(later.messages[#later.messages], "SmartMotion: you can only use + after picking a target")
 	expect.equality(cancelled.lines, { "one (two) three" })
 	expect.equality(cancelled.mode, "n")
 end

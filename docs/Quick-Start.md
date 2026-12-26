@@ -36,9 +36,9 @@ SmartMotion needs Neovim 0.13 or newer.
 }
 ```
 
-This turns on everything. To start small, take `words`, `delete`, `change` and `yank`, and add the others when you miss something.
+This turns on everything. To start small, turn on only `words`, `delete`, `change` and `yank`, and add the others later.
 
-With [lazydev.nvim](https://github.com/folke/lazydev.nvim), the two `---@` lines make your editor complete the settings and mark mistakes.
+With [lazydev.nvim](https://github.com/folke/lazydev.nvim), the two `---@` lines let Neovim complete the settings and point out mistakes.
 
 ### packer.nvim
 
@@ -80,7 +80,7 @@ Press `w` → labels appear on words ahead → press a label → cursor jumps th
 ![w labels every word, and a label takes you there](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/jump-word.svg)
 
 ### 2. Delete a Word
-Press `d` → press `w` → labels appear → press a label → that word is deleted. For the word you are on, `dww`
+Press `d` → press `w` → labels appear → press a label → that word is deleted. To delete the word you are on, press `dww`
 
 ![dw labels every word, and the label of a word deletes it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-word.svg)
 
@@ -101,10 +101,10 @@ Press `daf` → labels appear on all functions → select one → entire functio
 With cursor in a function call, press `daa` → labels appear on arguments → select one → argument deleted (including comma)
 
 ### 7. Surround a Word
-Press `ys` → press `iw` → labels appear on words → select one → type `(` → word is wrapped in parentheses. For the word under the cursor, type `(` without a label: `ysiw(`
+Press `ys` → press `iw` → labels appear on words → select one → type `(` → word is wrapped in parentheses. To wrap the word under the cursor, skip the label: `ysiw(`
 
 ### 8. Delete Surrounding Delimiters
-Press `ds` → type `(` → labels appear on all `()` pairs → pick one → parentheses removed, contents kept. `ds((` takes the pair around the cursor
+Press `ds` → type `(` → labels appear on all `()` pairs → pick one → parentheses removed, contents kept. To remove the pair around the cursor, press `ds((`
 
 ### 9. Delete Surrounding Tags
 In an HTML file: `<div>hello</div>` → press `ds` → type `t` → labels on tags → pick one → tags removed → `hello`
@@ -118,8 +118,8 @@ Press `ds` → type `q` → labels appear on all `"`, `'`, `` ` `` pairs → pic
 ### 12. Expand a Target Before Surrounding
 Press `gza` → labels on words → pick a word → press `+` to expand forward → press `+` again → type `(` → multiple words wrapped in parentheses
 
-### 13. Forget What Comes Next
-Press `di` and wait half a second → a list of the keys that can follow
+### 13. See Which Keys Can Come Next
+Press `di` and wait half a second → a list shows the keys you can press next
 
 ![di shows the text objects](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/next-keys.svg)
 
@@ -247,7 +247,7 @@ You're ready to use SmartMotion. Here's where to go next:
 ### Learn the Keybindings
 → **[Presets Guide](Presets.md)**: Every preset explained with examples
 
-### Understand the Power
+### Learn What Else It Can Do
 → **[Advanced Features](Advanced-Features.md)**: Flow state, multi-window, operator-pending mode
 
 ### Build Your Own

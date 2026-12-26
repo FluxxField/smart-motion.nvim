@@ -42,7 +42,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="133.2" y="210.1" textLength="9.6" fill="#e6edf3">,</text>
 <text x="152.4" y="210.1" textLength="9.6" fill="#79c0ff">4</text>
 <text x="162.0" y="210.1" textLength="19.2" fill="#e6edf3">))</text>
-<text class="say" x="18.0" y="277" fill="#e6edf3">The old function has to go.</text>
+<text class="say" x="18.0" y="277" fill="#e6edf3">You want to delete the function old_area.</text>
 </g>
 <g class="frame" style="animation-name:show2;animation-delay:2.6s">
 <text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
@@ -129,7 +129,7 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="26.0" y="277" fill="#e6edf3" font-weight="bold">d</text>
 <text x="35.6" y="277" fill="#e6edf3" font-weight="bold">a</text>
 <text x="45.2" y="277" fill="#ff2fd0" font-weight="bold">f</text>
-<text class="say" x="74.8" y="277" fill="#e6edf3">labels every function. No need to be in it.</text>
+<text class="say" x="74.8" y="277" fill="#e6edf3">labels every function. The cursor can be anywhere.</text>
 </g>
 <g class="frame" style="animation-name:show5;animation-delay:6.6s">
 <text x="18.0" y="34.1" textLength="48.0" fill="#ff7b72">local</text>
@@ -155,6 +155,6 @@ text { font: 16px ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "D
 <text x="35.6" y="277" fill="#e6edf3" font-weight="bold">a</text>
 <text x="45.2" y="277" fill="#e6edf3" font-weight="bold">f</text>
 <text x="54.8" y="277" fill="#ff2fd0" font-weight="bold">j</text>
-<text class="say" x="84.4" y="277" fill="#e6edf3">Its label, and it is gone.</text>
+<text class="say" x="84.4" y="277" fill="#e6edf3">Press its label, and the function is deleted.</text>
 </g>
 </svg>

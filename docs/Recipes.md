@@ -52,7 +52,7 @@ require("smart-motion").motions.register("gb", {
 })
 ```
 
-One filter change. Everything else is identical. Forward became backward.
+You changed only the filter. Everything else is the same, but the motion now goes backward instead of forward.
 
 ### Step 2: Swap the filter again -- bidirectional
 
@@ -90,7 +90,7 @@ require("smart-motion").motions.register("gj", {
 })
 ```
 
-Swap `words` for `lines` in the extractor, match the filter to line-based, and you jump to lines instead of words.
+Use the `lines` extractor instead of `words`, pick a line filter to match, and you jump to lines instead of words.
 
 ### Step 4: Swap the action -- now it deletes
 
@@ -109,7 +109,7 @@ require("smart-motion").motions.register("gd", {
 })
 ```
 
-Same targets, same labels. But instead of jumping, it deletes the selected word.
+The targets and labels are the same. But when you press a label, the motion deletes that word instead of jumping to it.
 
 ![dw labels every word, and the label of a word deletes it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-word.svg)
 
@@ -130,7 +130,7 @@ require("smart-motion").motions.register("gx", {
 })
 ```
 
-Type characters to narrow down matches, then pick a label to delete from cursor to that match.
+Type characters to narrow down the matches, then pick a label to delete from the cursor to that match.
 
 ### Step 6: Add multi-window -- cross-window search-and-destroy
 
@@ -152,13 +152,13 @@ require("smart-motion").motions.register("gx", {
 })
 ```
 
-One option. Now targets appear across every visible window.
+You added one option, and now targets appear in every visible window.
 
 ![Labels in every window](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/windows.svg)
 
 ### The takeaway
 
-Six steps. We started with a forward word jump and ended with a cross-window search-and-delete. Every transformation was a single-field swap. That is the power of the pipeline: you don't write motion logic, you assemble it from parts.
+In six steps, we went from a forward word jump to a cross-window search-and-delete. Every step changed only one or two fields. You don't write motion logic, you put it together from parts.
 
 ---
 
@@ -168,7 +168,7 @@ There are two ways to apply a recipe.
 
 ### Option 1: Preset override (recommended)
 
-The simplest approach. Pass a table to the preset in your `setup()` call. Each key you provide is deep-merged into the default motion config:
+This is the simplest way. Pass a table to the preset in your `setup()` call. Each key you provide is deep-merged into the default motion config:
 
 ```lua
 require("smart-motion").setup({
@@ -242,7 +242,7 @@ Filters determine *which targets survive* to be labeled.
 | `filter_words_on_cursor_line_before_cursor` | Words on the current line, before cursor |
 | `filter_cursor_line_only` | All words on the current line |
 | `filter_visible` | Everything in the visible viewport |
-| `first_target` | Only the first target collected, used at once. Not the closest one |
+| `first_target` | Only the first target collected, which is picked right away. It may not be the closest one |
 
 ### Visualizers
 
@@ -306,7 +306,7 @@ presets = {
 
 ### Make f multiline
 
-By default, `f` is line-constrained. To let it find matches across the entire visible buffer:
+By default, `f` only searches the current line. To let it find matches on all visible lines:
 
 ```lua
 presets = {
@@ -317,11 +317,11 @@ presets = {
 }
 ```
 
-**What changed:** The filter was swapped from `filter_words_on_cursor_line_after_cursor` to `filter_words_after_cursor`, which includes all lines instead of just the current one.
+**What changed:** The filter was swapped from `filter_words_on_cursor_line_after_cursor` to `filter_words_after_cursor`, which also keeps matches on the other visible lines after the cursor, not just on the current one.
 
 ### Make f multiline AND single-char
 
-Combine both changes for a single-character, full-buffer find:
+Combine both changes for a single-character find across the visible lines:
 
 ```lua
 presets = {
@@ -338,7 +338,7 @@ presets = {
 }
 ```
 
-**What changed:** Both the extractor (1-char input) and the filter (full buffer range) were overridden at the same time.
+**What changed:** Both the extractor (1-char input) and the filter (all visible lines) were overridden at the same time.
 
 ### Make f a live search
 
@@ -359,7 +359,7 @@ presets = {
 }
 ```
 
-**What changed:** The extractor was swapped to `live_search`, which shows and refines labels with each keystroke. The filter was expanded to the full buffer since live search works best with more targets.
+**What changed:** The extractor was swapped to `live_search`, which shows and refines labels with each keystroke. The filter now covers all visible lines, since live search works best with more targets.
 
 ### Make f cross-window
 
@@ -489,9 +489,9 @@ presets = {
 
 **What changed:** Setting `multi_window = false` in `options` overrides the default `true`, limiting the search to the current window.
 
-### Make s line-constrained
+### Make s search only the current line
 
-Restrict the live search to only matches on the current line (useful for precise edits):
+Restrict the live search to matches after the cursor on the current line (useful for precise edits):
 
 ```lua
 presets = {
@@ -637,7 +637,7 @@ presets = {
 }
 ```
 
-**What changed:** The `j` and `k` characters are removed from the label pool for line motions. This prevents accidental selection when you intended to press `j`/`k` again but were slightly too slow. The exclusion is case-insensitive and composes with all other label filters.
+**What changed:** The `j` and `k` characters are removed from the label pool for line motions. This prevents accidental selection when you intended to press `j`/`k` again but were slightly too slow. The exclusion is case-insensitive and works together with all other label filters.
 
 ---
 
