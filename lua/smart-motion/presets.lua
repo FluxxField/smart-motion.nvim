@@ -117,6 +117,9 @@ function presets.words(exclude)
 				label = "Jump to Start of Word after cursor",
 				description = "Jumps to the start of a visible word target using labels after the cursor",
 			},
+			options = {
+				jump_on_other_keys = true,
+			},
 		},
 		b = {
 			composable = true,
@@ -131,6 +134,9 @@ function presets.words(exclude)
 			metadata = {
 				label = "Jump to Start of Word before cursor",
 				description = "Jumps to the start of a visible word target using labels before the cursor",
+			},
+			options = {
+				jump_on_other_keys = true,
 			},
 		},
 		e = {
@@ -147,6 +153,9 @@ function presets.words(exclude)
 				label = "Jump to End of Word after cursor",
 				description = "Jumps to the end of a visible word target using labels after the cursor",
 			},
+			options = {
+				jump_on_other_keys = true,
+			},
 		},
 		ge = {
 			collector = "lines",
@@ -160,6 +169,9 @@ function presets.words(exclude)
 			metadata = {
 				label = "Jump to End of Word before cursor",
 				description = "Jumps to the end of a visible word target using labels before the cursor",
+			},
+			options = {
+				jump_on_other_keys = true,
 			},
 		},
 	}, exclude)
@@ -183,6 +195,7 @@ function presets.lines(exclude)
 				description = "Jumps to the start of the line after the cursor",
 			},
 			options = {
+				jump_on_other_keys = true,
 				skip_jumplist = true,
 			},
 		},
@@ -201,6 +214,7 @@ function presets.lines(exclude)
 				description = "Jumps to the start of the line before the cursor",
 			},
 			options = {
+				jump_on_other_keys = true,
 				skip_jumplist = true,
 			},
 		},
@@ -258,6 +272,9 @@ function presets.search(exclude)
 				label = "2 Character Find After Cursor",
 				description = "Labels 2 Character Searches and jump to target (line-constrained)",
 			},
+			options = {
+				jump_on_other_keys = true,
+			},
 		},
 		F = {
 			composable = true,
@@ -272,6 +289,9 @@ function presets.search(exclude)
 			metadata = {
 				label = "2 Character Find Before Cursor",
 				description = "Labels 2 Character Searches and jump to target (line-constrained)",
+			},
+			options = {
+				jump_on_other_keys = true,
 			},
 		},
 		t = {
@@ -288,6 +308,9 @@ function presets.search(exclude)
 				label = "Till Character After Cursor",
 				description = "Jump to just before the searched character after cursor (line-constrained)",
 			},
+			options = {
+				jump_on_other_keys = true,
+			},
 		},
 		T = {
 			composable = true,
@@ -302,6 +325,9 @@ function presets.search(exclude)
 			metadata = {
 				label = "Till Character Before Cursor",
 				description = "Jump to just after the searched character before cursor (line-constrained)",
+			},
+			options = {
+				jump_on_other_keys = true,
 			},
 		},
 		[";"] = {
@@ -319,6 +345,7 @@ function presets.search(exclude)
 				description = "Labels what the last f, F, t or T searched for",
 			},
 			options = {
+				jump_on_other_keys = true,
 				multi_window = true,
 			},
 		},
@@ -337,6 +364,7 @@ function presets.search(exclude)
 				description = "Labels what the last f, F, t or T searched for, on the other side of the cursor",
 			},
 			options = {
+				jump_on_other_keys = true,
 				multi_window = true,
 				reverse_search = true,
 			},
