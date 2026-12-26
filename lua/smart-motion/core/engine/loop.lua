@@ -114,11 +114,23 @@ local function search_key(ctx, cfg, motion_state, extractor, timeout_ms)
 	return next_step, false
 end
 
---- Search while the user types. A pause, or the extractor, ends the typing.
+--- The key that was typed last, when it is the start of a label on the screen and not more text. Labels are never
+--- a character that goes on with a match, so a label that leaves nothing to find was meant as a label.
+---@param shown table<string, table> The labels before the key
+---@return string?
+local function typed_label(motion_state, shown)
+	local before, text = motion_state.last_search_text or "", motion_state.search_text or ""
+	local is_longer = #text > #before and vim.startswith(text, before)
+	local key = is_longer and text:sub(#before + 1)
+	return key and #(motion_state.jump_targets or {}) == 0 and shown[key] and key or nil
+end
+
+--- Search while the user types. A label, a pause or the extractor ends the typing.
 ---@return string? next_step
 local function find_while_typing(ctx, cfg, motion_state)
 	local extractor = module_loader.get_module(ctx, cfg, motion_state, "extractor")
 	motion_state.last_search_text = motion_state.search_text
+	local shown = {}
 
 	while true do
 		local has_text = (motion_state.search_text or "") ~= ""
@@ -136,15 +148,25 @@ local function find_while_typing(ctx, cfg, motion_state)
 			return next_step
 		end
 
+		local label = typed_label(motion_state, shown)
+		if label then
+			motion_state.search_text = motion_state.last_search_text
+			pipeline.run(ctx, cfg, motion_state)
+			input.put_back(label)
+			return EXIT_TYPE.CONTINUE_TO_SELECTION
+		end
+
 		if motion_state.search_text ~= motion_state.last_search_text then
 			motion_state.last_search_text = motion_state.search_text
+			local has_targets = #(motion_state.jump_targets or {}) > 0
 
-			if motion_state.search_text == "" then
+			if motion_state.search_text == "" or not (has_targets or motion_state.is_list) then
 				highlight.clear(ctx, cfg, motion_state)
 				highlight.dim_background(ctx, cfg, motion_state)
-			elseif #(motion_state.jump_targets or {}) > 0 and not motion_state.is_list then
+			elseif has_targets and not motion_state.is_list then
 				next_step = draw(ctx, cfg, motion_state) or next_step
 			end
+			shown = has_targets and not motion_state.is_list and motion_state.assigned_hint_labels or {}
 			vim.cmd("redraw")
 		end
 

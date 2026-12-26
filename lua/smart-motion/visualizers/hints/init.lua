@@ -124,8 +124,9 @@ function M.run(ctx, cfg, motion_state)
 		end
 	end
 
-	-- Filter out conflicting labels when in search mode
-	if motion_state.is_searching_mode and motion_state.search_text and #motion_state.search_text > 0 then
+	-- No labels that can be the next character of the search. After the search too, or the labels would change
+	-- while the user reads them.
+	if motion_state.search_text and #motion_state.search_text > 0 then
 		local filtered_keys = label_conflict.filter_conflicting_labels(effective_cfg.keys, targets, ctx.bufnr)
 		if #filtered_keys < #effective_cfg.keys then
 			if effective_cfg == cfg then

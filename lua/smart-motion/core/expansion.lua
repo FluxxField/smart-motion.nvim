@@ -255,6 +255,24 @@ local function show_hint(bufnr, pos, text, position)
 	})
 end
 
+--- The label of a piece, in the colors of the piece. A label can have the same color as the background of a piece.
+---@param motion_state SmartMotionMotionState
+---@param pieces SmartMotionPiece[]
+local function show_picked_labels(motion_state, pieces)
+	for label, entry in pairs(motion_state.assigned_hint_labels) do
+		for _, piece in ipairs(pieces) do
+			local target = entry.target
+			if target and vim.deep_equal(target.start_pos, piece.start_pos) and bufnr_of(target) == bufnr_of(piece) then
+				vim.api.nvim_buf_set_extmark(bufnr_of(piece), consts.ns_id, piece.start_pos.row, piece.start_pos.col, {
+					virt_text = { { label, "SmartMotionSelected" } },
+					virt_text_pos = "overlay",
+					priority = 5000, -- extmarks have 4096 by default
+				})
+			end
+		end
+	end
+end
+
 --- Show the pieces, with the labels while one is asked for and what + and - would add otherwise.
 ---@param ctx SmartMotionContext
 ---@param cfg SmartMotionValidConfig
@@ -279,6 +297,7 @@ local function draw(ctx, cfg, motion_state, pieces, with_labels, can_undo)
 
 	if with_labels then
 		highlight.draw_labels(ctx, cfg, motion_state)
+		show_picked_labels(motion_state, pieces)
 	elseif #pieces > 0 and can_grow(motion_state) then
 		local piece = pieces[#pieces]
 		local next_target, previous = neighbours(piece, motion_state.jump_targets)
