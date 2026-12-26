@@ -1,7 +1,6 @@
 --- Module for gathering buffer, window, and cursor context.
 local log = require("smart-motion.core.log")
 
----@type SmartMotionContext
 local M = {}
 
 --- Validates the collected context (for internal debugging).

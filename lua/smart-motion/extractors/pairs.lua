@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionExtractorModuleEntry
+---@class SmartMotion.extractors.Pairs: SmartMotionStepModule
 local M = {}
 
 ---@param bufnr integer
@@ -14,8 +14,8 @@ end
 --- the closing delimiter with its indent. When both are there, the inside is whole lines.
 ---@param ctx SmartMotionContext
 ---@param data table
----@return { row: integer, col: integer } start_pos
----@return { row: integer, col: integer } end_pos
+---@return SmartMotionPosition start_pos
+---@return SmartMotionPosition end_pos
 ---@return "lines"|"pairs" type
 local function inside(ctx, data)
 	local first, last = data.open_pos["end"], data.close_pos.start
@@ -41,10 +41,10 @@ end
 
 --- Transforms pair data into SmartMotionTargets based on pair_scope and is_surround.
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param motion_state SmartMotionMotionState
 --- @param data table Pair data from the pairs collector
---- @return table|nil Target object
+--- @return table|nil SmartMotionTarget object
 function M.run(ctx, cfg, motion_state, data)
 	local start_pos, end_pos, target_type = data.open_pos.start, data.close_pos["end"], "pairs"
 	local text = data.full_text

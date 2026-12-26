@@ -1,7 +1,5 @@
 local log = require("smart-motion.core.log")
 
---- @alias HighlightDefinition string | { fg?: string, bg?: string, bold?: boolean, italic?: boolean, underline?: boolean }
-
 --- @type table<string, { fg: string, bg: string }>
 local default_highlights = {
 	SmartMotionHint = { fg = "#FF2FD0", bg = "none" },
@@ -52,7 +50,7 @@ local function apply_highlights(cfg)
 end
 
 --- Sets up highlights for SmartMotion.
----@param cfg table Validated user config.
+---@param cfg SmartMotionValidConfig Validated user config.
 function M.setup(cfg)
 	log.debug("Setting up SmartMotion highlights")
 
@@ -74,9 +72,7 @@ function M.setup(cfg)
 			cfg.highlight[key] = default_group
 		elseif type(value) == "string" then
 			-- User referenced an external/custom group.
-			local ok = pcall(vim.api.nvim_get_hl_by_name, value, true)
-
-			if ok then
+			if vim.fn.hlexists(value) == 1 then
 				-- If it exists, we're good.
 				cfg.highlight[key] = value
 			else

@@ -1,4 +1,4 @@
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.History: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Whether running the motion of an entry again is all that is done with it, so that it needs

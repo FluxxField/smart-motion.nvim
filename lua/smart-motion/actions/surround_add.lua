@@ -7,12 +7,12 @@ local log = require("smart-motion.core.log")
 local OPERATORFUNC = "v:lua.require'smart-motion.actions.surround_add'.operatorfunc"
 local SELECT_LINES = "<Cmd>lua require('smart-motion.actions.surround_add').select_lines()<CR>"
 
----@type SmartMotionActionModuleEntry
+---@class SmartMotion.actions.SurroundAdd: SmartMotionActionModuleEntry
 local M = {}
 
 ---@class SmartMotionSurroundRange
----@field start_pos { row: integer, col: integer }
----@field end_pos { row: integer, col: integer } Exclusive, or anywhere on the last line when linewise
+---@field start_pos SmartMotionPosition
+---@field end_pos SmartMotionPosition Exclusive, or anywhere on the last line when linewise
 ---@field linewise? boolean
 
 --- The text between two marks.
@@ -45,7 +45,7 @@ end
 --- Whole lines get the pair on lines of its own, and one more indent inside brackets and tags.
 ---@param bufnr integer
 ---@param range SmartMotionSurroundRange
----@param pair { open: string, close: string }
+---@param pair SmartMotionSurroundPair
 local function wrap_lines(bufnr, range, pair)
 	local first, last = range.start_pos.row, range.end_pos.row
 	local lines = vim.api.nvim_buf_get_lines(bufnr, first, last + 1, false)
@@ -66,7 +66,7 @@ end
 --- Put a pair around a range.
 ---@param bufnr integer
 ---@param range SmartMotionSurroundRange
----@param pair { open: string, close: string, pad: boolean }
+---@param pair SmartMotionSurroundPair
 function M.wrap(bufnr, range, pair)
 	if range.linewise then
 		wrap_lines(bufnr, range, pair)
@@ -83,17 +83,18 @@ end
 
 --- Show what will be wrapped while the user picks the pair.
 ---@param bufnr integer
----@param ranges SmartMotionSurroundRange[]
+---@param ranges (SmartMotionSurroundRange|SmartMotionTarget)[]
 ---@param motion_state? SmartMotionMotionState
----@return { open: string, close: string, pad: boolean }|nil
+---@return SmartMotionSurroundPair|nil
 function M.ask(bufnr, ranges, motion_state)
-	local ids = vim.tbl_map(function(range)
-		return vim.api.nvim_buf_set_extmark(bufnr, consts.ns_id, range.start_pos.row, range.start_pos.col, {
+	local ids = {}
+	for i, range in ipairs(ranges) do
+		ids[i] = vim.api.nvim_buf_set_extmark(bufnr, consts.ns_id, range.start_pos.row, range.start_pos.col, {
 			end_row = range.end_pos.row,
 			end_col = range.end_pos.col,
 			hl_group = "SmartMotionSelected",
 		})
-	end, ranges)
+	end
 	vim.cmd("redraw")
 
 	local pair = pair_defs.ask(motion_state)
@@ -105,7 +106,7 @@ end
 
 --- Put a pair around every selected target. A target of whole lines gets it on lines of its own.
 ---@param motion_state SmartMotionMotionState
----@param pair { open: string, close: string, pad: boolean }
+---@param pair SmartMotionSurroundPair
 function M.wrap_targets(motion_state, pair)
 	-- Several targets are in reverse order, so wrapping one does not move the next
 	local selected = motion_state.selected_jump_targets
@@ -122,7 +123,7 @@ end
 --- Used by both `gza` (standalone) and `ys` (infer operator) flows.
 --- Supports multi-target via motion_state.selected_jump_targets.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local target = motion_state.selected_jump_target

@@ -11,7 +11,7 @@ local EXIT_TYPE = consts.EXIT_TYPE
 ---@field start_pos integer  -- column start (0-based)
 ---@field end_pos integer    -- column end (exclusive)
 
----@type SmartMotionExtractorModuleEntry
+---@class SmartMotion.extractors.Words: SmartMotionStepModule
 local M = {}
 
 --- Splits a match where Vim's `w` would stop inside it, such as between Japanese scripts.

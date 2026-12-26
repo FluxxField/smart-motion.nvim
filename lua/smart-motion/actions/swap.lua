@@ -73,9 +73,9 @@ function M._collect_ts_targets(ctx)
 end
 
 --- An argument cannot change places with one that is in it, like b with f(b).
----@param targets Target[]
----@param first Target
----@return Target[]
+---@param targets SmartMotionTarget[]
+---@param first SmartMotionTarget
+---@return SmartMotionTarget[]
 local function without_overlap(targets, first)
 	return vim.tbl_filter(function(target)
 		return not (

@@ -10,7 +10,7 @@ local OTHER_DIRECTION = {
 	[DIRECTION.BEFORE_CURSOR] = DIRECTION.AFTER_CURSOR,
 }
 
----@type SmartMotionExtractorModuleEntry
+---@class SmartMotion.extractors.RepeatChar: SmartMotionStepModule
 local M = {}
 
 --- Take over what was searched, before the first line is looked at.
@@ -18,7 +18,7 @@ local M = {}
 function M.before_input_loop(_, _, motion_state)
 	local last = require("smart-motion.search.char_state").get()
 	if not last then
-		exit.throw(consts.EXIT_TYPE.EARLY_EXIT)
+		return exit.throw(consts.EXIT_TYPE.EARLY_EXIT)
 	end
 
 	motion_state.search_text = last.search_text
@@ -33,7 +33,7 @@ end
 --- Whether t would leave the cursor where it is, right next to the match. Vim's ; goes on to the next one then.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState
----@param target Target
+---@param target SmartMotionTarget
 ---@return boolean
 local function is_next_to_cursor(ctx, motion_state, target)
 	if not motion_state.exclude_target or target.metadata.winid ~= ctx.winid then

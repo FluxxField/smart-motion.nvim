@@ -22,8 +22,8 @@ function M.cancel()
 	vim.api.nvim_feedkeys("\27", "in", false)
 end
 
----@param pos { row: integer, col: integer }
----@return { row: integer, col: integer } # Right after the character at pos
+---@param pos SmartMotionPosition
+---@return SmartMotionPosition # Right after the character at pos
 local function after_char(pos)
 	local line = vim.api.nvim_buf_get_lines(0, pos.row, pos.row + 1, false)[1]
 	if pos.col >= #line then
@@ -45,7 +45,7 @@ local function range_of(ctx, motion_state)
 	if motion_state.motion and motion_state.motion.range then
 		return ranges.resolve(ctx, motion_state)
 	elseif target.type == consts.TARGET_TYPES.LINES then
-		return ranges.get_by_name("lines_to_target").run(ctx, nil, motion_state)
+		return ranges.get_by_name("lines_to_target").run(ctx, require("smart-motion.config").validated, motion_state)
 	elseif motion_state.hint_position == consts.HINT_POSITION.END then
 		-- e and ge take the last character of the word, and ge also the one at the cursor
 		if is_before then

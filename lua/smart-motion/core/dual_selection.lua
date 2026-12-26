@@ -11,7 +11,7 @@ local M = {}
 --- Runs two rounds of label selection on the same target set.
 --- Returns (first, second) or (nil, nil) on cancel.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param opts? { filter_second?: fun(targets: table[], first: table): table[] }
 ---@return table|nil, table|nil

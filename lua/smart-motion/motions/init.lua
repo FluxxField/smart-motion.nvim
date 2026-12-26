@@ -3,7 +3,11 @@ local form = require("smart-motion.motions.form")
 local utils = require("smart-motion.utils")
 local log = require("smart-motion.core.log")
 
---- @type SmartMotionMotionRegistry
+--- @class SmartMotionMotionRegistry
+--- @field by_key table<string, SmartMotionRegisteredMotion>
+--- @field by_name table<string, SmartMotionRegisteredMotion>
+--- @field get_by_key fun(key: string): SmartMotionRegisteredMotion?
+--- @field get_by_name fun(name: string): SmartMotionRegisteredMotion?
 local motions = require("smart-motion.core.registry")("motions")
 
 --- Fields that every motion pipeline must contain
@@ -131,7 +135,7 @@ end
 --- Register a motion with validation and keybinding logic
 --- @param name string
 --- @param motion SmartMotionMotionEntry
---- @param opts
+--- @param opts? vim.keymap.set.Opts
 function motions.register_motion(name, motion, opts)
 	opts = opts or {}
 
@@ -147,6 +151,7 @@ function motions.register_motion(name, motion, opts)
 	motion.metadata.label = motion.metadata.label or name:gsub("^%l", string.upper)
 	motion.metadata.description = motion.metadata.description or ("SmartMotion: " .. motion.metadata.label)
 
+	---@cast motion SmartMotionRegisteredMotion
 	motion.from_preset = adding_presets
 	motions.by_name[name] = motion
 	motions.by_key[motion.trigger_key] = motion
@@ -175,8 +180,8 @@ end
 
 --- Map a registered motion to its trigger key for the given modes
 --- @param name string
---- @param motion_opts SmartMotionMotionEntry
---- @param opts table
+--- @param motion_opts? SmartMotionMotionEntry|{ description?: string }
+--- @param opts? vim.keymap.set.Opts
 function motions.map_motion(name, motion_opts, opts)
 	motion_opts = motion_opts or {}
 	opts = opts or {}
@@ -231,7 +236,7 @@ end
 -- `options`, and says in `when` what differs for `inside`, `around` and `surround`.
 -- =============================================================================
 
---- @type table<string, SmartMotionTextobjectEntry>
+--- @type table<string, SmartMotionRegisteredTextobject>
 motions.textobjects = {}
 
 --- Register a textobject by key.
@@ -256,6 +261,7 @@ function motions.register_textobject(key, entry)
 	-- What i and a select, so a pending operator of Vim takes the selection instead of jumping
 	entry.options = vim.tbl_extend("keep", entry.options or {}, { is_textobject = true })
 
+	---@cast entry SmartMotionRegisteredTextobject
 	entry.from_preset = adding_presets
 	motions.textobjects[key] = entry
 

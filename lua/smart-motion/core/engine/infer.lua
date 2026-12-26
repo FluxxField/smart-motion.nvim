@@ -36,7 +36,7 @@ end
 ---   when.count                    -> select the Nth target, no labels (d3w, d2t))
 ---   none of these                 -> the count is ignored and labels are shown
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param motion_state SmartMotionMotionState
 --- @param input SmartMotionInput
 --- @return boolean handled Vim does the rest
@@ -63,10 +63,10 @@ end
 --- Handle the fallback case when no extractor was resolved.
 --- Checks for line actions (dd, yy), and feeds remaining keys back to vim for native handling.
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param motion_state SmartMotionMotionState
 local function handle_no_extractor(ctx, cfg, motion_state)
-	local motion_key = motion_state.motion_key
+	local motion_key = motion_state.motion_key or ""
 
 	-- Line action: operator key repeated (dd, yy, cc)
 	if motion_key == motion_state.motion.action_key then
@@ -78,7 +78,7 @@ local function handle_no_extractor(ctx, cfg, motion_state)
 			module_loader.get_module_by_name(ctx, cfg, motion_state, "actions", action_name .. "_line")
 
 		if line_action and line_action.run then
-			motion_state.selected_jump_target = targets.get_target_under_cursor(ctx, cfg, motion_state)
+			motion_state.selected_jump_target = targets.get_target_under_cursor(ctx, cfg, motion_state) --[[@as SmartMotionTarget]]
 
 			if motion_state.selected_jump_target then
 				line_action.run(ctx, cfg, motion_state)
@@ -92,7 +92,7 @@ end
 
 --- Let Vim find what a motion covers that SmartMotion does not have.
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param operator_state SmartMotionMotionState
 --- @param result table What key_resolver found
 --- @param count? integer
@@ -117,7 +117,7 @@ end
 
 --- Read what follows an operator, and resolve both together.
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param operator_state SmartMotionMotionState The operator on its own
 --- @return SmartMotionMotionState? Nil when there is nothing left to do: cancelled, done, or left to Vim
 function M.run(ctx, cfg, operator_state)

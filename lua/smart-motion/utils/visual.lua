@@ -9,7 +9,7 @@ function M.leave()
 end
 
 --- Whether a selection that is going on would not contain the character at its new end.
----@param pos { row: integer, col: integer } Where the cursor goes
+---@param pos SmartMotionPosition Where the cursor goes
 ---@return boolean
 function M.excludes_cursor(pos)
 	if vim.o.selection ~= "exclusive" or not vim.fn.mode():find("^[v\22]") then
@@ -20,8 +20,8 @@ function M.excludes_cursor(pos)
 end
 
 --- Select a range of the current buffer, whatever the user's 'selection' is.
----@param start_pos { row: integer, col: integer }
----@param end_pos { row: integer, col: integer } Exclusive
+---@param start_pos SmartMotionPosition
+---@param end_pos SmartMotionPosition Exclusive
 ---@param opts? { linewise?: boolean, inclusive?: boolean } With inclusive, an empty line at the end is a part of it
 ---@return boolean selected False when there is nothing in the range
 function M.select(start_pos, end_pos, opts)

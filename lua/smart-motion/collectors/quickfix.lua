@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Quickfix: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Collects quickfix or location list entries as targets.

@@ -6,6 +6,20 @@ local edit = require("smart-motion.utils.edit")
 
 local M = {}
 
+---@param bufnr integer
+---@param group string
+---@param row integer
+---@param from integer
+---@param to? integer Without it, the rest of the line
+local function highlight(bufnr, group, row, from, to)
+	vim.api.nvim_buf_set_extmark(bufnr, consts.ns_id, row, from, {
+		end_row = to and row or row + 1,
+		end_col = to or 0,
+		hl_group = group,
+		strict = false,
+	})
+end
+
 -- Reserved keys that can't be used as labels
 M._reserved_keys = { j = true, k = true, d = true, y = true, c = true }
 
@@ -536,11 +550,11 @@ function M.run()
 
 		-- Highlight the title
 		vim.api.nvim_buf_clear_namespace(header_popup.bufnr, consts.ns_id, 0, -1)
-		vim.api.nvim_buf_add_highlight(header_popup.bufnr, consts.ns_id, "Title", 0, 0, 17) -- "  Motion History"
+		highlight(header_popup.bufnr, "Title", 0, 0, 17) -- "  Motion History"
 		if mode == "search" then
-			vim.api.nvim_buf_add_highlight(header_popup.bufnr, consts.ns_id, "Search", 0, 22, -1)
+			highlight(header_popup.bufnr, "Search", 0, 22)
 		elseif mode == "action" then
-			vim.api.nvim_buf_add_highlight(header_popup.bufnr, consts.ns_id, "WarningMsg", 0, 17, -1)
+			highlight(header_popup.bufnr, "WarningMsg", 0, 17)
 		end
 	end
 
@@ -571,7 +585,7 @@ function M.run()
 		-- Highlight target line
 		vim.api.nvim_buf_clear_namespace(preview_popup.bufnr, consts.ns_id, 0, -1)
 		if highlight_line >= 0 and highlight_line < #lines then
-			vim.api.nvim_buf_add_highlight(preview_popup.bufnr, consts.ns_id, "Visual", highlight_line, 0, -1)
+			highlight(preview_popup.bufnr, "Visual", highlight_line, 0)
 		end
 	end
 
@@ -609,7 +623,7 @@ function M.run()
 			if not is_separator then
 				item_idx = item_idx + 1
 				-- Label highlight (first 3 chars after space)
-				vim.api.nvim_buf_add_highlight(list_popup.bufnr, consts.ns_id, "SmartMotionHint", i - 1, 1, 3)
+				highlight(list_popup.bufnr, "SmartMotionHint", i - 1, 1, 3)
 			end
 		end
 

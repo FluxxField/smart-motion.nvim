@@ -59,7 +59,8 @@ M.defaults = {
 	},
 }
 
----@type SmartMotionConfig
+--- The settings of the last setup(). There are none before it.
+---@type SmartMotionValidConfig
 M.validated = nil
 
 --- The characters of a string, which can be more than one byte each.
@@ -92,7 +93,7 @@ end
 
 --- Validates user configuration and applies defaults where needed.
 ---@param user_config? SmartMotionConfig
----@return SmartMotionConfig
+---@return SmartMotionValidConfig
 function M.validate(user_config)
 	log.debug("Validating SmartMotion configuration")
 
@@ -106,6 +107,7 @@ function M.validate(user_config)
 	user.selection_keys = normalize_keys(user.selection_keys)
 	user.expansion_keys = normalize_keys(user.expansion_keys)
 
+	---@type table<string, any>
 	local config = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), user)
 
 	-- Validate & Convert keys to table of characters
@@ -353,9 +355,9 @@ function M.validate(user_config)
 		end
 	end
 
-	M.validated = config
+	M.validated = config --[[@as SmartMotionValidConfig]]
 
-	return config
+	return M.validated
 end
 
 return M

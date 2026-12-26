@@ -1,13 +1,13 @@
 local TARGET_TYPES = require("smart-motion.consts").TARGET_TYPES
 local visual = require("smart-motion.utils.visual")
 
----@type SmartMotionActionModuleEntry
+---@class SmartMotion.actions.TextobjectSelect: SmartMotionActionModuleEntry
 local M = {}
 
 --- Selects the target, whole lines when that is what it is. This replaces a selection the user has,
 --- and an operator that waits for a motion works on it.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local target = motion_state.selected_jump_target

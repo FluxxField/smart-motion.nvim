@@ -2,7 +2,7 @@
 --- with `=` or `:` in it has its key before that and its value after it.
 local line_window = require("smart-motion.utils.line_window")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.KeyValues: SmartMotionCollectorModuleEntry
 local M = {}
 
 local SEPARATORS = {}
@@ -51,7 +51,7 @@ local function read_node(node)
 			has_keyword = true
 		end
 	end
-	if not value_start then
+	if not value_start or not value_end then
 		return nil
 	end
 

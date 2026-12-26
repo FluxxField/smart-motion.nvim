@@ -9,22 +9,12 @@ local EXIT_TYPE = consts.EXIT_TYPE
 
 local M = {}
 
---- @class Target
---- @field bufnr integer
---- @field winid integer
---- @field text? string
---- @field start_pos { row: integer, col: integer }
---- @field end_pos { row: integer, col: integer }
---- @field type string
---- @field filetype string
---- @field metadata? table
-
 --- Formats a target to ensure consistent structure.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg? SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@param raw_data table
----@return Target
+---@param raw_data SmartMotionTargetData
+---@return SmartMotionTarget
 function M.format_target(ctx, cfg, motion_state, raw_data)
 	local target_bufnr = (raw_data.metadata and raw_data.metadata.bufnr) or ctx.bufnr
 	local metadata = vim.tbl_deep_extend("force", {
@@ -41,7 +31,7 @@ end
 
 --- Extracts and formats jump targets using the provided extractor.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param generator thread
 ---@return string? next_step When a module decided it, instead of the engine
@@ -91,9 +81,9 @@ function M.get_targets(ctx, cfg, motion_state, generator)
 end
 
 --- Sorts targets by position. Operators order them by distance for labels, which mixes lines.
----@param list Target[]
+---@param list SmartMotionTarget[]
 ---@param backwards boolean
----@return Target[]
+---@return SmartMotionTarget[]
 local function sort_by_position(list, backwards)
 	local sorted = vim.list_extend({}, list)
 
@@ -114,8 +104,8 @@ end
 --- w and e go on to the end of the buffer, b to its start.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState
----@param last? Target The furthest target there is
----@return Target?
+---@param last? SmartMotionTarget The furthest target there is
+---@return SmartMotionTarget?
 local function overflow_target(ctx, motion_state, last)
 	local overflow = motion_state.count_overflow
 	if overflow == "last" then
@@ -174,8 +164,8 @@ end
 --- To Vim a closed fold is one line for j and k, and one word for w, b and e, but not for ge.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState
----@param sorted Target[] Going away from the cursor
----@return Target[]
+---@param sorted SmartMotionTarget[] Going away from the cursor
+---@return SmartMotionTarget[]
 local function one_per_fold(ctx, motion_state, sorted)
 	local is_ge = motion_state.direction == DIRECTION.BEFORE_CURSOR
 		and motion_state.hint_position == consts.HINT_POSITION.END
@@ -203,7 +193,7 @@ end
 function M.select_by_count(ctx, motion_state)
 	local sorted = sort_by_position(motion_state.jump_targets or {}, motion_state.direction == DIRECTION.BEFORE_CURSOR)
 	sorted = one_per_fold(ctx, motion_state, sorted)
-	local target = sorted[motion_state.count_select]
+	local target = sorted[motion_state.count_select] ---@type SmartMotionTarget?
 
 	-- A search only looks where it showed matches
 	if not target and not motion_state.search_text and widen(ctx, motion_state) then
@@ -219,14 +209,14 @@ function M.select_by_count(ctx, motion_state)
 		end
 	end
 
-	motion_state.selected_jump_target = target
+	motion_state.selected_jump_target = target --[[@as SmartMotionTarget]]
 end
 
 --- Lists the targets of the current window on one side of the cursor, nearest first.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState
 ---@param before_cursor boolean
----@return Target[]
+---@return SmartMotionTarget[]
 function M.on_side(ctx, motion_state, before_cursor)
 	local on_side = vim.tbl_filter(function(target)
 		return target.metadata.winid == ctx.winid and M.is_before_cursor(ctx, target) == before_cursor
@@ -236,7 +226,7 @@ function M.on_side(ctx, motion_state, before_cursor)
 end
 
 ---@param ctx SmartMotionContext
----@param target Target
+---@param target SmartMotionTarget
 ---@return boolean
 function M.is_before_cursor(ctx, target)
 	local pos = target.start_pos
@@ -246,7 +236,7 @@ end
 --- Lists the targets that contain the cursor, the smallest first.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState
----@return Target[]
+---@return SmartMotionTarget[]
 local function targets_around_cursor(ctx, motion_state)
 	-- Targets around the cursor are nested, so the one that starts last is the smallest
 	return vim.tbl_filter(function(target)
@@ -267,7 +257,7 @@ end
 --- Returns the smallest target that contains the cursor.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState
----@return Target|nil
+---@return SmartMotionTarget|nil
 function M.get_target_around_cursor(ctx, motion_state)
 	return targets_around_cursor(ctx, motion_state)[1]
 end
@@ -282,7 +272,7 @@ end
 --- Returns the target the cursor is in, or else the next one, or else the one before it.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState
----@return Target|nil
+---@return SmartMotionTarget|nil
 function M.get_closest_target(ctx, motion_state)
 	return M.get_target_around_cursor(ctx, motion_state)
 		or M.on_side(ctx, motion_state, false)[1]
@@ -292,9 +282,9 @@ end
 --- Returns what the user means without picking a target: from the cursor to the end of the word for
 --- dw and ysw, like in Vim, and the closest target for everything else.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg? SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@return Target|nil
+---@return SmartMotionTarget|nil
 function M.get_target_at_cursor(ctx, cfg, motion_state)
 	local from_cursor = motion_state.motion and motion_state.motion.infer and not motion_state.textobject_key
 	return from_cursor and M.get_target_under_cursor(ctx, cfg, motion_state)
@@ -303,9 +293,9 @@ end
 
 --- Gets a synthetic jump target directly under the cursor.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg? SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@return Target|nil
+---@return SmartMotionTarget|nil
 function M.get_target_under_cursor(ctx, cfg, motion_state)
 	local bufnr = ctx.bufnr
 	local cursor_line, cursor_col = ctx.cursor_line, ctx.cursor_col
@@ -352,9 +342,9 @@ end
 
 --- What pressing the motion key again takes, as in dww. Nil when that means nothing for the motion.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@return Target|nil
+---@return SmartMotionTarget|nil
 function M.get_quick_target(ctx, cfg, motion_state)
 	if not M.has_quick_action(motion_state) then
 		return nil

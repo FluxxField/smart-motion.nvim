@@ -13,7 +13,7 @@ local M = {}
 --- Returns the full label string and the target entry, or nil if not a valid hint.
 ---@param char string First character typed
 ---@param ctx SmartMotionContext|nil Context for highlight updates
----@param cfg SmartMotionConfig|nil Config for highlight updates
+---@param cfg SmartMotionValidConfig|nil Config for highlight updates
 ---@param motion_state SmartMotionMotionState
 ---@param selected table<string, boolean>|nil Current selection map (for redraw after)
 ---@return string|nil label, table|nil entry
@@ -57,7 +57,7 @@ end
 
 --- Redraws hints with selected targets highlighted differently.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param selected table<string, boolean>
 function M._redraw_with_selections(ctx, cfg, motion_state, selected)
@@ -133,7 +133,7 @@ end
 --- Enter confirms, ESC cancels, Backspace undoes last selection.
 --- When budget is set, auto-confirms when selection_count >= budget.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@return table[]|nil Selected targets sorted in reverse position order, or nil on cancel.
 function M.wait_for_multi_selection(ctx, cfg, motion_state)

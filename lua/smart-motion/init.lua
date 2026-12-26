@@ -8,7 +8,7 @@ local highlight_setup = require("smart-motion.highlight_setup")
 local merge = require("smart-motion.merge")
 local motion_registry = require("smart-motion.motions")
 
----@type SmartMotionPlugin
+---@class SmartMotionPlugin
 local M = {}
 
 -- A textobject needs nothing from setup(), so it can be registered before it
@@ -20,7 +20,7 @@ M.textobjects = {
 }
 
 --- Sets up smart-motion with user-provided config.
---- This should be called froh the user's init.lua/init.vim.
+--- This should be called from the user's init.lua/init.vim.
 ---@param user_config? SmartMotionConfig
 function M.setup(user_config)
 	registries_module:init({

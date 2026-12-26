@@ -1,5 +1,5 @@
 --- Neovim's own list. Plugins like mini.pick and telescope-ui-select can take it over.
----@type SmartMotionPicker
+---@class SmartMotion.picker.select: SmartMotionPicker
 local M = {}
 
 function M.is_available()

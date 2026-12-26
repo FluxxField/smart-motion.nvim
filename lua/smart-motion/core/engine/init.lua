@@ -15,9 +15,9 @@ local EXIT_TYPE = consts.EXIT_TYPE
 local M = {}
 
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@return string next_step One of consts.EXIT_TYPE
+---@return string? next_step One of consts.EXIT_TYPE
 local function find_targets(ctx, cfg, motion_state)
 	-- Flow picks the closest target. A count asks for a specific one, and a search needs its text first.
 	local in_flow = flow_state.evaluate_flow_at_motion_start()
@@ -48,7 +48,7 @@ local function find_targets(ctx, cfg, motion_state)
 end
 
 ---@param ctx? SmartMotionContext
----@param cfg? SmartMotionConfig
+---@param cfg? SmartMotionValidConfig
 ---@param motion_state? SmartMotionMotionState Nil when there is nothing to run
 local function run(ctx, cfg, motion_state)
 	if not ctx or not cfg or not motion_state then

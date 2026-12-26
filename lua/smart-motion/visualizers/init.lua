@@ -5,7 +5,7 @@ local picker = require("smart-motion.visualizers.picker")
 
 local HINT_POSITION = require("smart-motion.consts").HINT_POSITION
 
----@type SmartMotionRegistry<SmartMotionVisualizerModuleEntry>
+---@type SmartMotionVisualizerRegistry
 local visualizers = require("smart-motion.core.registry")("visualizers")
 
 --- @type table<string, SmartMotionVisualizerModuleEntry>

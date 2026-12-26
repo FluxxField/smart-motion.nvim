@@ -7,13 +7,13 @@ local input = require("smart-motion.core.input")
 local HINT_POSITION = consts.HINT_POSITION
 local DIRECTION = consts.DIRECTION
 
----@type SmartMotionRegistry<SmartMotionSelectionHandlerEntry>
+---@type SmartMotionSelectionHandlerRegistry
 local selection_handlers = require("smart-motion.core.registry")("selection_handlers")
 
 --- Re-renders all assigned hint labels using the current motion_state.
 --- Follows the same clear→dim→apply→redraw pattern as highlight.filter_double_hints.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 local function rerender_hints(ctx, cfg, motion_state)
 	highlight.clear(ctx, cfg, motion_state)

@@ -2,9 +2,9 @@ local log = require("smart-motion.core.log")
 
 local M = {}
 
---- Merge multiple generator-based filters into one SmartMotionFilterModuleEntry
----@param filters (fun(input_gen: thread): thread)[]
----@return SmartMotionFilterModuleEntry
+--- Run several filters on each target, one after the other.
+---@param filters (fun(ctx: SmartMotionContext, cfg: SmartMotionValidConfig, motion_state: SmartMotionMotionState, item: any): any, string?)[]
+---@return fun(ctx: SmartMotionContext, cfg: SmartMotionValidConfig, motion_state: SmartMotionMotionState, item: any): any
 function M.merge(filters)
 	return function(ctx, cfg, motion_state, data)
 		for _, run_fn in ipairs(filters) do

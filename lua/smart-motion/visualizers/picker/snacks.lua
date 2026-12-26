@@ -1,4 +1,4 @@
----@type SmartMotionPicker
+---@class SmartMotion.picker.snacks: SmartMotionPicker
 local M = {}
 
 function M.is_available()

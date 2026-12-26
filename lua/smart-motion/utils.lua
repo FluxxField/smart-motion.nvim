@@ -37,7 +37,7 @@ function M.close_floating_windows()
 end
 
 --- Prepares the motion by gathering context, config, and initializing state.
----@return SmartMotionContext?, SmartMotionConfig?, SmartMotionMotionState?
+---@return SmartMotionContext?, SmartMotionValidConfig?, SmartMotionMotionState?
 function M.prepare_motion()
 	local ctx = context.get()
 	local cfg = config.validated
@@ -59,7 +59,7 @@ end
 
 --- Resets the motion by clearing highlights, closing floating windows, and clearing dynamic state.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.reset_motion(ctx, cfg, motion_state)
 	-- Only add to history if we have a selected target
@@ -100,7 +100,7 @@ function M.reset_motion(ctx, cfg, motion_state)
 	M.close_floating_windows()
 
 	-- Reset dynamic parts of the motion state.
-	motion_state = state.reset(motion_state)
+	state.reset(motion_state)
 end
 
 --- Checks if a string is non-empty and non-whitespace.

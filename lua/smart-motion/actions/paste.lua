@@ -2,11 +2,11 @@ local log = require("smart-motion.core.log")
 local registers = require("smart-motion.utils.registers")
 local targets = require("smart-motion.core.targets")
 
----@type SmartMotionActionModuleEntry
+---@class SmartMotion.actions.Paste: SmartMotionActionModuleEntry
 local M = { changes_text = true }
 
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local target = motion_state.selected_jump_target

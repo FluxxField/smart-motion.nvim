@@ -1,7 +1,7 @@
 local log = require("smart-motion.core.log")
 local line_window = require("smart-motion.utils.line_window")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Patterns: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Collects targets by matching vim regex patterns against buffer lines.

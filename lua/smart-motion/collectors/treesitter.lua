@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Treesitter: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Recursively walks a treesitter node tree and collects nodes matching the given types.
@@ -27,7 +27,7 @@ local DEFINITIONS = {
 		local body = node:field("body")[1]
 		if body then
 			local parent = node:parent()
-			if parent:type() == "type_definition" then
+			if parent and parent:type() == "type_definition" then
 				return parent, body
 			end
 			local after = node:next_sibling()
@@ -47,7 +47,8 @@ local DEFINITIONS = {
 		end
 		-- `type A struct{}` takes the keyword along, one spec of a `type ( ... )` group does not
 		local parent = node:parent()
-		return parent:child(1):id() == node:id() and parent or node, body
+		local keyword_and_spec = parent and parent:child(1)
+		return keyword_and_spec and keyword_and_spec:id() == node:id() and parent or node, body
 	end,
 }
 
@@ -271,7 +272,7 @@ function M.run()
 					end
 				elseif body then
 					-- Without a body there is no inside
-					yield_inner_body(target, body, bufnr)
+					yield_inner_body(target --[[@as TSNode]], body, bufnr)
 				end
 			end
 

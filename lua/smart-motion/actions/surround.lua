@@ -5,13 +5,13 @@ local highlight_mod = require("smart-motion.core.highlight")
 local edit = require("smart-motion.utils.edit")
 local log = require("smart-motion.core.log")
 
----@type SmartMotionActionModuleEntry
+---@class SmartMotion.actions.Surround: SmartMotionActionModuleEntry
 local M = {}
 
 --- Put other text in place of the delimiters of one or more pairs.
 --- When the user typed an opening char (e.g. ds( ), the padding inside goes too.
 --- @param motion_state SmartMotionMotionState
---- @param targets Target[]
+--- @param targets SmartMotionTarget[]
 --- @param open_text string
 --- @param close_text string
 local function _replace_delimiters(motion_state, targets, open_text, close_text)
@@ -50,7 +50,7 @@ end
 
 --- Deletes delimiter characters from the buffer.
 --- @param motion_state SmartMotionMotionState
---- @param targets Target[]
+--- @param targets SmartMotionTarget[]
 local function _delete_delimiters(motion_state, targets)
 	_replace_delimiters(motion_state, targets, "", "")
 
@@ -121,9 +121,9 @@ end
 
 --- Changes delimiter characters by prompting for a replacement, once for all pairs.
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param motion_state SmartMotionMotionState
---- @param targets Target[]
+--- @param targets SmartMotionTarget[]
 local function _change_delimiters(ctx, cfg, motion_state, targets)
 	-- Clear hint labels before showing the selected delimiters
 	highlight_mod.clear(ctx, cfg, motion_state)
@@ -154,7 +154,7 @@ end
 
 --- Changes the name of a tag or function call. The user types the new one, and `.` uses it again.
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param motion_state SmartMotionMotionState
 --- @param places SmartMotionPlace[] Where the name is
 --- @param pattern? string What of the typed text is the name
@@ -181,7 +181,7 @@ local function _change_name(ctx, cfg, motion_state, places, pattern)
 	})
 end
 
---- @param pos { row: integer, col: integer }
+--- @param pos SmartMotionPosition
 --- @param offset integer
 --- @param length integer
 --- @return SmartMotionPlace
@@ -195,7 +195,7 @@ end
 --- Dispatching action for surround operations.
 --- Checks motion_state.motion.action_key to determine operation.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local action_key = motion_state.motion.action_key

@@ -6,8 +6,8 @@ local AUGROUP = "SmartMotionEdit"
 local M = {}
 
 ---@class SmartMotionPlace
----@field start_pos { row: integer, col: integer }
----@field end_pos { row: integer, col: integer } Exclusive
+---@field start_pos SmartMotionPosition
+---@field end_pos SmartMotionPosition Exclusive
 
 --- Whether a buffer can change. If not, the user sees the same error as from Vim.
 ---@param bufnr integer
@@ -20,8 +20,8 @@ function M.is_allowed(bufnr)
 	return false
 end
 
----@param a { row: integer, col: integer }
----@param b { row: integer, col: integer }
+---@param a SmartMotionPosition
+---@param b SmartMotionPosition
 ---@return boolean
 function M.is_before(a, b)
 	return a.row < b.row or (a.row == b.row and a.col < b.col)
@@ -50,7 +50,7 @@ end
 
 --- Replace the text in several places, which do not overlap.
 ---@param bufnr integer
----@param edits { start_pos: { row: integer, col: integer }, end_pos: { row: integer, col: integer }, text?: string }[]
+---@param edits { start_pos: SmartMotionPosition, end_pos: SmartMotionPosition, text?: string }[]
 function M.replace(bufnr, edits)
 	local sorted = vim.list_extend({}, edits)
 	table.sort(sorted, function(a, b)
@@ -66,7 +66,7 @@ end
 
 --- Go on in insert mode, where one undo takes back what was deleted and what is typed.
 ---@param winid integer
----@param pos { row: integer, col: integer }
+---@param pos SmartMotionPosition
 ---@param on_leave? fun() Runs when insert mode ends
 ---@return integer augroup For what else has to stop when insert mode ends
 function M.start_insert(winid, pos, on_leave)
@@ -83,7 +83,7 @@ function M.start_insert(winid, pos, on_leave)
 		buffer = bufnr,
 		once = true,
 		callback = function()
-			pcall(vim.cmd, "undojoin")
+			pcall(vim.cmd.undojoin)
 		end,
 	})
 	vim.api.nvim_create_autocmd("InsertLeave", {
@@ -138,8 +138,9 @@ function M.type_in_all(winid, places, opts)
 	---@param i integer
 	---@return SmartMotionPlace
 	local function place_of(i)
-		local row, col, details = unpack(vim.api.nvim_buf_get_extmark_by_id(bufnr, NS, marks[i], { details = true }))
-		return { start_pos = { row = row, col = col }, end_pos = { row = details.end_row, col = details.end_col } }
+		local mark = vim.api.nvim_buf_get_extmark_by_id(bufnr, NS, marks[i], { details = true })
+		local details = mark[3] --[[@as vim.api.keyset.extmark_details]]
+		return { start_pos = { row = mark[1], col = mark[2] }, end_pos = { row = details.end_row, col = details.end_col } }
 	end
 
 	---@return string[]
@@ -161,7 +162,7 @@ function M.type_in_all(winid, places, opts)
 		for i = #marks, 2, -1 do
 			local place = place_of(i)
 			local first, last = place.start_pos, place.end_pos
-			pcall(vim.cmd, "undojoin")
+			pcall(vim.cmd.undojoin)
 			vim.api.nvim_buf_set_text(bufnr, first.row, first.col, last.row, last.col, lines)
 		end
 	end

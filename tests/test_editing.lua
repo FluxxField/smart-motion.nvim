@@ -141,7 +141,10 @@ T["pairs"]["S leaves out the last character with selection=exclusive"] = functio
 end
 
 T["pairs"]["whole lines get a pair on lines of its own"] = function()
-	expect.equality(lines_after("ysii{", { "a", "  b", "  c", "d" }, { cursor = { 2, 2 }, config = { auto_select_target = true } })[2], "  {")
+	expect.equality(
+		lines_after("ysii{", { "a", "  b", "  c", "d" }, { cursor = { 2, 2 }, config = { auto_select_target = true } })[2],
+		"  {"
+	)
 end
 
 -- Each of these is what Vim does with the same keys
@@ -222,6 +225,23 @@ T["yank_until and change_until stop before the target"] = function()
 	]]
 	expect.equality(press("Qj", { "one two three" }, { before = before }).register, "one two ")
 	expect.equality(press("Zjnew <Esc>", { "one two three" }, { before = before }).lines, { "new three" })
+end
+
+T["yy shows what it yanked, as long as the settings say"] = function()
+	helpers.setup_plugin({ presets = { yank = true }, yank_highlight_duration = 50 })
+	local bufnr = helpers.create_buf({ "one", "two" })
+	helpers.set_cursor(2, 0)
+
+	require("smart-motion.actions.yank_line").run()
+	local ns = vim.api.nvim_get_namespaces().smart_motion_yank
+	local marks = vim.api.nvim_buf_get_extmarks(bufnr, ns, 0, -1, {})
+	expect.equality(#marks, 1)
+	expect.equality(marks[1][2], 1)
+
+	vim.wait(500, function()
+		return #vim.api.nvim_buf_get_extmarks(bufnr, ns, 0, -1, {}) == 0
+	end)
+	expect.equality(#vim.api.nvim_buf_get_extmarks(bufnr, ns, 0, -1, {}), 0)
 end
 
 return T

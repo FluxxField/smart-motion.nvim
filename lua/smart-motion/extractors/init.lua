@@ -8,7 +8,7 @@ local repeat_char = require("smart-motion.extractors.repeat_char")
 local pass_through = require("smart-motion.extractors.pass_through")
 local pairs_extractor = require("smart-motion.extractors.pairs")
 
----@type SmartMotionRegistry<SmartMotionExtractorModuleEntry>
+---@type SmartMotionExtractorRegistry
 local extractors = require("smart-motion.core.registry")("extractors")
 
 --- @type table<string, SmartMotionExtractorModuleEntry>

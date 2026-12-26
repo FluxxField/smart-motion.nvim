@@ -223,7 +223,7 @@ function M.find_matches_in_line(needle, text, case_sensitive)
 		local word = text:sub(word_start, word_end)
 		local score, positions = M.match(needle, word, case_sensitive)
 
-		if score then
+		if score and positions then
 			-- Adjust positions to be relative to the line, not the word
 			local adjusted_positions = {}
 			for _, pos in ipairs(positions) do

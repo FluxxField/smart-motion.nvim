@@ -7,7 +7,7 @@ local M = {}
 
 --- Merges multiple action modules into one
 --- @param actions SmartMotionActionModuleEntry[]
---- @return SmartMotionActionModuleEntry
+--- @return fun(ctx: SmartMotionContext, cfg: SmartMotionValidConfig, motion_state: SmartMotionMotionState) run
 function M.merge(actions)
 	local function any(field)
 		return vim.iter(actions):any(function(action)
@@ -89,7 +89,7 @@ function M.set_register(bufnr, start_row, start_col, end_row, end_col, text, reg
 
 	registers.store(contents, regtype, operator, register)
 
-	-- Set change marks (needed for vim.hl.on_yank to know the region)
+	-- Set change marks (flash_yank and autocmds of the user read them)
 	-- Note: nvim_buf_set_mark only works for a-z/A-Z marks, not special marks like '[ and ']
 	-- Must use setpos() for these special marks
 	vim.fn.setpos("'[", { bufnr, start_row + 1, start_col + 1, 0 })
@@ -100,7 +100,7 @@ function M.set_register(bufnr, start_row, start_col, end_row, end_col, text, reg
 
 	-- Fire TextYankPost for user autocmds that don't rely on vim.v.event
 	-- Note: nvim_exec_autocmds does NOT populate vim.v.event, so autocmds
-	-- that call vim.hl.on_yank() won't work. We call it directly below.
+	-- that call vim.hl.on_yank() won't work. We highlight it ourselves below.
 	vim.api.nvim_exec_autocmds("TextYankPost", {
 		pattern = "*",
 		data = {
@@ -111,48 +111,31 @@ function M.set_register(bufnr, start_row, start_col, end_row, end_col, text, reg
 		},
 	})
 
-	-- Highlight the yanked region directly
-	-- Note: vim.highlight.on_yank() checks vim.v.event internally and returns early
-	-- if it's empty, so we must create the highlight ourselves using the marks
 	if operator == "y" then
-		local ns = vim.api.nvim_create_namespace("smart_motion_yank")
-		local pos1 = vim.fn.getpos("'[")
-		local pos2 = vim.fn.getpos("']")
-		-- getpos returns [bufnum, lnum, col, off] with 1-indexed line and col
-		local start_line = pos1[2] - 1
-		local start_col = pos1[3] - 1
-		local end_line = pos2[2] - 1
-		local end_col = pos2[3] -- exclusive end, so no -1
-
-		-- Handle linewise vs characterwise
-		if regtype == "l" then
-			-- Linewise: highlight full lines
-			for line = start_line, end_line do
-				vim.api.nvim_buf_add_highlight(bufnr, ns, "IncSearch", line, 0, -1)
-			end
-		else
-			-- Characterwise
-			if start_line == end_line then
-				vim.api.nvim_buf_add_highlight(bufnr, ns, "IncSearch", start_line, start_col, end_col)
-			else
-				-- Multi-line characterwise
-				vim.api.nvim_buf_add_highlight(bufnr, ns, "IncSearch", start_line, start_col, -1)
-				for line = start_line + 1, end_line - 1 do
-					vim.api.nvim_buf_add_highlight(bufnr, ns, "IncSearch", line, 0, -1)
-				end
-				vim.api.nvim_buf_add_highlight(bufnr, ns, "IncSearch", end_line, 0, end_col)
-			end
-		end
-
-		-- Clear after timeout
-		local config = require("smart-motion.config")
-		local duration = config.validated and config.validated.yank_highlight_duration or 150
-		vim.defer_fn(function()
-			if vim.api.nvim_buf_is_valid(bufnr) then
-				vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
-			end
-		end, duration)
+		M.flash_yank(bufnr, regtype == "l")
 	end
+end
+
+--- Highlight what was just yanked, from the '[ mark to the '] mark.
+--- vim.hl does this only inside of a real TextYankPost event.
+---@param bufnr integer
+---@param is_linewise boolean
+function M.flash_yank(bufnr, is_linewise)
+	local config = require("smart-motion.config")
+	local ns = vim.api.nvim_create_namespace("smart_motion_yank")
+	local first, last = vim.fn.getpos("'["), vim.fn.getpos("']")
+	vim.api.nvim_buf_set_extmark(bufnr, ns, first[2] - 1, is_linewise and 0 or first[3] - 1, {
+		end_row = is_linewise and last[2] or last[2] - 1,
+		end_col = is_linewise and 0 or last[3],
+		hl_group = "IncSearch",
+		strict = false,
+	})
+
+	vim.defer_fn(function()
+		if vim.api.nvim_buf_is_valid(bufnr) then
+			vim.api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
+		end
+	end, config.validated and config.validated.yank_highlight_duration or config.defaults.yank_highlight_duration)
 end
 
 return M

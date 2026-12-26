@@ -5,13 +5,13 @@ local consts = require("smart-motion.consts")
 local DIRECTION = consts.DIRECTION
 
 ---@class SmartMotionRange
----@field start_pos { row: integer, col: integer }
----@field end_pos { row: integer, col: integer } Exclusive
+---@field start_pos SmartMotionPosition
+---@field end_pos SmartMotionPosition Exclusive
 ---@field linewise boolean Whether it covers whole lines
 ---@field inclusive? boolean Whether the motion ends on its last character, like e, and not before it, like w
 ---@field ends_on_line_before? boolean Whether Vim's rule for motions that end at the start of a line applied
 
----@type SmartMotionRegistry<SmartMotionRangeModuleEntry>
+---@class SmartMotionRanges: SmartMotionRangeRegistry
 local ranges = require("smart-motion.core.registry")("ranges")
 
 ---@param bufnr integer
@@ -22,13 +22,13 @@ local function get_line(bufnr, row)
 end
 
 ---@param ctx SmartMotionContext
----@return { row: integer, col: integer }
+---@return SmartMotionPosition
 local function cursor_pos(ctx)
 	return { row = ctx.cursor_line, col = ctx.cursor_col }
 end
 
----@param a { row: integer, col: integer }
----@param b { row: integer, col: integer }
+---@param a SmartMotionPosition
+---@param b SmartMotionPosition
 ---@return boolean
 local function is_before(a, b)
 	return a.row < b.row or (a.row == b.row and a.col < b.col)
@@ -38,7 +38,7 @@ end
 --- the next line: Vim stops at the end of the line that word is on.
 ---@param ctx SmartMotionContext
 ---@param motion_state SmartMotionMotionState
----@return { row: integer, col: integer }
+---@return SmartMotionPosition
 local function word_motion_end(ctx, motion_state)
 	local target, cursor = motion_state.selected_jump_target, cursor_pos(ctx)
 	local word = target.start_pos
@@ -153,7 +153,7 @@ ranges.register_many(range_entries)
 
 --- Whether only blanks come before a position on its line.
 ---@param bufnr integer
----@param pos { row: integer, col: integer }
+---@param pos SmartMotionPosition
 ---@return boolean
 function ranges.starts_line(bufnr, pos)
 	return pos.col <= #get_line(bufnr, pos.row):match("^%s*")
@@ -163,7 +163,8 @@ end
 ---@param ctx SmartMotionContext
 ---@return integer
 function ranges.wanted_column(ctx)
-	local first, last = unpack(vim.fn.virtcol({ ctx.cursor_line + 1, ctx.cursor_col + 1 }, true))
+	local columns = vim.fn.virtcol({ ctx.cursor_line + 1, ctx.cursor_col + 1 }, true) --[[@as integer[] ]]
+	local first, last = columns[1], columns[2]
 	local line = vim.api.nvim_buf_get_lines(ctx.bufnr, ctx.cursor_line, ctx.cursor_line + 1, false)[1]
 	return line:sub(ctx.cursor_col + 1, ctx.cursor_col + 1) == "\t" and last or first
 end
@@ -249,7 +250,7 @@ function ranges.resolve(ctx, motion_state)
 	local entry = ranges.get_by_name(name)
 	if not entry then
 		require("smart-motion.core.log").error("Unknown range '" .. name .. "'")
-		entry = ranges.get_by_name("target")
+		entry = ranges.get_by_name("target") --[[@as SmartMotionRangeModuleEntry]]
 	end
 
 	local range = entry.run(ctx, require("smart-motion.config").validated, motion_state)

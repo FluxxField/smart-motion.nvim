@@ -1,12 +1,12 @@
 local entries = require("smart-motion.visualizers.entries")
 local EXIT_TYPE = require("smart-motion.consts").EXIT_TYPE
 
----@type SmartMotionVisualizerModuleEntry
+---@class SmartMotion.visualizers.Quickfix: SmartMotionVisualizerModuleEntry
 local M = {}
 
 --- Put the targets in the quickfix list, or the location list with use_loclist, and open it
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local items = vim.tbl_map(function(entry)

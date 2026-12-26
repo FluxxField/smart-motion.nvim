@@ -2,13 +2,13 @@ local pair_defs = require("smart-motion.utils.pair_defs")
 local surround_add = require("smart-motion.actions.surround_add")
 local log = require("smart-motion.core.log")
 
----@type SmartMotionActionModuleEntry
+---@class SmartMotion.actions.SurroundPaste: SmartMotionActionModuleEntry
 local M = {}
 
 --- Wrap a target with the pair that `ds` last removed.
 --- Mapped to `gzp` in normal mode. Supports multi-target.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local target = motion_state.selected_jump_target

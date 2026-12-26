@@ -1,12 +1,12 @@
 local log = require("smart-motion.core.log")
 local pair_defs = require("smart-motion.utils.pair_defs")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Pairs: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- @param bufnr integer
---- @param open { row: integer, col: integer }
---- @param close { row: integer, col: integer }
+--- @param open SmartMotionPosition
+--- @param close SmartMotionPosition
 --- @param open_char string
 --- @param close_char string
 --- @return table Pair data object
@@ -45,7 +45,8 @@ function M.strings_in(line)
 			return strings
 		end
 
-		local quote, last = line:sub(first, first), first
+		local quote = line:sub(first, first)
+		local last = first ---@type integer?
 		repeat
 			last = line:find(quote, last + 1, true)
 		until not last or not is_escaped(line, last - 1)

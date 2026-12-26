@@ -77,7 +77,9 @@ local function register(typed_register)
 
 	vim.go.operatorfunc = OPERATORFUNC
 	registering = true
-	local ok, err = pcall(vim.cmd, "noautocmd normal! " .. registers.prefix(typed_register) .. "g@l")
+	local ok, err = pcall(function()
+		vim.cmd("noautocmd normal! " .. registers.prefix(typed_register) .. "g@l")
+	end)
 	registering = false
 	if not ok then
 		log.debug("Could not register the change for `.`: " .. tostring(err))
@@ -90,7 +92,7 @@ end
 
 --- Run an action, and if it changes text make `.` repeat it.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param action SmartMotionActionModuleEntry
 function M.run_action(ctx, cfg, motion_state, action)
@@ -128,10 +130,11 @@ end
 
 --- Find what the last change applies to at the current cursor position.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@return Target?
-local function find_target(ctx, cfg, motion_state)
+---@param change SmartMotionLastChange
+---@return SmartMotionTarget?
+local function find_target(ctx, cfg, motion_state, change)
 	if motion_state.count_select then
 		require("smart-motion.core.engine.pipeline").run(ctx, cfg, motion_state)
 		require("smart-motion.core.selection").run(ctx, cfg, motion_state)
@@ -140,15 +143,15 @@ local function find_target(ctx, cfg, motion_state)
 
 	require("smart-motion.core.engine.pipeline").run(ctx, cfg, motion_state)
 
-	if last_change.nth then
-		return targets.on_side(ctx, motion_state, last_change.before_cursor)[last_change.nth]
+	if change.nth then
+		return targets.on_side(ctx, motion_state, change.before_cursor or false)[change.nth]
 	end
 
 	return targets.get_target_at_cursor(ctx, cfg, motion_state)
 end
 
 --- Set up the last change again for the current cursor position.
----@return SmartMotionContext?, SmartMotionConfig?, SmartMotionMotionState?
+---@return SmartMotionContext?, SmartMotionValidConfig?, SmartMotionMotionState?
 local function resolve_again()
 	if not last_change then
 		return
@@ -171,7 +174,7 @@ local function resolve_again()
 	-- `.` changes text at the cursor, also when the labels were in several windows
 	state.set_rules(motion_state, { multi_window = false })
 
-	motion_state.selected_jump_target = find_target(ctx, cfg, motion_state)
+	motion_state.selected_jump_target = find_target(ctx, cfg, motion_state, last_change) --[[@as SmartMotionTarget]]
 	if motion_state.selected_jump_target then
 		return ctx, cfg, motion_state
 	end
@@ -227,7 +230,7 @@ function M.select()
 
 	if not range then
 		local ctx, _, motion_state = resolve_again()
-		range = motion_state and change_range(ctx, motion_state)
+		range = ctx and motion_state and change_range(ctx, motion_state)
 	end
 
 	if not range then

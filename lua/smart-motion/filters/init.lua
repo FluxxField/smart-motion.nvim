@@ -3,7 +3,7 @@ local merge = require("smart-motion.filters.utils").merge
 
 local first_target = require("smart-motion.filters.first_target")
 
----@type SmartMotionRegistry<SmartMotionFilterModuleEntry>
+---@type SmartMotionFilterRegistry
 local filters = require("smart-motion.core.registry")("filters")
 
 local DIRECTION = require("smart-motion.consts").DIRECTION

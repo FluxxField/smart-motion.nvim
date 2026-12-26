@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.GitHunks: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Try to get hunks from gitsigns.nvim (most common git integration)
@@ -84,7 +84,7 @@ local function get_git_diff_hunks(bufnr)
 	end
 
 	local hunks = {}
-	for _, change in ipairs(changes) do
+	for _, change in ipairs(changes --[[@as integer[][] ]]) do
 		local _, old_count, new_start, new_count = unpack(change)
 		-- Deleted lines leave none, so the line before them stands for them
 		local start = math.max(new_start, 1)

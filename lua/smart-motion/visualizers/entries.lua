@@ -2,7 +2,7 @@
 local M = {}
 
 ---@class SmartMotionListEntry
----@field target Target
+---@field target SmartMotionTarget
 ---@field text string One line that says what the target is
 ---@field bufnr integer
 ---@field path string Full path, "" for a buffer without a file
@@ -13,7 +13,7 @@ local M = {}
 ---@field end_col integer 0-indexed, not part of the target
 
 --- A piece of code is easier to recognize by its line than by its own text, which can be many lines.
----@param target Target
+---@param target SmartMotionTarget
 ---@param line string
 ---@return string
 local function describe(target, line)

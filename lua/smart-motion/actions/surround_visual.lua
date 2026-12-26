@@ -1,7 +1,7 @@
 local edit = require("smart-motion.utils.edit")
 local surround_add = require("smart-motion.actions.surround_add")
 
----@type SmartMotionActionModuleEntry
+---@class SmartMotion.actions.SurroundVisual: SmartMotionActionModuleEntry
 local M = {}
 
 --- What a block selection covers of each line. Lines that end before the block have nothing in it.
@@ -50,7 +50,10 @@ function M.run()
 		or { surround_add.range_between_marks(bufnr, "<", ">", mode == "V") }
 
 	local pair = surround_add.ask(bufnr, ranges)
-	for _, range in ipairs(pair and ranges or {}) do
+	if not pair then
+		return
+	end
+	for _, range in ipairs(ranges) do
 		surround_add.wrap(bufnr, range, pair)
 	end
 end

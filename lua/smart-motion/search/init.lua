@@ -21,7 +21,7 @@ M._ctx = nil -- stored context for incremental labels
 local has_keymap = false
 
 --- Sets up autocmds and keymaps for native search label overlay, unless `native_search` is false.
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 function M.setup(cfg)
 	-- The user can have turned it off since the last time
 	if has_keymap then
@@ -45,7 +45,7 @@ function M.setup(cfg)
 				return
 			end
 
-			M._from_normal = vim.v.event.old_mode == "n"
+			M._from_normal = vim.v.event["old_mode"] == "n"
 			M._active = M._from_normal and M._enabled
 			M._pattern = nil
 		end,

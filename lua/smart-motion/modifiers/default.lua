@@ -1,6 +1,6 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionModifierModuleEntry
+---@class SmartMotion.modifiers.Default: SmartMotionStepModule
 local M = {}
 
 function M.run(ctx, cfg, motion_state, target)

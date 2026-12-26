@@ -1,10 +1,10 @@
 local log = require("smart-motion.core.log")
 
----@type SmartMotionActionModuleEntry
+---@class SmartMotion.actions.RunMotion: SmartMotionActionModuleEntry
 local M = {}
 
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local engine = require("smart-motion.core.engine")

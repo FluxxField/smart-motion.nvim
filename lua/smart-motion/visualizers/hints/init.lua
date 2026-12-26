@@ -7,14 +7,14 @@ local log = require("smart-motion.core.log")
 local state = require("smart-motion.core.state")
 local target_utils = require("smart-motion.core.targets")
 
----@type SmartMotionVisualizerModuleEntry
+---@class SmartMotion.visualizers.Hints: SmartMotionVisualizerModuleEntry
 local M = {}
 
 --- Generates hint labels based on motion state.
 -- Uses single-character labels first, and double-character labels if needed.
 -- If there are more targets than labels, uses all available labels (graceful fallback).
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@return string[] Final ordered list of hint labels.
 function M.generate_hint_labels(ctx, cfg, motion_state)
@@ -68,7 +68,7 @@ end
 
 --- Generates, assigns and applies labels in a single pass.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local targets = motion_state.jump_targets or {}

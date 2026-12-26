@@ -1,4 +1,4 @@
----@type SmartMotionPicker
+---@class SmartMotion.picker.telescope: SmartMotionPicker
 local M = {}
 
 function M.is_available()

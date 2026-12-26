@@ -11,27 +11,27 @@ local M = {}
 
 --- Pieces are never changed, a step makes a new one. That makes undo a list of older lists.
 ---@class SmartMotionPiece
----@field target Target The one with the label
----@field start_pos { row: integer, col: integer }
----@field end_pos { row: integer, col: integer }
----@field type? TargetType
+---@field target SmartMotionTarget The one with the label
+---@field start_pos SmartMotionPosition
+---@field end_pos SmartMotionPosition
+---@field type? SmartMotionTargetType
 ---@field is_grown boolean
 ---@field smaller? SmartMotionPiece What it was before it grew to a node
 
----@param a { row: integer, col: integer }
----@param b { row: integer, col: integer }
+---@param a SmartMotionPosition
+---@param b SmartMotionPosition
 ---@return boolean
 local function is_before(a, b)
 	return a.row < b.row or (a.row == b.row and a.col < b.col)
 end
 
----@param item SmartMotionPiece|Target
+---@param item SmartMotionPiece|SmartMotionTarget
 ---@return integer
 local function bufnr_of(item)
 	return (item.target or item).metadata.bufnr
 end
 
----@param target Target
+---@param target SmartMotionTarget
 ---@return SmartMotionPiece
 local function new_piece(target)
 	return {
@@ -59,9 +59,9 @@ end
 
 --- The first target after a piece, and the last one before it.
 ---@param piece SmartMotionPiece
----@param targets Target[]
----@return Target? next
----@return Target? previous
+---@param targets SmartMotionTarget[]
+---@return SmartMotionTarget? next
+---@return SmartMotionTarget? previous
 local function neighbours(piece, targets)
 	local next_target, previous
 	for _, target in ipairs(targets) do
@@ -80,7 +80,7 @@ local function neighbours(piece, targets)
 end
 
 --- What the keys do to a piece. Nil when there is nothing to grow into.
----@type table<string, fun(piece: SmartMotionPiece, targets: Target[]): SmartMotionPiece?>
+---@type table<string, fun(piece: SmartMotionPiece, targets: SmartMotionTarget[]): SmartMotionPiece?>
 local STEPS = {
 	expand_forward = function(piece, targets)
 		local next_target = neighbours(piece, targets)
@@ -134,7 +134,7 @@ local function is_growing(action)
 	return action ~= nil and (action == STRETCH or STEPS[action] ~= nil)
 end
 
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param key string
 ---@return string? action
 local function action_of(cfg, key)
@@ -143,7 +143,7 @@ local function action_of(cfg, key)
 end
 
 --- Whether a key grows the target at the cursor when it is typed instead of a label.
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param key string
 ---@return boolean
@@ -152,22 +152,22 @@ function M.starts_with(cfg, motion_state, key)
 end
 
 --- The keys of starts_with that a label could have, all in one string.
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@return string
 function M.reserved_keys(cfg, motion_state)
-	return vim.iter(vim.tbl_keys(cfg.expansion_keys or {}))
-		:map(function(key)
-			return vim.api.nvim_replace_termcodes(key, true, true, true)
-		end)
-		:filter(function(key)
-			return vim.fn.strchars(key) == 1 and M.starts_with(cfg, motion_state, key)
-		end)
-		:join("")
+	local reserved = ""
+	for key in pairs(cfg.expansion_keys or {}) do
+		local char = vim.api.nvim_replace_termcodes(key, true, true, true)
+		if vim.fn.strchars(char) == 1 and M.starts_with(cfg, motion_state, char) then
+			reserved = reserved .. char
+		end
+	end
+	return reserved
 end
 
 ---@param piece SmartMotionPiece
----@param other SmartMotionPiece|Target
+---@param other SmartMotionPiece|SmartMotionTarget
 ---@return boolean
 local function overlaps(piece, other)
 	return bufnr_of(piece) == bufnr_of(other)
@@ -193,7 +193,7 @@ end
 
 --- Add a target, or take away the piece it is in.
 ---@param pieces SmartMotionPiece[]
----@param target Target
+---@param target SmartMotionTarget
 ---@return SmartMotionPiece[]
 local function toggle(pieces, target)
 	local others = vim.tbl_filter(function(piece)
@@ -206,7 +206,7 @@ local function toggle(pieces, target)
 end
 
 ---@param piece SmartMotionPiece
----@return Target
+---@return SmartMotionTarget
 local function to_target(piece)
 	if not piece.is_grown then
 		return piece.target
@@ -232,16 +232,19 @@ local function select_pieces(motion_state, pieces)
 		return is_before(b.start_pos, a.start_pos)
 	end)
 
-	local selected = vim.tbl_map(to_target, pieces)
+	---@type SmartMotionTarget[], boolean?
+	local selected, is_grown = {}, nil
+	for _, piece in ipairs(pieces) do
+		table.insert(selected, to_target(piece))
+		is_grown = is_grown or piece.is_grown or nil
+	end
 	motion_state.selected_jump_target = selected[#selected]
-	motion_state.selected_jump_targets = #selected > 1 and selected or nil
-	motion_state.is_expanded_range = vim.iter(pieces):any(function(piece)
-		return piece.is_grown
-	end) or nil
+	motion_state.selected_jump_targets = (#selected > 1 and selected or nil) --[[@as SmartMotionTarget[] ]]
+	motion_state.is_expanded_range = is_grown
 end
 
 ---@param bufnr integer
----@param pos { row: integer, col: integer }
+---@param pos SmartMotionPosition
 ---@param text string
 ---@param position? string
 local function show_hint(bufnr, pos, text, position)
@@ -254,7 +257,7 @@ end
 
 --- Show the pieces, with the labels while one is asked for and what + and - would add otherwise.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param pieces SmartMotionPiece[]
 ---@param with_labels boolean
@@ -294,7 +297,7 @@ local function draw(ctx, cfg, motion_state, pieces, with_labels, can_undo)
 end
 
 --- Read a label.
----@return Target? target
+---@return SmartMotionTarget? target
 ---@return boolean is_label False for a key that no label starts with
 local function read_label(ctx, cfg, motion_state, key)
 	local _, entry = multi_selection._resolve_hint_key(key, ctx, cfg, motion_state)
@@ -302,7 +305,7 @@ local function read_label(ctx, cfg, motion_state, key)
 end
 
 --- The keys and what they do.
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param is_wanted? fun(action: string): boolean
 ---@return SmartMotionKeyHelpItem[]
 function M.all_keys(cfg, is_wanted)
@@ -320,7 +323,7 @@ function M.all_keys(cfg, is_wanted)
 	return items
 end
 
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param piece SmartMotionPiece?
 ---@param can_undo boolean
@@ -342,11 +345,15 @@ local function next_keys(cfg, motion_state, piece, can_undo)
 	return items
 end
 
+---@class SmartMotionGrowOpts
+---@field picking? boolean Start with labels for other pieces
+---@field stretching? boolean Start with labels for how far to grow
+
 --- Read keys until one is not about the selection.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@param opts { picking?: boolean, stretching?: boolean }
+---@param opts SmartMotionGrowOpts
 ---@return SmartMotionPiece[]? pieces Nil when cancelled
 ---@return string? key The key that ended it, for the action
 local function edit(ctx, cfg, motion_state, opts)
@@ -415,9 +422,9 @@ end
 --- Let the user grow the selected target with expansion_keys, or pick several.
 --- Leaves the result in selected_jump_target and selected_jump_targets, both nil when cancelled.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@param opts? { picking?: boolean, stretching?: boolean } Start with labels, for other pieces or for how far to grow
+---@param opts? SmartMotionGrowOpts
 ---@return string? key The key that ended it. It is meant for the action
 function M.run(ctx, cfg, motion_state, opts)
 	opts = opts or {}

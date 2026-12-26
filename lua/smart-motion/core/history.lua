@@ -141,7 +141,7 @@ end
 ---@param bufnr integer
 ---@param entry table
 ---@param lines? string[] All lines of the buffer, when the caller has them
----@return { start_pos: { row: integer, col: integer }, end_pos: { row: integer, col: integer } }? range
+---@return { start_pos: SmartMotionPosition, end_pos: SmartMotionPosition }? range
 function M.locate(bufnr, entry, lines)
 	local target = entry.target
 	local start, stop = target.start_pos, target.end_pos or target.start_pos
@@ -1242,7 +1242,7 @@ end
 local is_set_up = false
 
 --- Initialize history persistence: apply config, load from disk, set up autocmds.
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 function M.setup(cfg)
 	if cfg.history_max_size and type(cfg.history_max_size) == "number" then
 		M.max_size = cfg.history_max_size

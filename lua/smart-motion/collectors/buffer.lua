@@ -1,4 +1,4 @@
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Buffer: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Collects the whole buffer as one target.

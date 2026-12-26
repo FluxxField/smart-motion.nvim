@@ -115,7 +115,7 @@ local function search_key(ctx, cfg, motion_state, extractor, timeout_ms)
 end
 
 --- Search while the user types. A pause, or the extractor, ends the typing.
----@return string next_step
+---@return string? next_step
 local function find_while_typing(ctx, cfg, motion_state)
 	local extractor = module_loader.get_module(ctx, cfg, motion_state, "extractor")
 	motion_state.last_search_text = motion_state.search_text
@@ -156,9 +156,9 @@ local function find_while_typing(ctx, cfg, motion_state)
 end
 
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@return string next_step One of consts.EXIT_TYPE
+---@return string? next_step One of consts.EXIT_TYPE
 function M.run(ctx, cfg, motion_state)
 	if motion_state.is_searching_mode then
 		return find_while_typing(ctx, cfg, motion_state)

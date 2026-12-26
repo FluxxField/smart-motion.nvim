@@ -161,8 +161,8 @@ end
 
 --- Search for text and let the user pick the syntax around it.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
----@return Target|nil
+---@param cfg SmartMotionValidConfig
+---@return SmartMotionTarget|nil
 local function pick(ctx, cfg)
 	local state = require("smart-motion.core.state")
 	local highlight = require("smart-motion.core.highlight")
@@ -224,7 +224,7 @@ local function pick(ctx, cfg)
 		elseif char == input.ENTER then -- Enter - proceed to selection immediately
 			break
 		elseif input.is_backspace(char) then
-			local text = motion_state.search_text
+			local text = motion_state.search_text or ""
 			motion_state.search_text = vim.fn.strcharpart(text, 0, vim.fn.strchars(text) - 1)
 		else
 			motion_state.search_text = motion_state.search_text .. char

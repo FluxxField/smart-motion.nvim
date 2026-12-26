@@ -2,7 +2,7 @@ local run_motion = require("smart-motion.actions.run_motion")
 
 local merge = require("smart-motion.actions.utils").merge
 
----@type SmartMotionRegistry<SmartMotionActionModuleEntry>
+---@type SmartMotionActionRegistry
 local actions = require("smart-motion.core.registry")("actions")
 
 --- @type table<string, SmartMotionActionModuleEntry>

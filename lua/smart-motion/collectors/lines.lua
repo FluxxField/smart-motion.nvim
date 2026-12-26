@@ -3,8 +3,9 @@ local line_window = require("smart-motion.utils.line_window")
 ---@class SmartMotionLineData
 ---@field line_number integer
 ---@field text string
+---@field metadata? table
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.Lines: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Collects the lines a motion looks at.

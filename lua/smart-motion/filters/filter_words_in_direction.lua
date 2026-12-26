@@ -2,7 +2,7 @@ local DIRECTION = require("smart-motion.consts").DIRECTION
 local after_cursor = require("smart-motion.filters.filter_words_after_cursor")
 local before_cursor = require("smart-motion.filters.filter_words_before_cursor")
 
----@type SmartMotionFilterModuleEntry
+---@class SmartMotion.filters.FilterWordsInDirection: SmartMotionStepModule
 local M = {}
 
 function M.run(ctx, cfg, motion_state, target)

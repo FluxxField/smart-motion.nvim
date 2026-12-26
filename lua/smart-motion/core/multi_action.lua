@@ -42,8 +42,8 @@ local SELF_MANAGED_ACTIONS = {
 }
 
 --- Sort targets in forward document order (top-left first), and those in the current buffer first.
----@param targets Target[]
----@return Target[]
+---@param targets SmartMotionTarget[]
+---@return SmartMotionTarget[]
 local function sort_forward(targets)
 	local current = vim.api.nvim_get_current_buf()
 	local sorted = vim.list_extend({}, targets)
@@ -64,7 +64,7 @@ end
 ---@field texts string[]
 
 --- What an action covers, per buffer.
----@param forward Target[] Targets sorted in forward doc order
+---@param forward SmartMotionTarget[] Targets sorted in forward doc order
 ---@param linewise boolean
 ---@return SmartMotionPieces[]
 local function pieces_of(forward, linewise)
@@ -109,7 +109,7 @@ end
 
 --- Yank, delete or change all targets. A change types in all of them that are in one buffer.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param action SmartMotionMultiAction
 local function run_together(ctx, cfg, motion_state, action)
@@ -128,12 +128,10 @@ local function run_together(ctx, cfg, motion_state, action)
 		require("smart-motion.actions.jump").run(ctx, cfg, motion_state)
 	end
 
-	local texts = vim.iter(buffers)
-		:map(function(pieces)
-			return pieces.texts
-		end)
-		:flatten()
-		:totable()
+	local texts = {}
+	for _, pieces in ipairs(buffers) do
+		vim.list_extend(texts, pieces.texts)
+	end
 	local places = buffers[1].places
 	local first, last = places[1].start_pos, places[#places].end_pos
 	action_utils.set_register(
@@ -165,7 +163,7 @@ end
 --- Run multi-target action dispatch.
 --- Expects motion_state.selected_jump_targets to be set (reverse-sorted).
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param action_module? SmartMotionActionModuleEntry
 function M.run(ctx, cfg, motion_state, action_module)

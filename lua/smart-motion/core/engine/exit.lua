@@ -10,7 +10,7 @@ local M = {}
 --- Resolve the action name for multi_action dispatch.
 --- Checks the action registry to find the name matching the resolved action module.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 ---@param action_module table|nil
 ---@return string|nil
@@ -40,7 +40,7 @@ end
 
 --- Run the action of the motion on the selected target.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.act(ctx, cfg, motion_state)
 	local action = module_loader.get_module(ctx, cfg, motion_state, "action")

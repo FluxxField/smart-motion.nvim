@@ -217,7 +217,7 @@ end
 
 --- Counts the targets that were found, and the labels they need. Labels of an earlier search are gone.
 --- @param ctx SmartMotionContext
---- @param cfg SmartMotionConfig
+--- @param cfg SmartMotionValidConfig
 --- @param motion_state SmartMotionMotionState
 function M.finalize_motion_state(ctx, cfg, motion_state)
 	motion_state.jump_target_count = #motion_state.jump_targets

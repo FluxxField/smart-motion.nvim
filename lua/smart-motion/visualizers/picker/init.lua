@@ -7,7 +7,7 @@ local EXIT_TYPE = require("smart-motion.consts").EXIT_TYPE
 ---@field is_enabled fun(): boolean Did the user choose it as their picker, as far as we can see
 ---@field open fun(entries: SmartMotionListEntry[], opts: { title: string, on_pick: fun(entry?: SmartMotionListEntry) })
 
----@type SmartMotionVisualizerModuleEntry
+---@class SmartMotion.visualizers.Picker: SmartMotionVisualizerModuleEntry
 local M = {}
 
 --- In the order they are tried
@@ -22,19 +22,22 @@ end
 ---@param wanted? string One of PICKERS, or nil for the first one that is there
 ---@return SmartMotionPicker
 local function choose(wanted)
-	if vim.tbl_contains(PICKERS, wanted) and load(wanted).is_available() then
+	if wanted and vim.tbl_contains(PICKERS, wanted) and load(wanted).is_available() then
 		return load(wanted)
 	end
-	return load(vim.iter(PICKERS):find(function(name)
-		return load(name).is_enabled()
-	end))
+	for _, name in ipairs(PICKERS) do
+		if load(name).is_enabled() then
+			return load(name)
+		end
+	end
+	return load("select")
 end
 
 --- Go on where the motion stopped to wait for the picker.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
----@param target Target
+---@param target SmartMotionTarget
 local function act(ctx, cfg, motion_state, target)
 	if not vim.api.nvim_win_is_valid(ctx.winid) or not vim.api.nvim_buf_is_valid(target.metadata.bufnr) then
 		return
@@ -51,7 +54,7 @@ local function act(ctx, cfg, motion_state, target)
 end
 
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local list = entries.get(ctx, motion_state)

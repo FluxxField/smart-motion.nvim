@@ -26,7 +26,7 @@ end
 
 --- Selects what the user means when they go on without a label.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.select_without_label(ctx, cfg, motion_state)
 	local target
@@ -42,7 +42,7 @@ end
 --- Selects a target the way the motion's `selection` says, by label unless it names another one.
 --- These are the same modules that `selection_keys` binds to keys while labels are shown.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	local name = selection_name(motion_state)
@@ -63,7 +63,7 @@ end
 --- Resets state, clears highlights, runs pipeline + visualizer, then recurses to selection.
 --- Mirrors the search-mode re-run pattern in loop.lua.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M._rerun_pipeline(ctx, cfg, motion_state)
 	local state = require("smart-motion.core.state")
@@ -94,7 +94,7 @@ end
 
 --- Waits for the user to press a hint key and handles both single and double character hints.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.wait_for_hint_selection(ctx, cfg, motion_state)
 	log.debug("Waiting for user hint selection (mode: " .. tostring(motion_state.selection_mode) .. ")")
@@ -147,7 +147,7 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 	local is_first = motion_state.selection_mode == consts.SELECTION_MODE.FIRST
 	local is_skip_key = motion_state.skip_label_keys and motion_state.skip_label_keys:find(char, 1, true)
 	if is_first and (is_skip_key or expansion.starts_with(cfg, motion_state, char)) then
-		motion_state.selected_jump_target = targets.get_target_at_cursor(ctx, cfg, motion_state)
+		motion_state.selected_jump_target = targets.get_target_at_cursor(ctx, cfg, motion_state) --[[@as SmartMotionTarget]]
 		input.put_back(char)
 		return
 	end

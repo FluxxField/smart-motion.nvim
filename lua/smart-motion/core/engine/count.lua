@@ -12,7 +12,10 @@ function M.case(ctx, motion, entry, number)
 	if type(case) == "function" then
 		case = case(ctx, motion, number)
 	end
-	return case == true and {} or case or nil
+	if case == true then
+		return {}
+	end
+	return case or nil --[[@as SmartMotionCase?]]
 end
 
 --- Make the motion select its Nth target instead of showing labels.

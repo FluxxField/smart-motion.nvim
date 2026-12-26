@@ -39,7 +39,7 @@ M.ALIASES = {
 M.DELIMITERS = "()[]{}<>\"'`"
 
 --- The pair `ds` last removed, for `gzp`
---- @type { open: string, close: string }|nil
+--- @type SmartMotionSurroundPair|nil
 M.last_removed = nil
 
 --- Special pair types that require a name prompt.
@@ -52,7 +52,7 @@ M.SPECIAL_PAIRS = {
 --- Builds open/close text for a special pair given a user-supplied name.
 --- @param special_type string "tag" or "function_call"
 --- @param name string The tag name or function name
---- @return { open: string, close: string, pad: boolean }|nil
+--- @return SmartMotionSurroundPair|nil
 function M.build_special_pair(special_type, name)
 	if not name or name == "" then
 		return nil
@@ -107,7 +107,7 @@ function M.get_pair(char)
 end
 
 --- The text to put before and after what is surrounded.
---- @param pair { open: string, close: string, pad: boolean }
+--- @param pair SmartMotionSurroundPair
 --- @return string open_text
 --- @return string close_text
 function M.texts(pair)
@@ -124,17 +124,19 @@ local function pair_keys()
 	for _, chars in ipairs({ M.PAIRS, M.ALIASES, M.SPECIAL_PAIRS }) do
 		for char in pairs(chars) do
 			local pair = M.get_pair(char)
-			if pair.special then
+			if pair and pair.special then
 				pair = M.build_special_pair(pair.special, "name")
 			end
-			local open_text, close_text = M.texts(pair)
-			table.insert(items, { key = char, label = open_text .. "word" .. close_text })
+			if pair then
+				local open_text, close_text = M.texts(pair)
+				table.insert(items, { key = char, label = open_text .. "word" .. close_text })
+			end
 		end
 	end
 	return key_help.sort(items)
 end
 
---- @return { open: string, close: string, pad: boolean }|nil
+--- @return SmartMotionSurroundPair|nil
 local function read_pair()
 	local char
 	-- Enter picks a target, so it can still arrive when the only target was picked without it
@@ -162,7 +164,7 @@ end
 --- Ask the user for a pair: a delimiter character, then a name if it is a tag or function.
 --- `.` uses the answer from the first time.
 --- @param motion_state? SmartMotionMotionState
---- @return { open: string, close: string, pad: boolean }|nil Nil when cancelled or not a pair
+--- @return SmartMotionSurroundPair|nil Nil when cancelled or not a pair
 function M.ask(motion_state)
 	if motion_state and motion_state.is_repeating and motion_state.surround_pair then
 		return motion_state.surround_pair

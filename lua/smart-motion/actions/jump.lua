@@ -6,13 +6,13 @@ local visual = require("smart-motion.utils.visual")
 local DIRECTION = consts.DIRECTION
 local HINT_POSITION = consts.HINT_POSITION
 
----@type SmartMotionActionModuleEntry
+---@class SmartMotion.actions.Jump: SmartMotionActionModuleEntry
 local M = {}
 
 --- Where the cursor goes: on the target, or next to it for t and T.
----@param target Target
+---@param target SmartMotionTarget
 ---@param motion_state SmartMotionMotionState
----@return { row: integer, col: integer }
+---@return SmartMotionPosition
 local function landing_pos(target, motion_state)
 	local start_pos, end_pos = target.start_pos, target.end_pos
 	if motion_state.hint_position == HINT_POSITION.END then
@@ -29,7 +29,7 @@ end
 
 --- Executes the actual cursor movement to the given target.
 ---@param ctx SmartMotionContext
----@param cfg SmartMotionConfig
+---@param cfg SmartMotionValidConfig
 ---@param motion_state SmartMotionMotionState
 function M.run(ctx, cfg, motion_state)
 	-- d3w works from the cursor, so there is nowhere to go. Going there would scroll and open folds.

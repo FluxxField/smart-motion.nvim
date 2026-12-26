@@ -92,7 +92,7 @@ local function global_pin_keys(letter)
 	return ("<Cmd>lua require('smart-motion.core.history').jump_to_global_pin('%s')<CR>"):format(letter)
 end
 
----@type SmartMotionPresetsModule
+---@class SmartMotionPresetsModule
 local presets = {}
 
 --- @param exclude? SmartMotionPresetKey.Words[]
@@ -1623,8 +1623,8 @@ function presets.marks(exclude)
 end
 
 --- Internal registration logic with optional filtering.
---- @param motions_list table<string, SmartMotionModule>
---- @param exclude? string[]
+--- @param motions_list table<string, SmartMotionMotionEntry>
+--- @param user_overrides? table What the user set for the preset
 function presets._register(motions_list, user_overrides)
 	local registries = require("smart-motion.core.registries"):get()
 	user_overrides = user_overrides or {}

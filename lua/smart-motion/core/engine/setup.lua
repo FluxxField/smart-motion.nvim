@@ -4,7 +4,7 @@ local resolve = require("smart-motion.core.engine.resolve")
 local M = {}
 
 ---@param input SmartMotionInput
----@return SmartMotionContext?, SmartMotionConfig?, SmartMotionMotionState?
+---@return SmartMotionContext?, SmartMotionValidConfig?, SmartMotionMotionState?
 local function prepare(input)
 	local ctx, cfg = utils.prepare_motion()
 	if not ctx or not cfg then

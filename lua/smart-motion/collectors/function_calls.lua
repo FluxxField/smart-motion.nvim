@@ -2,7 +2,7 @@ local log = require("smart-motion.core.log")
 local matches = require("smart-motion.utils.matches")
 local pair_collector = require("smart-motion.collectors.pairs")
 
----@type SmartMotionCollectorModuleEntry
+---@class SmartMotion.collectors.FunctionCalls: SmartMotionCollectorModuleEntry
 local M = {}
 
 --- Treesitter node types that represent function/method calls across languages.
