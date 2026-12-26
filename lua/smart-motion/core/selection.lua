@@ -7,6 +7,7 @@ local input = require("smart-motion.core.input")
 local expansion = require("smart-motion.core.expansion")
 local pipeline = require("smart-motion.core.engine.pipeline")
 local module_loader = require("smart-motion.utils.module_loader")
+local operator_pending = require("smart-motion.core.operator_pending")
 
 local M = {}
 
@@ -37,6 +38,21 @@ function M.select_without_label(ctx, cfg, motion_state)
 	end
 	-- With targets only in other windows, the first one is already selected
 	motion_state.selected_jump_target = target or motion_state.selected_jump_target
+end
+
+--- ea, wx: a key that is no label goes on from the first target, as if there were no labels.
+--- Only for motions that just move. An operator changes text, so there a wrong key has to cancel.
+---@param ctx SmartMotionContext
+---@param motion_state SmartMotionMotionState
+---@param char string
+---@return boolean
+local function goes_on_with(ctx, motion_state, char)
+	local is_character = char:find("^[^%z\1-\31\127\128]") ~= nil
+	return is_character
+		and motion_state.jump_on_other_keys == true
+		and motion_state.selection_mode == consts.SELECTION_MODE.FIRST
+		and not motion_state.motion.infer
+		and not operator_pending.is_waiting(ctx)
 end
 
 --- Selects a target the way the motion's `selection` says, by label unless it names another one.
@@ -132,7 +148,8 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		end
 	end
 
-	if char == "" or flow_state.should_cancel_on_keypress(char) then
+	local goes_on = goes_on_with(ctx, motion_state, char)
+	if char == "" or (flow_state.should_cancel_on_keypress(char) and not goes_on) then
 		log.debug("Selection cancelled by key: " .. char)
 		flow_state.reset()
 		motion_state.selected_jump_target = nil
@@ -205,6 +222,20 @@ function M.wait_for_hint_selection(ctx, cfg, motion_state)
 		end
 
 		log.debug("No matching hint found for input: " .. char)
+
+		-- The first target is already selected. Typed slowly, a motion that follows shows its own labels.
+		if goes_on then
+			-- The motion key again is one step, and flow has just started. Holding the key down gets here,
+			-- because a keyboard waits longer before it repeats a key than flow does.
+			if char == motion_state.motion_key then
+				return
+			end
+			if not in_flow then
+				flow_state.reset()
+			end
+			input.put_back(char, { remap = true })
+			return
+		end
 
 		-- Invalid hint - cancel the operation instead of feeding the key
 		-- (feeding the key could trigger unintended actions like undo)

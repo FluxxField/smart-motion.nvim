@@ -293,6 +293,8 @@ Unknown keys fall through to native vim. `d$`, `d0`, `dG`, `daw` all still work.
 
 After any motion, press another motion key within 300ms for instant movement without labels (searches and counts still ask). This is the killer feature for navigating code quickly. It replaces repeated `w w w w` with a smooth flow.
 
+Habits like `ea`, `wx` and `jA` work as well: a key that is no label goes on from the next word or line. A key that is a label, like the `i` of `bi`, [has to be freed first](Advanced-Features.md#keys-that-are-no-label).
+
 ![After a label, w and j just move](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/flow.svg)
 
 ---

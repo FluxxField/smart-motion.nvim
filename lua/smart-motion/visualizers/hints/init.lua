@@ -6,6 +6,7 @@ local label_conflict = require("smart-motion.core.label_conflict")
 local log = require("smart-motion.core.log")
 local state = require("smart-motion.core.state")
 local target_utils = require("smart-motion.core.targets")
+local operator_pending = require("smart-motion.core.operator_pending")
 
 ---@class SmartMotion.visualizers.Hints: SmartMotionVisualizerModuleEntry
 local M = {}
@@ -137,9 +138,11 @@ function M.run(ctx, cfg, motion_state)
 		end
 	end
 
-	-- Exclude the motion key from labels when quick action is available
-	-- This reserves the motion key for "repeat key = act on cursor target" (e.g., dww)
-	if target_utils.has_quick_action(motion_state) and motion_state.motion_key then
+	-- The motion key again is no label where it has a meaning: the target at the cursor (dww), or one step (jj)
+	local is_step_key = motion_state.jump_on_other_keys
+		and (motion_state.search_text or "") == ""
+		and not operator_pending.is_waiting(ctx)
+	if (target_utils.has_quick_action(motion_state) or is_step_key) and motion_state.motion_key then
 		-- A motion key of several characters matches no label
 		local motion_key_lower = vim.fn.tolower(motion_state.motion_key)
 		local filtered_keys = vim.tbl_filter(function(key)
