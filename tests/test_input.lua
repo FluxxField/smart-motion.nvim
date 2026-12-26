@@ -38,6 +38,24 @@ T["search"]["is cancelled by Ctrl-C without an error"] = function()
 	end
 end
 
+T["search"]["is cancelled by Ctrl-C during the check for a key"] = function()
+	local result = type_keys({ "s", "x" }, {
+		-- That is when Neovim makes it an error. It takes luck to hit with a real Ctrl-C.
+		before = [[
+			local getchar, is_first = vim.fn.getchar, true
+			vim.fn.getchar = function(...)
+				if is_first and ... == 1 then
+					is_first = false
+					error("Keyboard interrupt")
+				end
+				return getchar(...)
+			end
+		]],
+	})
+	expect.equality(result.errmsg, "")
+	expect.equality(result.lines[1], "ne two three four")
+end
+
 T["search"]["Enter skips the pause"] = function()
 	local result = type_keys({ "ft<CR>f" }, { config = { search_timeout_ms = 5000, keys = "fj" } })
 	expect.equality(result.cursor, { 1, 4 })
