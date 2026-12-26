@@ -57,6 +57,18 @@ T["j and k take whole lines"] = function()
 	expect.equality(press("gUkf", { cursor = { 3, 2 } }).lines, { "one two three four", "", "FIVE SIX" })
 end
 
+T["a count is for the motion, and shifts only once"] = function()
+	local lines = { "a", "b", "c", "d", "e", "f" }
+	expect.equality(press(">2j", { lines = lines }).lines, { "\ta", "\tb", "\tc", "d", "e", "f" })
+	expect.equality(press("2>j", { lines = lines }).lines, { "\ta", "\tb", "\tc", "d", "e", "f" })
+	expect.equality(press(">2kx", { lines = lines, cursor = { 3, 0 } }).lines, { "a", "\tb", "\tc", "d", "e", "f" })
+	expect.equality(press(">2j4G.", { lines = lines }).lines, { "\ta", "\tb", "\tc", "\td", "\te", "\tf" })
+	expect.equality(press(">1j3G3.", { lines = lines }).lines, { "\ta", "\tb", "\tc", "\td", "\te", "\tf" })
+	expect.equality(press(">2kG.", { lines = lines, cursor = { 3, 0 } }).lines, { "\ta", "\tb", "\tc", "\td", "\te", "\tf" })
+	expect.equality(press("<2j", { lines = { "\t\ta", "\t\tb", "\t\tc" } }).lines, { "\ta", "\tb", "\tc" })
+	expect.equality(press("2>iif", { lines = { "a", " b", " c" } }).lines, { "a", "\t b", "\t c" })
+end
+
 T["with selection=exclusive"] = function()
 	local before = "vim.o.selection = 'exclusive'"
 	expect.equality(first_line("vefd", { before = before }), " two three four")

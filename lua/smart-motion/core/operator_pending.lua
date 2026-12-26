@@ -22,6 +22,54 @@ function M.cancel()
 	vim.api.nvim_feedkeys("\27", "in", false)
 end
 
+local SELECT_KEYS = "<Cmd>lua require('smart-motion.core.operator_pending').select_now()<CR>"
+local SHIFTS = { [">"] = true, ["<"] = true }
+
+---@type { run: fun(), is_motion: boolean }?
+local waiting_selection = nil
+
+--- What `.` shifts: as many lines as last time, from the cursor on
+---@type { more_lines: integer, goes_up: boolean }?
+local last_shift = nil
+
+--- Select text for an operator that may be waiting. With a count, `>` and `<` would shift a selection
+--- that many times, but in >3j the count is for the motion. So they start again without it.
+---@param run fun() Selects the text
+---@param is_motion? boolean Whether the text goes from the cursor to a target, up or down
+function M.select(run, is_motion)
+	local operator = vim.v.operator
+	if not (SHIFTS[operator] and vim.v.count > 1 and vim.fn.mode(1):find("^no")) then
+		run()
+		return
+	end
+	waiting_selection = { run = run, is_motion = is_motion or false }
+	vim.api.nvim_feedkeys(operator .. vim.api.nvim_replace_termcodes(SELECT_KEYS, true, false, true), "in", false)
+	M.cancel()
+end
+
+--- The motion for that second `>`. Called by Vim for the change and for every `.`
+function M.select_now()
+	local selection = waiting_selection
+	waiting_selection = nil
+	local cursor = vim.fn.line(".")
+
+	if selection then
+		selection.run()
+		local first, last = vim.fn.line("v"), vim.fn.line(".")
+		first, last = math.min(first, last), math.max(first, last)
+		last_shift = { more_lines = last - first, goes_up = selection.is_motion and first < cursor }
+	elseif last_shift then
+		-- A count before `.` replaces the one in the change
+		local shift = last_shift
+		shift.more_lines = vim.v.count > 0 and vim.v.count or shift.more_lines
+		local first = math.max(shift.goes_up and cursor - shift.more_lines or cursor, 1)
+		local last = math.min(shift.goes_up and cursor or cursor + shift.more_lines, vim.fn.line("$"))
+		M.select(function()
+			visual.select({ row = first - 1, col = 0 }, { row = last - 1, col = 0 }, { linewise = true })
+		end, true)
+	end
+end
+
 ---@param pos SmartMotionPosition
 ---@return SmartMotionPosition # Right after the character at pos
 local function after_char(pos)
@@ -74,9 +122,11 @@ local function select_lines(ctx, range, keep_col)
 	if keep_col then
 		col = math.max(vim.fn.virtcol2col(0, first, wanted_col) - 1, 0)
 	end
-	visual.select(range.start_pos, range.end_pos, { linewise = true })
-	vim.cmd("normal! o")
-	vim.api.nvim_win_set_cursor(0, { first, col })
+	M.select(function()
+		visual.select(range.start_pos, range.end_pos, { linewise = true })
+		vim.cmd("normal! o")
+		vim.api.nvim_win_set_cursor(0, { first, col })
+	end, true)
 end
 
 --- Give the operator what is between the cursor and the target.
@@ -101,11 +151,15 @@ function M.cover(ctx, motion_state)
 		vim.api.nvim_win_set_cursor(0, { range.end_pos.row + 1, range.end_pos.col })
 	elseif vim.v.operator == "d" and require("smart-motion.ranges").leaves_only_blanks(ctx.bufnr, range) then
 		select_lines(ctx, range, false)
-	elseif not visual.select(range.start_pos, range.end_pos) then
-		M.cancel()
-	elseif range.inclusive and range.end_pos.col == 0 then
-		-- An empty line at the cursor has nothing to take, only the line break before it
-		vim.cmd("normal! $")
+	else
+		M.select(function()
+			if not visual.select(range.start_pos, range.end_pos) then
+				M.cancel()
+			elseif range.inclusive and range.end_pos.col == 0 then
+				-- An empty line at the cursor has nothing to take, only the line break before it
+				vim.cmd("normal! $")
+			end
+		end, true)
 	end
 end
 

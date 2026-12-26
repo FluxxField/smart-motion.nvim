@@ -329,7 +329,9 @@ function M.run()
 		metadata = { time_stamp = os.time() },
 	})
 
-	visual.select(target.start_pos, target.end_pos)
+	operator_pending.select(function()
+		visual.select(target.start_pos, target.end_pos)
+	end)
 end
 
 return M
