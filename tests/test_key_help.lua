@@ -70,7 +70,7 @@ T["does not show"] = function()
 	check({
 		-- In time
 		{ "dsq", { "nothing" } },
-	})
+	}, { key_help_delay_ms = 100 })
 	check({ { "ds", { "nothing" } } }, { key_help_delay_ms = false })
 end
 

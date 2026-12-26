@@ -20,11 +20,15 @@ function M.read_within(timeout_ms)
 		return M.read(), false
 	end
 
+	local interrupted = false
 	local ready, reason = vim.wait(timeout_ms, function()
-		return vim.fn.getchar(1) ~= 0
+		-- Ctrl-C is an error when it comes during this check, and the reason -2 at any other moment
+		local ok, key = pcall(vim.fn.getchar, 1)
+		interrupted = not ok
+		return interrupted or key ~= 0
 	end, 10)
-	if not ready then
-		return nil, reason == -1
+	if interrupted or not ready then
+		return nil, not interrupted and reason == -1
 	end
 
 	return M.read(), false
