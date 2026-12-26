@@ -182,8 +182,18 @@ Returns `true` if a textobject is registered for `key`.
 | `visualizer` | string | No | Visualizer module name |
 | `metadata` | table | No | `label` and `description` |
 | `options` | table | No | The rules of the textobject |
-| `when` | table | No | What differs for `inside` (`i`), `around` (`a`), `surround` (`ds`, `cs`) and `filetype` |
+| `when` | table | No | What differs for `inside` (`i`), `around` (`a`), `surround` (`ds`, `cs`), `count` and `filetype` |
 | `default` | string | No | Which case to use for one that `when` does not have (`"inside"` or `"around"`) |
+
+### Counts
+
+`count` says what `d2i(` does. The built-in pairs, tags, functions and classes take the one that is that many levels out, without labels:
+
+```lua
+when = {
+    count = { selection = "select_enclosing" },
+}
+```
 
 ### Different Parts for One Case
 

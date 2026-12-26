@@ -6,6 +6,8 @@ Every SmartMotion motion flows through a composable pipeline:
 Collector → Extractor → Modifier → Filter → Visualizer → Selection → Action
 ```
 
+![dw, one part at a time](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/parts.svg)
+
 This document explains each stage in depth.
 
 ---

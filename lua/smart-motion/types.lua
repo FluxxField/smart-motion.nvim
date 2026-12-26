@@ -415,8 +415,8 @@
 
 ---@class SmartMotionActionModuleEntry: SmartMotionModuleEntry
 ---@field run fun(ctx: SmartMotionContext, cfg: SmartMotionValidConfig, motion_state: SmartMotionMotionState)
----@field changes_text? boolean It does nothing in a buffer that cannot be changed
----@field restores_cursor? boolean The cursor goes back after it
+---@field changes_text? boolean Merged with others, none of them runs in a buffer that cannot be changed
+---@field restores_cursor? boolean It uses restore_cursor(), which then follows text that moves
 ---@field start_operator? fun(line_count?: integer): string? For an operator that Vim does not have: sets operatorfunc before `g@`, and returns the motion to use for whole lines
 
 ---@class SmartMotionSelectionHandlerEntry: SmartMotionModuleEntry

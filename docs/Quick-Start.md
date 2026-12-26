@@ -13,6 +13,8 @@ SmartMotion needs Neovim 0.13 or newer.
 ```lua
 {
   "FluxxField/smart-motion.nvim",
+  ---@module "smart-motion"
+  ---@type SmartMotionConfig
   opts = {
     presets = {
       words = true,
@@ -33,6 +35,10 @@ SmartMotion needs Neovim 0.13 or newer.
   },
 }
 ```
+
+This turns on everything. To start small, take `words`, `delete`, `change` and `yank`, and add the others when you miss something.
+
+With [lazydev.nvim](https://github.com/folke/lazydev.nvim), the two `---@` lines make your editor complete the settings and mark mistakes.
 
 ### packer.nvim
 
@@ -71,17 +77,25 @@ Restart Neovim (or source your config), then:
 ### 1. Jump to a Word
 Press `w` → labels appear on words ahead → press a label → cursor jumps there
 
+![w labels every word, and a label takes you there](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/jump-word.svg)
+
 ### 2. Delete a Word
-Press `d` → press `w` → labels appear → press a label → that word is deleted
+Press `d` → press `w` → labels appear → press a label → that word is deleted. For the word you are on, `dww`
+
+![dw labels every word, and the label of a word deletes it](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-word.svg)
 
 ### 3. Search and Jump
 Press `s` → type characters → labels appear on matches as you type → press a label
+
+![Labels while you type a search](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/search.svg)
 
 ### 4. Jump to a Function
 Press `]]` → labels appear on all function definitions → press a label
 
 ### 5. Delete Around Function
 Press `daf` → labels appear on all functions → select one → entire function deleted
+
+![daf labels every function](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/delete-function.svg)
 
 ### 6. Delete an Argument
 With cursor in a function call, press `daa` → labels appear on arguments → select one → argument deleted (including comma)
@@ -103,6 +117,11 @@ Press `ds` → type `q` → labels appear on all `"`, `'`, `` ` `` pairs → pic
 
 ### 12. Expand a Target Before Surrounding
 Press `gza` → labels on words → pick a word → press `+` to expand forward → press `+` again → type `(` → multiple words wrapped in parentheses
+
+### 13. Forget What Comes Next
+Press `di` and wait half a second → a list of the keys that can follow
+
+![di shows the text objects](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/next-keys.svg)
 
 ---
 
@@ -127,7 +146,7 @@ With all presets enabled, you have **175+ keybindings**:
 | **quickfix** | `]q` `[q` `]l` `[l` |
 | **marks** | `g'` `gm` |
 | **surround** | `ds` `cs` `ys` `gza` `gzp` `S` + pair text objects `()` `[]` `{}` `<>` `""` `''` `` `` `` + `q` `t` `f` |
-| **misc** | `g/` `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` |
+| **misc** | `g/` `g.` `g0` `g1`-`g9` `gp` `gp1`-`gp9` `gP` `gA`-`gZ` `gmd` `gmy` `gQ` `gT` |
 
 → See **[Presets Guide](Presets.md)** for detailed explanations of each.
 

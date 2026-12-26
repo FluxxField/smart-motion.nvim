@@ -6,7 +6,7 @@ SmartMotion has two kinds of tests: an **automated test suite** run headlessly v
 
 ## Automated Test Suite
 
-More than 750 tests across 60 files, covering pipeline engine, registries, filters, config validation, history persistence, textobjects, pairs, surround, and more.
+More than 1000 tests across 68 files, covering pipeline engine, registries, filters, config validation, history persistence, textobjects, pairs, surround, and more.
 
 ### Running Tests
 
@@ -73,7 +73,7 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_actions.lua` | Jump, yank, delete, change actions |
 | `test_actions_extended.lua` | Action chain execution, operator-pending behavior |
 | `test_auto_select.lua` | Single-target auto-selection |
-| `test_char_repeat.lua` | `_find_matches`, `_filter_by_direction` for char repeat |
+| `test_char_repeat.lua` | `;` and `,` after `f`, `F`, `t` and `T`: both directions, counts, operators and `.` |
 | `test_collectors.lua` | Patterns, quickfix, lines collectors |
 | `test_composed_filters.lua` | Composed filter registration, direction metadata, behavioral tests |
 | `test_config.lua` | Config validation, defaults, deprecated field handling |
@@ -85,6 +85,7 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_diagnostics_collector.lua` | LSP diagnostics collector, severity filtering |
 | `test_engine_setup.lua` | `setup.run()`, motion loading, metadata merge |
 | `test_when.lua` | `options` and `when`: modes, counts, filetypes, inside and around, older forms, preset changes, mistakes |
+| `test_editing.lua` | Changing text with real keys: buffers that cannot change, several places at once, swapping, remote actions |
 | `test_exit_events.lua` | `throw`, `wrap`, `protect`, `safe` exit event system |
 | `test_extractors.lua` | Words and lines extractors |
 | `test_expansion.lua` | Growing a picked target, several pieces, `gs` and `gS` |
@@ -102,17 +103,24 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_history_persistence.lua` | Disk save/load, merge-with-disk, global pins, version compat |
 | `test_input.lua` | Typed searches, Ctrl-C, keys that belong to Vim, custom modules that read keys or throw, in a separate Neovim |
 | `test_label_conflict.lua` | Label conflict resolution |
+| `test_lists.lua` | Motions that show their targets in a quickfix list |
 | `test_marks_collector.lua` | Vim marks collector, local-only filtering |
 | `test_matches.lua` | Finding matches in a line, including ones that touch |
 | `test_merge.lua` | `merge_actions`, `merge_filters` chain execution and metadata |
 | `test_modifiers.lua` | Sort, proximity, reverse modifiers |
 | `test_module_loader.lua` | Module resolution, fallback to default, infer action handling |
 | `test_motions.lua` | Motion validation, registration, composable lookup |
+| `test_native_search.lua` | Labels during `/` and `?`, typed like a person does |
+| `test_objects.lua` | The `objects` and `subwords` presets, after an operator and in visual mode |
+| `test_operator_pending.lua` | Motions after Vim's own operators, like `gU` and `>`, and cancelling them |
 | `test_pass_through_visualizer.lua` | Auto-select first target, early exit, metadata |
+| `test_picker.lua` | The picker visualizer, with each picker that is installed |
 | `test_pipeline.lua` | Pipeline data flow, coroutine protocol |
 | `test_pipeline_integration.lua` | Full `setup.run()` → `pipeline.run()`, engine loop, count_select |
 | `test_plugin_api.lua` | Public API surface for all registries, custom registration |
+| `test_preset_keys.lua` | Pressing the keys of `misc`, `marks` and `paste` |
 | `test_presets.lua` | Preset loading, partial enable/disable |
+| `test_registers.lua` | Which registers the operators use, compared with Vim itself |
 | `test_registry.lua` | Registry CRUD operations, dedup |
 | `test_resolve.lua` | Order in which rules are merged, operators with a borrowed motion or textobject, filetype override after an operator |
 | `test_scope.lua` | How many lines are looked at with and without a count |
@@ -122,12 +130,14 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 | `test_state.lua` | Motion state management |
 | `test_targets.lua` | Target creation and properties |
 | `test_text_search.lua` | Literal match extraction, `\V` pattern, registry variants |
+| `test_treesitter_search.lua` | `R`, alone and after an operator |
+| `test_types.lua` | The types describe the real settings, presets, keys and part names |
 | `test_utils.lua` | Utility functions |
 | `test_visual_select.lua` | `_collect_word_targets`, textobject visual selection |
-| `test_textobjects.lua` | 44 tests for the textobject registry, key resolver, treesitter/pair textobjects, surround operators, backwards compatibility, infer integration |
+| `test_textobjects.lua` | The textobject registry, key resolver, treesitter/pair textobjects, surround operators, backwards compatibility, infer integration |
 | `test_surround.lua` | `ds` and `cs` typed with real keys in a separate Neovim, `.`, live tag rename |
 | `test_surround_add.lua` | `ys`, `yss`, `gza`, `gzp` and visual `S` typed with real keys in a separate Neovim |
-| `test_pairs.lua` | 34 tests for pair definitions, pair collector, pair extractor, surround presets |
+| `test_pairs.lua` | Pair definitions, pair collector, pair extractor, surround presets |
 
 ### Writing New Tests
 
@@ -136,6 +146,8 @@ The default test config (`helpers.test_config`) sets `flow_state_timeout_ms = 0`
 3. For testing pipeline modules (collectors, extractors, filters), work with the raw `.run()` functions rather than the wrapped registry versions
 4. Tests that need buffer content should use `helpers.create_buf()` and `helpers.set_cursor()`
 5. Modules return exit events, so compare the returned value. For one that throws, wrap the call with `require("smart-motion.core.events.exit").wrap(fn)`
+
+The pictures in the README and the wiki are drawn by `scripts/pictures.lua`, which presses the keys in a real Neovim. After a change in how something looks, draw them again: `nvim --clean --headless -l scripts/pictures.lua`.
 
 The test runner (`tests/run_tests.lua`) automatically discovers all `tests/test_*.lua` files.
 

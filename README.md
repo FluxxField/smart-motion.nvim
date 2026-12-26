@@ -117,7 +117,7 @@ Each one is a group of keys. Set it to `true` for all of them.
 | `git` | `]g` `[g` | Changed lines |
 | `quickfix` | `]q` `[q` `]l` `[l` | Quickfix and location list |
 | `marks` | `g'` `gm` | Marks |
-| `misc` | `g/` `g.` `g0` to `g9` `gp` `gP` `gA` to `gZ` `gmd` `gmy` | Key search, history, pins, several at once |
+| `misc` | `g/` `g.` `g0` to `g9` `gp` `gP` `gA` to `gZ` `gmd` `gmy` `gQ` `gT` | Key search, history, pins, several at once, lists |
 
 Leave keys out, or change them:
 

@@ -48,6 +48,8 @@ Every motion flows through this pipeline:
 Collector → Extractor → Modifier → Filter → Visualizer → Selection → Action
 ```
 
+![dw, one part at a time](https://raw.githubusercontent.com/FluxxField/smart-motion.nvim/master/assets/parts.svg)
+
 Each stage is optional (except collector, extractor, visualizer, action). Each stage is a module you can swap.
 
 ### Collectors
@@ -556,10 +558,12 @@ end
 return M
 ```
 
+If your action changes text, add `M.changes_text = true`. When it is [merged](#combining-actions) with others and the buffer cannot be changed, you then get Vim's own error before any of them runs, so the cursor stays where it is.
+
 Register it:
 
 ```lua
-require("smart-motion.core.registries"):get().actions.register("notify_target", M)
+require("smart-motion").actions.register("notify_target", M)
 ```
 
 Use it:

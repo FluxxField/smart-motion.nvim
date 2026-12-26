@@ -104,6 +104,25 @@ Complete guide to configuring SmartMotion.
 
 ---
 
+## Completion and Checks in Your Editor
+
+SmartMotion comes with types for its settings. With [lazydev.nvim](https://github.com/folke/lazydev.nvim) and `lua_ls`, two lines above `opts` turn them on:
+
+```lua
+{
+  "FluxxField/smart-motion.nvim",
+  ---@module "smart-motion"
+  ---@type SmartMotionConfig
+  opts = {
+    presets = { words = true },
+  },
+}
+```
+
+Your editor then completes the settings, the presets and the names of their keys, and marks a mistake like `words = 5`. The same works for `require("smart-motion").motions.register(...)`.
+
+---
+
 ## Hint Keys
 
 The `keys` string defines which characters are used for labels:
@@ -376,6 +395,8 @@ The count can go before the operator, after it, or both (they multiply, like in 
 d2j  3dd     delete three lines
 d3aw         delete three words, spaces included
 d2t)         delete up to the 2nd ")"
+d2i(         empty the pair around the pair you are in
+>3j          indent this line and the three below it
 ```
 
 - `d`, `y` and `c` with `w`, `b`, `e`, `j` or `k` cover the same text as in Vim, in both modes. `"target"` does it through the pipeline, so custom operators can take counts too.
@@ -404,7 +425,7 @@ open_folds_on_jump = true   -- open folds at target (default)
 open_folds_on_jump = false  -- keep folds closed
 ```
 
-When enabled, SmartMotion runs `zv` after every jump to reveal the target line. This applies to all jump actions including pipeline jumps, history navigation, and pin jumps.
+When enabled, SmartMotion runs `zv` after every jump to reveal the target line. This applies to all jump actions including pipeline jumps, history navigation, and pin jumps. An operator leaves folds as they are: a closed fold counts as one line and is taken whole, as in Vim.
 
 Disable this if you prefer folds to stay closed and want to open them manually.
 

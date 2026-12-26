@@ -21,7 +21,20 @@ Coming from another motion plugin? This guide maps familiar keybindings to their
 
 **Operators.** Flash has partial operator support. SmartMotion infers the full matrix automatically. Enable `words`, `delete`, `yank`, `change`, and you get `dw`, `db`, `de`, `dge`, `yw`, `yb`, `cw`, `cb`, etc. without any explicit mappings.
 
-**f/F/t/T.** Flash keeps these as native 1-character motions with labels. SmartMotion changes them to 2-character searches (like leap). This gives more precise targeting but requires an extra character. If you want 1-char f/F behavior, keep flash's f/F and disable SmartMotion's:
+**f/F/t/T.** Flash keeps these as native 1-character motions with labels. SmartMotion changes them to 2-character searches (like leap). This gives more precise targeting but requires an extra character. For one character, change the part that reads it:
+
+```lua
+presets = {
+  search = {
+    f = { extractor = "text_search_1_char" },
+    F = { extractor = "text_search_1_char" },
+    t = { extractor = "text_search_1_char_until" },
+    T = { extractor = "text_search_1_char_until" },
+  },
+}
+```
+
+Or keep flash's keys, and turn SmartMotion's off:
 
 ```lua
 presets = {
