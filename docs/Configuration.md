@@ -416,6 +416,14 @@ dim_background = true   -- dimming enabled (default)
 dim_background = false  -- dimming disabled
 ```
 
+The dimmed text is halfway between your colorscheme's text and background colors, and changes when you change colorscheme. For another color, set `dim`:
+
+```lua
+highlight = {
+  dim = { fg = "#555555" },
+}
+```
+
 ---
 
 ## Fold Handling
