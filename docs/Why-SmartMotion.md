@@ -38,7 +38,12 @@ Enable an operator → it works with every motion
 The growth is multiplicative, not additive
 ```
 
-11 composable motions × 5 operators = **55+ compositions from 16 keys**, all inferred automatically. No explicit mapping for any of them.
+16 composable motions × 5 operators = **80 combinations from 21 keys**, all inferred automatically. No explicit mapping for any of them.
+
+- **Motions:** `w`, `b`, `e`, `]w`, `[w`, `j`, `k`, `s`, `S`, `f`, `F`, `t`, `T`, `;`, `,` and `fn`
+- **Operators:** `d`, `y`, `c`, `p` and `P`
+
+With the `surround` preset on, `ds`, `cs` and `ys` change surroundings instead of searching.
 
 ```lua
 -- This is ALL you need.
@@ -231,7 +236,7 @@ Flash and leap can be extended too: you can give them your own targets and your 
 
 **Treesitter Search difference**: Flash labels all ancestor nodes of all matches simultaneously. SmartMotion uses a two-phase approach: first pick which match you care about, then pick the ancestor scope. With many matches, Flash's single-step can flood the screen with labels, while SmartMotion narrows down first. The end result is identical (the operator applies to the full node), but the path differs. Neither is strictly better; it depends on the situation.
 
-**Where SmartMotion wins**: Full composability (the inference system gives you 55+ compositions from 16 keys, where flash uses its own jump key after the operator), flow state, pipeline-based text objects that work with any vim operator, motion history with pins, and the ability to build entirely custom motions via the pipeline.
+**Where SmartMotion wins**: Full composability (the inference system gives you 80 combinations from 21 keys, where flash uses its own jump key after the operator), flow state, pipeline-based text objects that work with any vim operator, motion history with pins, and the ability to build entirely custom motions via the pipeline.
 
 ---
 

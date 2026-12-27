@@ -679,7 +679,7 @@ require("smart-motion").motions.register("w", {
 })
 ```
 
-Now `dw`, `yw`, `cw`, `pw` all work, each inheriting `words` extractor + `filter_words_after_cursor` + `hint_start` visualizer from the `w` motion. The 11 built-in composable motions (`w`, `b`, `e`, `j`, `k`, `s`, `S`, `f`, `F`, `t`, `T`) × 5 operators give you **55+ combinations**, without any explicit mappings.
+Now `dw`, `yw`, `cw`, `pw` all work, each inheriting `words` extractor + `filter_words_after_cursor` + `hint_start` visualizer from the `w` motion. The 16 built-in composable motions (`w`, `b`, `e`, `]w`, `[w`, `j`, `k`, `s`, `S`, `f`, `F`, `t`, `T`, `;`, `,`, `fn`) × 5 operators (`d`, `y`, `c`, `p`, `P`) give you **80 combinations**, without any explicit mappings.
 
 ### Use a Different Key for an Operator
 
